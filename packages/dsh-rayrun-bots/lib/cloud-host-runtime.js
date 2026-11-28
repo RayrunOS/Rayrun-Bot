@@ -36,6 +36,7 @@ const HOST_UPDATE_IDLE_READS = 2
 const HOST_UPDATE_WAIT_MS = 10 * 60 * 1000
 const DELEGATION_MAX_WORKERS = 8
 const DELEGATION_MAX_BYTES = 64 * 1024
+const BOT_CREATE_MAX_BYTES = 16 * 1024
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** One host process serves every bot on the machine. */
@@ -143,7 +144,6 @@ function delegationFor({ getRoster, getPrimaryBotId, botId }) {
       instructions: worker.instructions,
     })
   }
-  if (workers.length === 0) return null
   if (workers.length > DELEGATION_MAX_WORKERS) {
     throw rayrunFailure(
       ERROR_CODES.internal,
@@ -571,7 +571,13 @@ export function createCloudHostRuntime({
       if (typeof value?.reply !== 'string' || value.reply.trim() === '') {
         throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned no reply.')
       }
-      return { text: value.reply }
+      if (value.bots !== undefined) {
+        if (!Array.isArray(value.bots) || value.bots.length > 1
+          || Buffer.byteLength(JSON.stringify(value.bots), 'utf8') > BOT_CREATE_MAX_BYTES) {
+          throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid bot creation request.')
+        }
+      }
+      return { text: value.reply, ...(value.bots === undefined ? {} : { bots: value.bots }) }
     },
     ensureMachine,
     ensureHost,

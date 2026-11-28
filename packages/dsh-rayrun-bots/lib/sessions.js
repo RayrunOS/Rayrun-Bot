@@ -674,7 +674,7 @@ export function openSessionStore(stateRoot) {
  */
 export const DEFAULT_DETACHED_POLL_MS = 1000
 
-export function openSessionRunner({ stateRoot, runtime, getBot, logger, detachedPollMs = DEFAULT_DETACHED_POLL_MS } = {}) {
+export function openSessionRunner({ stateRoot, runtime, getBot, logger, detachedPollMs = DEFAULT_DETACHED_POLL_MS, createBot } = {}) {
   if (typeof getBot !== 'function') throw new TypeError('getBot is required.')
   const store = openSessionStore(stateRoot)
   store.recover()
@@ -840,7 +840,26 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           error.code = ERROR_CODES.internal
           throw error
         }
-        const finished = store.finishDetached(botId, taskId, collected.text)
+        const notices = []
+        if (Array.isArray(collected.bots) && collected.bots.length > 0) {
+          for (const input of collected.bots) {
+            if (typeof createBot !== 'function') {
+              notices.push('The cloud host requested a new teammate, but bot creation is not available here.')
+              continue
+            }
+            try {
+              const bot = await createBot(input)
+              const name = typeof bot?.name === 'string' && bot.name.trim() !== '' ? bot.name : String(input?.name ?? '').slice(0, 80)
+              const id = typeof bot?.id === 'string' && bot.id !== '' ? bot.id : String(input?.id ?? '').slice(0, 64)
+              const label = typeof bot?.label === 'string' && bot.label.trim() !== '' ? bot.label : String(input?.label ?? '').slice(0, 120)
+              notices.push(`Created teammate ${JSON.stringify(name)} (${id}) — ${label}. It will be available from your next message.`)
+            } catch (error) {
+              notices.push(`Could not create the requested teammate: ${String(error?.message ?? error).slice(0, 300)}`)
+            }
+          }
+        }
+        const text = notices.length === 0 ? collected.text : `${collected.text}\n\n${notices.join('\n')}`
+        const finished = store.finishDetached(botId, taskId, text)
         stop()
         if (finished !== null) kick(botId)
       } catch (error) {

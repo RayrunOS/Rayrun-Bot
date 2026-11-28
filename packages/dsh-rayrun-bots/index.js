@@ -456,7 +456,43 @@ export function apply(ctx, options = {}) {
       const bots = openBotStore(stateRoot)
       sessionService = {
         bots,
-        runner: openSessionRunner({ stateRoot, runtime, getBot: bots.get, logger: ctx.logger }),
+        runner: openSessionRunner({
+          stateRoot,
+          runtime,
+          getBot: bots.get,
+          logger: ctx.logger,
+          createBot: (input) => {
+            const fields = ['id', 'name', 'label', 'instructions']
+            if (input === null || typeof input !== 'object' || Array.isArray(input)
+              || Object.keys(input).some((key) => !fields.includes(key))
+              || fields.some((key) => typeof input[key] !== 'string')) {
+              const error = new Error('The cloud host requested an invalid bot definition.')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            const primary = ensurePrimary(bots)?.record.botId ?? null
+            if (input.id === primary) {
+              const error = new Error('The cloud host requested the primary bot id.')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            try {
+              const existing = bots.get(input.id)
+              if (existing.name === input.name
+                && existing.label === input.label
+                && existing.instructions === input.instructions) return existing
+            } catch (error) {
+              if (error?.code !== ERROR_CODES.botUnknown) throw error
+            }
+            const workers = bots.list().filter((bot) => bot.id !== primary).length
+            if (workers >= 8) {
+              const error = new Error('The teammate roster is full (8 workers).')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            return bots.create(input)
+          },
+        }),
       }
     }
     return sessionService

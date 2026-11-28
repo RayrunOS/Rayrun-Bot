@@ -34,6 +34,8 @@ const ROSTER_FIELDS = new Set(['id', 'name', 'label', 'instructions'])
 const INSTRUCTIONS_MAX_BYTES = 8 * 1024
 const DELEGATION_DEADLINE_MS = 10 * 60 * 1000
 const DELEGATE_TASK_MAX_BYTES = 8 * 1024
+const CREATE_BOT_FIELDS = new Set(['id', 'name', 'label', 'instructions'])
+const CREATE_BOT_MAX_BYTES = 16 * 1024
 const DELEGATION_KEEP = 200
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const SECRET = /(Bearer\s+)\S+|(sk-)[A-Za-z0-9_-]{8,}|((?:RAYRUN_TOKEN|DEEPSEEK_API_KEY|DEEPSEEK_KEY)\s*[=:]\s*)\S+/gi
@@ -52,8 +54,8 @@ function delegationOf(value, botId) {
   if (Object.keys(value).length !== 2 || value.primary !== true || !Array.isArray(value.roster)) {
     throw new Error('task.delegation must contain primary:true and a roster')
   }
-  if (value.roster.length === 0 || value.roster.length > DELEGATION_MAX_WORKERS) {
-    throw new Error('task.delegation.roster is empty or too large')
+  if (value.roster.length > DELEGATION_MAX_WORKERS) {
+    throw new Error('task.delegation.roster is too large')
   }
   const seen = new Set()
   const roster = value.roster.map((worker) => {
@@ -101,6 +103,69 @@ function delegateBlocks(text) {
 
 function stripDelegateBlocks(text) {
   return String(text ?? '').replace(/```rayrun-delegate\s*\r?\n[\s\S]*?\r?\n```/g, '').trim()
+}
+
+function createBotBlocks(text) {
+  return [...String(text ?? '').matchAll(/```rayrun-create-bot\s*\r?\n([\s\S]*?)\r?\n```/g)]
+}
+
+function stripCreateBotBlocks(text) {
+  return String(text ?? '').replace(/```rayrun-create-bot\s*\r?\n[\s\S]*?\r?\n```/g, '').trim()
+}
+
+/**
+ * Parse the single teammate-creation block from a primary reply. The cloud
+ * host only validates and carries the definition; creation itself happens on
+ * the local host, where the bot store is authoritative.
+ */
+function parseCreateBot(reply, roster, botId) {
+  const text = String(reply ?? '')
+  const matches = createBotBlocks(text)
+  if (matches.length === 0) return { text, bot: null, error: null }
+  const cleaned = stripCreateBotBlocks(text)
+  if (matches.length > 1) return { text: cleaned, bot: null, error: 'the reply contains more than one create-bot block' }
+  let value
+  try {
+    value = JSON.parse(matches[0][1].trim())
+  } catch {
+    return { text: cleaned, bot: null, error: 'the create-bot block is not valid JSON' }
+  }
+  if (!isObject(value)) return { text: cleaned, bot: null, error: 'the create-bot block must be an object' }
+  const keys = Object.keys(value)
+  if (keys.length !== CREATE_BOT_FIELDS.size || keys.some((key) => !CREATE_BOT_FIELDS.has(key))) {
+    return { text: cleaned, bot: null, error: 'the create-bot block must contain only id, name, label and instructions' }
+  }
+  if (keys.some((key) => typeof value[key] !== 'string')) {
+    return { text: cleaned, bot: null, error: 'the create-bot fields must be strings' }
+  }
+  const id = value.id.trim()
+  const name = value.name.trim()
+  const label = value.label.trim()
+  const instructions = value.instructions
+  if (id === '' || !BOT_ID.test(id) || id.length > 64) {
+    return { text: cleaned, bot: null, error: 'the new teammate id is invalid' }
+  }
+  if (id === botId) return { text: cleaned, bot: null, error: 'the new teammate id must not be the primary bot' }
+  if (roster.some((worker) => worker.id === id)) {
+    return { text: cleaned, bot: null, error: 'the new teammate id already exists' }
+  }
+  if (roster.length >= DELEGATION_MAX_WORKERS) {
+    return { text: cleaned, bot: null, error: 'the teammate roster is full' }
+  }
+  if (name === '' || [...name].length > 80 || CONTROL.test(name)) {
+    return { text: cleaned, bot: null, error: 'the new teammate name is invalid' }
+  }
+  if (label === '' || [...label].length > 120 || CONTROL.test(label)) {
+    return { text: cleaned, bot: null, error: 'the new teammate label is invalid' }
+  }
+  if (instructions.trim() === '' || Buffer.byteLength(instructions, 'utf8') > INSTRUCTIONS_MAX_BYTES
+    || CONTROL.test(instructions)) {
+    return { text: cleaned, bot: null, error: 'the new teammate instructions are invalid' }
+  }
+  if (Buffer.byteLength(JSON.stringify({ id, name, label, instructions }), 'utf8') > CREATE_BOT_MAX_BYTES) {
+    return { text: cleaned, bot: null, error: 'the new teammate definition is too large' }
+  }
+  return { text: cleaned, bot: { id, name, label, instructions }, error: null }
 }
 
 /**
@@ -442,13 +507,14 @@ export function createCloudHost(options = {}) {
     }
   }
 
-  function writeResult(botId, task, reply) {
+  function writeResult(botId, task, reply, bots = []) {
     const paths = pathsFor(botId)
+    const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(),
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created,
     })
     atomicJson(path.join(paths.results, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(),
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created,
     })
     if (task.origin === 'routine') {
       atomicJson(path.join(paths.routineResults, `${task.id}.json`), {
@@ -520,7 +586,7 @@ export function createCloudHost(options = {}) {
     }
     lines.push(
       '',
-      `Reply to the user with the final result. Do not delegate again and do not include a rayrun-delegate block. Do not claim more than the teammate result supports.${outcome === 'waiting-approval' ? ' The approval request has already been submitted; do not include a rayrun-approval block.' : ''}`,
+      `Reply to the user with the final result. Do not delegate again, and do not include a rayrun-delegate or rayrun-create-bot block. Do not claim more than the teammate result supports.${outcome === 'waiting-approval' ? ' The approval request has already been submitted; do not include a rayrun-approval block.' : ''}`,
     )
     return lines.join('\n')
   }
@@ -566,7 +632,7 @@ export function createCloudHost(options = {}) {
         // a second block in the summary would create a duplicate card.
         suppressApproval: outcome === 'waiting-approval',
       }))
-      const stripped = stripDelegateBlocks(result.reply)
+      const stripped = stripDelegateBlocks(stripCreateBotBlocks(result.reply))
       if (stripped !== result.reply) {
         log('delegation-ignored', { botId, taskId: task.id, delegationId: record.id, phase: 'summary' })
       }
@@ -629,13 +695,29 @@ export function createCloudHost(options = {}) {
       sessionId: readSessionId(botId),
       visible: false,
     }))
-    const parsed = parseDelegation(first.reply, roster)
+    const create = parseCreateBot(first.reply, roster, botId)
+    const parsed = parseDelegation(create.text, roster)
+    if (create.error !== null) {
+      log('bot-create-invalid', { botId, taskId: task.id, message: redact(create.error) })
+      const notice = `The bot creation request was not executed: ${create.error}.`
+      return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
+    }
+    if (create.bot !== null) {
+      if (parsed.worker !== null) {
+        log('bot-create-invalid', { botId, taskId: task.id, message: 'create and delegate in the same turn' })
+        const notice = 'The bot creation request was not executed: do not create a teammate and delegate in the same turn.'
+        return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
+      }
+      log('bot-create', { botId, taskId: task.id, newBotId: create.bot.id })
+      const fallback = `Created teammate ${JSON.stringify(create.bot.name)} (${create.bot.id}) — ${create.bot.label}. It will be available from your next message.`
+      return { reply: parsed.text === '' ? fallback : parsed.text, bots: [create.bot] }
+    }
     if (parsed.error !== null) {
       log('delegation-invalid', { botId, taskId: task.id, message: redact(parsed.error) })
       const notice = `The delegation request was not executed: ${parsed.error}.`
       return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
     }
-    if (parsed.worker === null) return { reply: first.reply }
+    if (parsed.worker === null) return { reply: parsed.text }
 
     const worker = parsed.worker
     record = {
@@ -838,7 +920,7 @@ export function createCloudHost(options = {}) {
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
       if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })
-      writeResult(botId, task, reply)
+      writeResult(botId, task, reply, result.bots)
       renameSync(file, path.join(paths.done, `${task.id}.json`))
       log('task-done', { botId, taskId: task.id, ms: Date.now() - taskStartedAt })
       writeState()

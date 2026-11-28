@@ -118,16 +118,31 @@ check('buildPrompt adds the teammate roster and delegate block for the primary',
   assert.ok(prompt.includes('{"bot":"<worker id>","task":"..."}'))
   assert.match(prompt, /Only one delegation per turn\. Never delegate to yourself\./)
   assert.match(prompt, /Handle simple tasks yourself/)
+  assert.match(prompt, /rayrun-create-bot/)
   assert.doesNotMatch(prompt, /Only check the numbers|Only edit docs/)
 })
 
-check('buildPrompt leaves the delegate block out for workers and empty rosters', () => {
+check('buildPrompt leaves delegation and creation out for workers, and creation fills an empty primary roster', () => {
   const worker = buildPrompt({ bot: BOT, text: 'plan', roster: ROSTER })
-  assert.doesNotMatch(worker, /Teammates:|rayrun-delegate/)
+  assert.doesNotMatch(worker, /Teammates:|rayrun-delegate|rayrun-create-bot/)
   const empty = buildPrompt({ bot: BOT, text: 'plan', roster: [], primary: true })
-  assert.doesNotMatch(empty, /Teammates:|rayrun-delegate/)
+  assert.match(empty, /Teammates:\n- \(none yet\)/)
+  assert.match(empty, /rayrun-create-bot/)
+  assert.doesNotMatch(empty, /rayrun-delegate/)
   const selfOnly = buildPrompt({ bot: BOT, text: 'plan', roster: [ROSTER[0]], primary: true })
-  assert.doesNotMatch(selfOnly, /Teammates:|rayrun-delegate/)
+  assert.match(selfOnly, /rayrun-create-bot/)
+  assert.doesNotMatch(selfOnly, /rayrun-delegate/)
+  const full = buildPrompt({
+    bot: { id: 'superagent', name: 'Superagent', label: 'Coordinates your bots', instructions: 'Route work.' },
+    text: 'plan',
+    roster: Array.from({ length: 8 }, (_, index) => ({
+      id: `worker-${index}`, name: `Worker ${index}`, label: 'Does work', instructions: 'Work.',
+    })),
+    primary: true,
+  })
+  assert.match(full, /rayrun-delegate/)
+  assert.doesNotMatch(full, /rayrun-create-bot/)
+  assert.match(full, /roster is full/)
 })
 
 check('the adapter calls rayrun_agent with the selected existing machine', async () => {

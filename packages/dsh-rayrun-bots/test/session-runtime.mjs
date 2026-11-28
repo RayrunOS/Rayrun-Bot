@@ -227,6 +227,45 @@ check('a detached turn survives a runner restart and is collected later', async 
   second.close()
 })
 
+check('a detached bot creation is applied and announced', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const bot = bots.create({ name: 'Echo Bot', label: 'Echoes messages' })
+  const localDir = path.join(root, 'bots', bot.id, 'workspace')
+  const created = []
+  const runner = openSessionRunner({
+    stateRoot: root,
+    createBot: (input) => {
+      created.push(input)
+      return bots.create(input)
+    },
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-create',
+      available: true,
+      detached: true,
+      async start() { return { taskId: 'task-create', sandbox: 'box', localDir, timeoutSeconds: 900 } },
+      async status() { return { running: false } },
+      async collect() {
+        return {
+          text: 'I created a teammate.',
+          bots: [{ id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.' }],
+        }
+      },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  runner.send(bot.id, 'create a docs teammate')
+  await until(() => runner.status(bot.id)?.state === 'idle', 'bot creation turn did not finish')
+  assert.equal(created.length, 1)
+  assert.equal(bots.get('docs-refresh').name, 'Docs Refresh')
+  const messages = runner.history(bot.id).messages
+  assert.match(messages.at(-1).text, /Created teammate \"Docs Refresh\" \(docs-refresh\) — Updates documentation\./)
+  runner.close()
+})
+
 check('sendAccepted waits for a detached task to attach', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

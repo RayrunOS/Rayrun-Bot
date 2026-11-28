@@ -216,6 +216,23 @@ check('the primary task carries the worker roster and the delegate prompt', asyn
   assert.doesNotMatch(task.text, /Only check the numbers/)
 })
 
+check('an empty worker roster still carries primary metadata and the create prompt', async () => {
+  const { root, runtime, uploads } = setup({
+    runtimeOptions: {
+      getPrimaryBotId: () => PRIMARY.id,
+      getRoster: () => [],
+    },
+  })
+  await runtime.start({
+    bot: PRIMARY, text: 'make a docs bot', history: [], messageSeq: 1, botId: PRIMARY.id, stateRoot: root,
+  })
+  const task = JSON.parse(uploads[0].text)
+  assert.deepEqual(task.delegation, { primary: true, roster: [] })
+  assert.match(task.text, /Teammates:\n- \(none yet\)/)
+  assert.match(task.text, /rayrun-create-bot/)
+  assert.doesNotMatch(task.text, /rayrun-delegate/)
+})
+
 check('a worker task has no delegation metadata or delegate prompt', async () => {
   const { root, runtime, uploads } = setup({
     runtimeOptions: {
@@ -357,6 +374,21 @@ check('status stays running until the outbox exists, then collect returns the re
   files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'host reply' }))
   assert.deepEqual(await runtime.status({ detached: started }), { running: false })
   assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply' })
+})
+
+check('collect carries one bot creation request from the outbox', async () => {
+  const { root, runtime, files } = setup()
+  const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const outbox = `.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`
+  const created = { id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.' }
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'created', bots: [created] }))
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'created', bots: [created] })
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'bad', bots: [created, created] }))
+  await assert.rejects(runtime.collect({ detached: started }), (error) => {
+    assert.equal(error.code, ERROR_CODES.internal)
+    assert.match(error.message, /invalid bot creation/)
+    return true
+  })
 })
 
 check('an error outbox becomes a worker-no-reply error', async () => {

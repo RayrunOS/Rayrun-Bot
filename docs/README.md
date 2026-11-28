@@ -86,7 +86,7 @@ ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1。
 | 计划 | 未闭合项 | 详情 |
 | --- | --- | --- |
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
-| [Superagent 计划](plans/superagent-plan.md) | 每账户 primary、云端委派、审批汇总均未实现 | 全文 |
+| [Superagent 计划](plans/superagent-plan.md) | v1 + v1.1（自动创建 worker）已实现；剩余 summary block live 抑制验证；多 worker 为本版非目标 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |
 | [性能优化建议](plans/performance-optimization.md) | **Paused（2026-11-28）**：停止继续优化，仅保留建议与停止线 | 全文 |

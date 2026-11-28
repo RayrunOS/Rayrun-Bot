@@ -130,6 +130,93 @@ check('a primary reply without a delegate block is written directly', async () =
   assert.equal(calls.length, 1)
 })
 
+check('a primary create-bot block writes the definition without running a worker', async () => {
+  const calls = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      calls.push(input)
+      return 'Created a docs teammate.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```'
+    },
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.equal(result.reply, 'Created a docs teammate.')
+  assert.equal(calls.length, 1)
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.deepEqual(outbox.bots, [{
+    id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.',
+  }])
+  assert.equal(delegationRecords(host, PRIMARY).length, 0)
+  assert.match(readFileSync(host.paths.log, 'utf8'), /bot-create/)
+})
+
+check('an empty roster can create the first teammate', async () => {
+  const task = { id: 'task-primary-empty', text: 'create a docs bot', delegation: { primary: true, roster: [] } }
+  const { host } = makeHost({
+    agent: async () => 'Created it.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```',
+  })
+  inbox(host, PRIMARY, '0001.json', task)
+  await host.processNext()
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${task.id}.json`))
+  assert.equal(outbox.bots.length, 1)
+  assert.equal(outbox.bots[0].id, 'docs-refresh')
+})
+
+check('invalid create-bot blocks are visible and never carried to the outbox', async () => {
+  const fullRoster = Array.from({ length: 8 }, (_, index) => ({
+    id: `worker-${index}`, name: `Worker ${index}`, label: 'Does work', instructions: 'Work.',
+  }))
+  const cases = [
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"weekly-watch","name":"Dup","label":"Dup","instructions":"Dup."}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New."}\n```', task: { id: 'task-full', text: 'full', delegation: { primary: true, roster: fullRoster } } },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New.","extra":true}\n```', task: TASK },
+  ]
+  for (const [index, entry] of cases.entries()) {
+    const { host } = makeHost({ agent: async () => entry.reply })
+    inbox(host, PRIMARY, `${index}.json`, entry.task)
+    const result = await host.processNext()
+    assert.match(result.reply, /bot creation request was not executed/)
+    const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${entry.task.id}.json`))
+    assert.equal(Object.hasOwn(outbox, 'bots'), false)
+    assert.equal(delegationRecords(host, PRIMARY).length, 0)
+  }
+})
+
+check('creating and delegating in the same turn is refused', async () => {
+  const calls = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      calls.push(input)
+      return 'Both.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
+    },
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.match(result.reply, /do not create a teammate and delegate in the same turn/)
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.equal(Object.hasOwn(outbox, 'bots'), false)
+  assert.equal(calls.length, 1)
+  assert.equal(delegationRecords(host, PRIMARY).length, 0)
+})
+
+check('a create-bot block in the summary turn is stripped and ignored', async () => {
+  const { host } = makeHost({
+    agent: async (input) => {
+      if (input.text.includes('You asked teammate')) {
+        return 'Final answer.\n\n```rayrun-create-bot\n{"id":"late-bot","name":"Late Bot","label":"Too late","instructions":"Nope."}\n```'
+      }
+      if (input.botId === WORKER) return 'Worker result.'
+      return 'Delegating.\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
+    },
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.equal(result.reply, 'Final answer.')
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.equal(Object.hasOwn(outbox, 'bots'), false)
+  assert.match(readFileSync(host.paths.log, 'utf8'), /delegation-ignored/)
+})
+
 check('a delegate block in the summary turn is stripped and ignored', async () => {
   const { host } = makeHost({
     agent: async (input) => {

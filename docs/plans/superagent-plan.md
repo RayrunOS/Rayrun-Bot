@@ -1,10 +1,11 @@
 # 每个账户一个 Superagent：第一版云端协调层
 
-> 状态：2026-11-28，Proposed；步骤 1–5 已实现（本地 primary 身份、roster prompt、
+> 状态：2026-11-29，Implemented（v1 + v1.1）；步骤 1–5 已实现（本地 primary 身份、roster prompt、
 > 云端单层委派链、本地收取、审批汇总）。Rayrun hosted 账号已完成 file-writer
 > 委派、合盖收取、worker crash recovery、delegated approval Deny+Continue、
 > approve+本地执行和总结阶段 kill host 恢复的 live E2E；总结轮复述 block 的
-> live 抑制（模型未按指令复述，wrapper 级确定性测试覆盖）和多 worker 未验证。
+> live 抑制（模型未按指令复述，wrapper 级确定性测试覆盖）；合盖后重新委派
+> 已 live；多 worker 未验证（本版非目标）。
 > 本文是计划，不是实现状态事实源；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -88,7 +89,7 @@ fallback、持久 delegation record + 失败关闭恢复、host 侧解析/目标
 - 第一版不把 delegated worker 的完整 transcript 镜像到本地 worker 历史；primary 的
   总结和 host fallback 是用户可见的权威结果（见风险）。
 - 审批后不自动恢复 worker；用户 Continue 后由 primary 决定重新委派或总结。
-- 不做 primary 更换/删除 UI；worker 的创建/删除行为不变。
+- 不做 primary 更换/删除 UI；worker 删除行为不变。v1.1 允许 primary 自动创建 worker（见下文），不新增审批卡。
 
 ## 产品行为
 
@@ -334,7 +335,7 @@ instructions 构建 prompt，`approvalBotId` 指向 primary）→ 同 session �
 worker approval 的 proposal 由 CLI wrapper 写到 primary，最终回复追加确定性
 approval 提示，记录状态 `waiting-approval`。总结轮通过 `approvalDisabled`
 抑制再次落卡（2026-11-28 live 发现重复卡片后补的修复）。`test/cloud-host-delegation.mjs`
-12/12、`test/cloud-host-proposal.mjs` 11/11、`test/cloud-host.mjs` 10/10。
+17/17、`test/cloud-host-proposal.mjs` 11/11、`test/cloud-host.mjs` 11/11。
 routine 入队的 primary task 仍不带 delegation 元数据，因此不会委派。
 live（2026-11-28，Rayrun hosted）：file-writer 委派、合盖收取、host 中途
 kill 的 fallback、delegated approval Deny+Continue、approve+本地执行和总结阶段
@@ -353,7 +354,7 @@ kill host 恢复已通过；总结轮重复 approval block 的 live 抑制仍未
 
 实现（2026-11-28）：本地 collect 无需改动，最终 outbox 仍使用原 primary task id；
 `cloud-host-delegation` 断言 primary transcript 只有一条最终 bot message、worker
-outbox 独立。委派后的合盖/重开已在 Rayrun hosted live 通过（2026-11-28）；
+outbox 独立。委派后的合盖/重开与重开后再次委派已在 Rayrun hosted live 通过（2026-11-29）；
 多 task 游标由现有 `session-runtime`/`cloud-host-runtime` 测试覆盖。
 
 ### 5. 审批汇总接线
@@ -422,6 +423,37 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
    `delegations/` 验证。
 7. 迁移：已有 roster 新增 primary，worker 不变；primary 记录损坏失败关闭；记录的
    bot 缺失时重建默认 primary。
+
+## v1 收尾（2026-11-29）
+
+- 步骤 1–5 与单层委派链已实现；Rayrun hosted live 覆盖委派、合盖收取、合盖后重新
+  委派、worker crash fallback、approve/Deny+Continue、总结阶段 kill host 恢复。
+- 直答/委派单样本：直答 cloud task 1.8s；委派链 6.2–7.1s；无 token/usage 读数，
+  不作为成本基准。
+- 已知限制：总结轮 approval block 的 live 模型抑制未强制复现（wrapper 级确定性
+  测试覆盖）；多 worker/并行、完整 worker transcript 审计、routine primary 委派、
+  approval 后自动恢复 worker 均不在 v1 范围。
+- 结论：v1 可进入发布候选；发布前按 v0.1 验收、版本 bump 和干净安装检查执行。
+
+## v1.1 — Superagent 自动创建 worker（2026-11-29）
+
+用户决定：**自动创建、通知；不新增审批卡；用户明确要求，或没有匹配 worker 时，都可触发。**
+创建在本地 host 完成，primary 只在回复中提交定义；新 bot 从下一轮 roster 生效，
+同一轮不委派。
+
+- **协议**：primary prompt 增加唯一 `rayrun-create-bot` 块，字段为 `id`、`name`、
+  `label`、`instructions`；只对 primary 出现，worker prompt 不含。
+- **云端校验**：一个块、一 turn 最多一个；id 必须 kebab-case、不得是 primary 或
+  roster 中已有 id；roster 最多 8 个；name ≤80、label ≤120、instructions ≤8 KiB；
+  非法块可见失败，不执行委派，也不写入 outbox。
+- **传递**：cloud host 把已验证定义写入 primary outbox 的 `bots`；本地 collect
+  重新校验并通过 bot store 创建；创建失败只追加本地错误通知，不丢 primary 回复。
+- **通知**：本地在最终回复后追加 "Created teammate ... It will be available from your
+  next message."；新 bot 出现在 `bots.list`，用户可删除。
+- **限制**：不绑定 workspace；不自动删除/回滚；primary 可自行扩编到 8 个；
+  创建后同轮不能委派；worker transcript 仍不镜像到本地。
+- **live（2026-11-29）**：空 roster 创建 `api-docs-maintainer`（自动生成 instructions），
+  下一轮委派并收到 `DOCS_READY`；测试机 `rayrun-bot-superagent-create-20261129` destroy。
 
 ## 风险与开放问题
 

@@ -122,7 +122,6 @@ check('rejects invalid delegation metadata without running the agent', async () 
   const { host } = makeHost({ agent: async () => { calls += 1; return 'ran' } })
   const cases = [
     { primary: false, roster: [WORKER] },
-    { primary: true, roster: [] },
     { primary: true, roster: Array.from({ length: 9 }, (_, index) => ({ ...WORKER, id: `worker-${index}` })) },
     { primary: true, roster: [{ id: 'worker', name: 'Worker', label: 'Works' }] },
     { primary: true, roster: [{ ...WORKER, extra: true }] },
