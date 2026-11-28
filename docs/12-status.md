@@ -800,7 +800,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `overview` 与单次 `host-ready` 读（0.6–1.46s / 1.21s），不是依赖缓存。结论：
   延长 30s TTL 的收益约 0.1–0.2s，不值得做；attach 主要由平台 `overview` 与
   单次文件 RTT 决定。剩余低风险项是 `status`/`collect` 合并与轮询间隔
-  （约 0.3–0.7s）。证据 `/tmp/rayrun-alpha4-ttl/{timing.log,run.out}`
+  （约 0.3–0.7s）。建议清单与停止线见
+  [`plans/performance-optimization.md`](plans/performance-optimization.md)（Paused）。
+  证据 `/tmp/rayrun-alpha4-ttl/{timing.log,run.out}`
   （临时文件，不入库）；测试机已 destroy，用户 `rayrun-bot` 未动。
 - 依赖 `dsh-rayrun-computer@1.3.2`（2026-11-28）：`bdee304` 文件 trust cache、
   `a559a81` runtime 机器缓存、`69c2dec` release；tag `v1.3.2`，GitHub Release
