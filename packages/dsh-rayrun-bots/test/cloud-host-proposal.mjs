@@ -4,9 +4,10 @@
  *   node test/cloud-host-proposal.mjs
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { createProposalAgent } from '../cloud-host/lib/proposal-agent.js'
 import {
   APPROVAL_PARSE_ERROR, extractProposal, extractTurnProposal, writeProposal,
 } from '../cloud-host/lib/proposal.mjs'
@@ -121,6 +122,59 @@ check('strips a suppressed proposal without returning approval metadata', () => 
   assert.equal(parsed.proposal.botId, 'superagent')
   assert.equal(parsed.approval, null)
   assert.doesNotMatch(parsed.text, /rayrun-approval/)
+})
+
+check('proposal agent suppresses a summary block without writing a card', async () => {
+  const root = setup()
+  const events = []
+  const agent = createProposalAgent({
+    dshAgent: {
+      async run() {
+        return { text: BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), sessionId: 'session-1' }
+      },
+    },
+    root,
+    machine: 'box',
+    log: (event, data) => events.push({ event, data }),
+  })
+  const result = await agent({ botId: 'superagent', taskId: 'task-summary', approvalDisabled: true })
+  assert.equal(result.text, 'I am waiting for approval.')
+  assert.equal(result.approval, undefined)
+  assert.equal(result.sessionId, 'session-1')
+  assert.equal(existsSync(path.join(root, 'bots', 'superagent', 'proposals')), false)
+  assert.deepEqual(events.map((entry) => entry.event), ['proposal-suppressed'])
+  assert.match(events[0].data.proposalId, /^prop-/)
+})
+
+check('proposal agent routes a delegated worker card to the primary', async () => {
+  const root = setup()
+  const events = []
+  const agent = createProposalAgent({
+    dshAgent: {
+      async run() {
+        return { text: BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), sessionId: 'session-2' }
+      },
+    },
+    root,
+    machine: 'box',
+    log: (event, data) => events.push({ event, data }),
+  })
+  const result = await agent({
+    botId: 'weekly-watch',
+    approvalBotId: 'superagent',
+    taskId: 'task-worker',
+  })
+  assert.equal(result.text, 'I am waiting for approval.')
+  assert.deepEqual(result.approval, {
+    botId: 'superagent',
+    kind: 'rayrun.machine.stop',
+    machine: 'box',
+    delegated: true,
+  })
+  assert.equal(readdirSync(path.join(root, 'bots', 'superagent', 'proposals')).length, 1)
+  assert.equal(existsSync(path.join(root, 'bots', 'weekly-watch', 'proposals')), false)
+  assert.deepEqual(events.map((entry) => entry.event), ['proposal'])
+  assert.equal(events[0].data.botId, 'superagent')
 })
 
 check('keeps an ordinary proposal on its own bot', () => {

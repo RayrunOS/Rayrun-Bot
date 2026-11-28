@@ -12,7 +12,7 @@ import path from 'node:path'
 import { createCloudHost } from './lib/host.mjs'
 import { createDshAgent } from './lib/dsh-agent.mjs'
 import { buildRoutinePrompt, readBotFile } from './lib/prompt.mjs'
-import { extractTurnProposal, writeProposal } from './lib/proposal.mjs'
+import { createProposalAgent } from './lib/proposal-agent.js'
 
 const root = process.env.DSH_BOT_ROOT || '/workspace/.rayrun'
 const logPath = process.env.DSH_BOT_LOG || '/workspace/.rayrun/logs/bot-host.log'
@@ -25,36 +25,12 @@ const dshAgent = process.env.DSH_BOT_AGENT === 'dsh'
     })
   : undefined
 let host
-const agent = dshAgent === undefined ? undefined : async (input) => {
-  const result = await dshAgent.run(input)
-  const suppressed = input.approvalDisabled === true
-  const parsed = extractTurnProposal(result.text, {
-    botId: input.botId,
-    approvalBotId: input.approvalBotId,
-    defaultMachine: process.env.DSH_BOT_MACHINE || '',
-    origin: input.origin === 'routine' ? 'background' : 'chat',
-    suppress: suppressed,
-  })
-  let proposalWritten = false
-  if (parsed.proposal && suppressed) {
-    host?.log('proposal-suppressed', { botId: input.botId, proposalId: parsed.proposal.id })
-  } else if (parsed.proposal) {
-    try {
-      writeProposal(root, parsed.approval.botId, parsed.proposal)
-      proposalWritten = true
-      host?.log('proposal', { botId: parsed.approval.botId, proposalId: parsed.proposal.id })
-    } catch (error) {
-      host?.log('proposal-failed', { botId: parsed.approval.botId, message: String(error?.message ?? error).slice(0, 200) })
-    }
-  } else if (parsed.error) {
-    host?.log('proposal-invalid', { botId: input.botId, message: String(parsed.error).slice(0, 200) })
-  }
-  return {
-    ...result,
-    text: parsed.text,
-    ...(proposalWritten && parsed.approval?.delegated ? { approval: parsed.approval } : {}),
-  }
-}
+const agent = dshAgent === undefined ? undefined : createProposalAgent({
+  dshAgent,
+  root,
+  machine: process.env.DSH_BOT_MACHINE || '',
+  log: (event, data) => host?.log(event, data),
+})
 const promptFor = ({ botId, task }) => {
   const bot = readBotFile(path.join(root, 'bots', botId))
   return buildRoutinePrompt({

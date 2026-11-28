@@ -2,8 +2,9 @@
 
 > 状态：2026-11-28，Proposed；步骤 1–5 已实现（本地 primary 身份、roster prompt、
 > 云端单层委派链、本地收取、审批汇总）。Rayrun hosted 账号已完成 file-writer
-> 委派、合盖收取、worker crash recovery 和 delegated approval Deny+Continue 的
-> live E2E；approve+执行、总结轮复述 block 的 live 抑制和多 worker 未验证。
+> 委派、合盖收取、worker crash recovery、delegated approval Deny+Continue、
+> approve+本地执行和总结阶段 kill host 恢复的 live E2E；总结轮复述 block 的
+> live 抑制（模型未按指令复述，wrapper 级确定性测试覆盖）和多 worker 未验证。
 > 本文是计划，不是实现状态事实源；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -333,11 +334,12 @@ instructions 构建 prompt，`approvalBotId` 指向 primary）→ 同 session �
 worker approval 的 proposal 由 CLI wrapper 写到 primary，最终回复追加确定性
 approval 提示，记录状态 `waiting-approval`。总结轮通过 `approvalDisabled`
 抑制再次落卡（2026-11-28 live 发现重复卡片后补的修复）。`test/cloud-host-delegation.mjs`
-12/12、`test/cloud-host-proposal.mjs` 9/9、`test/cloud-host.mjs` 10/10。
+12/12、`test/cloud-host-proposal.mjs` 11/11、`test/cloud-host.mjs` 10/10。
 routine 入队的 primary task 仍不带 delegation 元数据，因此不会委派。
 live（2026-11-28，Rayrun hosted）：file-writer 委派、合盖收取、host 中途
-kill 的 fallback、delegated approval Deny+Continue 已通过；见
-[`../12-status.md`](../12-status.md) §3.1。
+kill 的 fallback、delegated approval Deny+Continue、approve+本地执行和总结阶段
+kill host 恢复已通过；总结轮重复 approval block 的 live 抑制仍未能让模型复述
+（wrapper 级确定性测试覆盖）。见 [`../12-status.md`](../12-status.md) §3.1。
 
 ### 4. 本地收取最终结果与状态
 
@@ -351,8 +353,8 @@ kill 的 fallback、delegated approval Deny+Continue 已通过；见
 
 实现（2026-11-28）：本地 collect 无需改动，最终 outbox 仍使用原 primary task id；
 `cloud-host-delegation` 断言 primary transcript 只有一条最终 bot message、worker
-outbox 独立。重开 poll 与多 task 游标由现有 `session-runtime`/`cloud-host-runtime`
-测试覆盖，尚未在真实部署上跑委派后的本地重开。
+outbox 独立。委派后的合盖/重开已在 Rayrun hosted live 通过（2026-11-28）；
+多 task 游标由现有 `session-runtime`/`cloud-host-runtime` 测试覆盖。
 
 ### 5. 审批汇总接线
 
@@ -365,7 +367,9 @@ outbox 独立。重开 poll 与多 task 游标由现有 `session-runtime`/`cloud
 approval block 写成 primary 的 proposal（`approvalBotId`），worker 不落卡；本地
 bridge、executor、`approvalContextFor` 路径未改。`cloud-host-proposal` 覆盖路由，
 现有 `cloud-approval-bridge`/`approval-executor` 覆盖导入与执行；真实云端
-delegation approval 的 live E2E 未跑。
+delegation approval 的 Deny+Continue 与 approve+本地执行 live 已通过
+（2026-11-28，见 [`../12-status.md`](../12-status.md)）；总结轮重复 block 的
+live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 
 ## 关键文件
 
@@ -376,6 +380,8 @@ delegation approval 的 live E2E 未跑。
 - `packages/dsh-rayrun-bots/cloud-host/lib/host.mjs`（委派链）
 - `packages/dsh-rayrun-bots/cloud-host/lib/proposal.mjs` / `cloud-host/host.mjs`
   （worker approval → primary proposal）
+- `packages/dsh-rayrun-bots/cloud-host/lib/proposal-agent.js`（agent wrapper；
+  suppression 确定性测试入口）
 - `packages/dsh-rayrun-bots/client.js`（primary 排序/默认/删除禁用/Setup）
 - `packages/dsh-rayrun-bots/locale/en.json`、`zh.json`（三处同步）
 - 测试：`test/superagent.mjs`、`test/cloud-host.mjs`、

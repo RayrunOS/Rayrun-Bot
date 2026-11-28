@@ -710,7 +710,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `running/summary` 只补总结；`waiting-approval` 不重跑。worker approval 由 CLI
   wrapper 用 `extractTurnProposal` 写到 primary 的 proposals，worker 不落卡，最终
   回复追加确定性 approval 提示。`test/cloud-host-delegation.mjs` 12/12、
-  `test/cloud-host-proposal.mjs` 9/9、`test/cloud-host.mjs` 10/10、全量测试通过。
+  `test/cloud-host-proposal.mjs` 11/11、`test/cloud-host.mjs` 10/10、全量测试通过。
 - Superagent 委派链 live（2026-11-28，Rayrun hosted `sys520084`，本地
   `0.1.1-alpha.3` checkout + 依赖 1.3.1；测试机
   `rayrun-bot-delegation-20261128`（`dsh-bot@1`）记录后 destroy，账号 live
@@ -737,6 +737,33 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   - 偏差：临时 HOME/DSH_HOME 与 localhost curl 代理；live 测试时自动刷新尚未
     落地，手动删除 `bot-host` runtime 才加载新 cloud-host 代码。证据
     `/tmp/rayrun-live-delegation/evidence.json`（临时文件，不入库）。
+- Superagent delegated approval approve+execute live（2026-11-28，npm
+  `0.1.1-alpha.4` + 依赖 `1.3.2`，一次性
+  `rayrun-bot-superagent-approve-20261128`，测试后 destroy）：primary
+  `superagent` + worker `pauser`；primary 委派 `rayrun.machine.pause`，worker
+  只产出 proposal，cloud host 写到 primary（worker `proposals/` 404），本地
+  `approvals.sync` imported=1；Allow once 后本地 executor `state=done`、
+  `result.status=Paused`，机器实际 Paused；Continue 的 primary 回复确认
+  approved/completed，未再出现新审批，`approvals.list` 仍只有 1 条、worker
+  approvals=0；delegation record 只有 1 条 `waiting-approval/phase=summary`，
+  未重复 worker。机器随后被 Continue 的下一轮自动启动为 Running（预期 runtime
+  行为）。证据 `/tmp/superagent-approve/evidence.json`（临时文件，不入库）。
+- Superagent summary-stage recovery / suppression check（2026-11-28，npm
+  `0.1.1-alpha.4` + 依赖 `1.3.2`，一次性
+  `rayrun-bot-superagent-summary-20261128`，测试后 destroy）：
+  - 总结阶段 kill host：`task-232b3ee7…` 的 worker 完成后、summary record
+    写入后 kill `bot-host` pid 638（15:10:51.485Z）；平台重启 pid 727、
+    `restarts=1`、`recovered=1`；delegation record 更新为
+    `done/summary`（15:10:54.632Z），本地收到正常总结，worker turn 未重复
+    （writer transcript 两个 task 共 4 行，每个 task 一次 worker turn）。
+  - 总结轮 approval block 抑制：两次尝试用 primary/worker 指令要求总结重复
+    `rayrun-approval`，模型都按 summary prompt 省略了 block；host log 无
+    `proposal-suppressed`，每次 `approvals.list` 只有 1 条 worker proposal，
+    没有重复卡片。**live 强制复现未成功**；2026-11-29 新增
+    `cloud-host/lib/proposal-agent.js` 与 wrapper 级确定性测试：summary 返回
+    block 时记录 `proposal-suppressed`、不写 proposal、不返回 approval
+    metadata（`cloud-host-proposal` 11/11）。仍不能据此宣称 live 模型验证通过。
+    证据 `/tmp/superagent-summary/evidence.json`（临时文件，不入库）。
 - cloud host 自动刷新（2026-11-28，代码/测试）：host projection 返回整个
   manifest 的 SHA-256；runtime spec 增加 `DSH_BOT_HOST_DIGEST`。`ensureHost()`
   每回合比较运行中 runtime 的脚本路径、env、credentials 和 digest；不一致时，
@@ -836,10 +863,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   routine 入队的 primary task 不带 roster，不会委派；worker 的完整 transcript 不
   镜像到本地，主对话只见最终总结；worker 回合在 approval 后不会自动恢复；委派是
   模型判断，primary 可能选择不委派；delegation record 只保留有限条数；没有
-  Ticket/Report/Thread Subscription。delegated approval 的 live 验证只走了
-  Deny（approve+本地执行未重复跑）；总结轮再输出 block 的 live 抑制未强制复现
-  （单测覆盖）；总结阶段 kill host 的恢复只有单测；多 worker、合盖后重新委派和
-  真实审批执行仍待补。
+  Ticket/Report/Thread Subscription。delegated approval 的 Deny+Continue 和
+  approve+本地执行均已 live；总结轮再输出 block 的 live 抑制未强制复现
+  （模型按 summary prompt 省略，wrapper 级确定性测试覆盖）；总结阶段 kill host
+  的恢复已 live；多 worker、合盖后重新委派仍待补。
 - Rayrun 账号存储配额：2026-11-27 查询已用 504/512 GiB，创建新沙箱返回 409
   `resource_exhausted`；A6 改用已有的 `dsh-bot@1` 测试机。同日按用户明确清理授权
   destroy 13 台旧测试机。2026-11-28 又按用户授权 destroy `rayrun-bot-prod-e2e`；
