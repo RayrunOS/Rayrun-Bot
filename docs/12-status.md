@@ -790,6 +790,18 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   证据 `/tmp/rayrun-p1-cache2/timing.log`（临时文件，不入库）；测试机 destroy。
   `test/host-projection.mjs` 6/6、`test/cloud-host-runtime.mjs` 25/25、
   `test/cloud-host.mjs` 11/11；全量测试通过。
+- 60s 间隔 attach A/B（2026-11-28，npm `0.1.1-alpha.4` + 依赖 `1.3.2`，一次性
+  `rayrun-bot-alpha4-ttl-20261128`，已 destroy）：冷轮 `start-total` 6273ms
+  （machine-list 1272、projection 3237、ensure-host 1200、host-ready 388、
+  inbox 173）；背靠背热轮 767ms（389/119/144/115）；间隔 60s 两轮 2129ms
+  （machine-list 600、ensure-host 181、host-ready 1207、inbox 140）和 1997ms
+  （1462/257/165/113）。两条 60s 样本与先前 891/1825ms 的 30s 内样本同处
+  网络波动区间；TTL 到期对应的 `ensure-host` 仅 119→181/257ms，慢的是 bot 的
+  `overview` 与单次 `host-ready` 读（0.6–1.46s / 1.21s），不是依赖缓存。结论：
+  延长 30s TTL 的收益约 0.1–0.2s，不值得做；attach 主要由平台 `overview` 与
+  单次文件 RTT 决定。剩余低风险项是 `status`/`collect` 合并与轮询间隔
+  （约 0.3–0.7s）。证据 `/tmp/rayrun-alpha4-ttl/{timing.log,run.out}`
+  （临时文件，不入库）；测试机已 destroy，用户 `rayrun-bot` 未动。
 - 依赖 `dsh-rayrun-computer@1.3.2`（2026-11-28）：`bdee304` 文件 trust cache、
   `a559a81` runtime 机器缓存、`69c2dec` release；tag `v1.3.2`，GitHub Release
   published；CI/publish run `46134179591` 成功；npm `latest=1.3.2`，gitHead
