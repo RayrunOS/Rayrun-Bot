@@ -8,6 +8,8 @@
 > 已 live；多 worker 未验证（本版非目标）。
 > 本文是计划，不是实现状态事实源；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
+> UX/产品审核（2026-11-29，beta gate 建议）见
+> [`../research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)。
 >
 > 背景与逐条来源见 [`../research/superagent-lessons.md`](../research/superagent-lessons.md)。
 > 本文只记录从原型、文章和第三方实测中得到的、会改变本计划的约束。
