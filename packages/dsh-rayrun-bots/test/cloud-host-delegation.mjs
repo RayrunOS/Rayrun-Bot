@@ -124,6 +124,19 @@ check('a primary delegation runs the worker and writes only the final summary', 
   assert.equal(calls[1].approvalBotId, PRIMARY)
 })
 
+check('an over-limit roster runs the primary without delegation', async () => {
+  const calls = []
+  const { host } = makeHost({ agent: async (input) => { calls.push(input); return 'Direct answer.' } })
+  const task = { id: 'task-over-limit', text: 'hello', delegation: { primary: true, roster: [], overLimit: 9 } }
+  inbox(host, PRIMARY, '0001.json', task)
+  const result = await host.processNext()
+  assert.equal(result.reply, 'Direct answer.')
+  assert.equal(calls.length, 1)
+  assert.equal(delegationRecords(host, PRIMARY).length, 0)
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${task.id}.json`))
+  assert.equal(Object.hasOwn(outbox, 'delegations'), false)
+})
+
 check('a primary reply without a delegate block is written directly', async () => {
   const calls = []
   const { host } = makeHost({ agent: async (input) => { calls.push(input); return 'Direct answer.' } })

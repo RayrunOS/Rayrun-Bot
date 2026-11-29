@@ -119,7 +119,13 @@
     "computer": "Computer",
     "usage": "Usage",
     "jobComputer": "{job} · {computer}",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "instructions": "Instructions",
+    "noInstructions": "No extra instructions.",
+    "delete": "Delete bot",
+    "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
+    "deleted": "Deleted {name}.",
+    "deleteFailed": "Could not delete {name}: {message}"
   },
   "receipt": {
     "ready": "Ready",
@@ -429,6 +435,7 @@
   "error": {
     "hostDown": "The bot host is not responding.",
     "botCreate": "Could not save the bot: {message}",
+    "botLimit": "The teammate roster is full (8 workers). Delete a bot before creating another.",
     "primaryProtected": "The primary bot cannot be deleted.",
     "workspace": "Could not change the workspace: {message}"
   },

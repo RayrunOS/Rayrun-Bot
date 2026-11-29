@@ -39,7 +39,7 @@ function resultDetail(result) {
  */
 export function buildPrompt({
   bot, text, history = [], messageSeq, proposalHint = false, proposalMachine = '',
-  approvalContext = '', roster = null, primary = false,
+  approvalContext = '', roster = null, primary = false, overLimit = 0,
 } = {}) {
   const name = typeof bot?.name === 'string' && bot.name.trim() ? bot.name.trim() : 'the bot'
   const label = typeof bot?.label === 'string' ? bot.label.trim() : ''
@@ -71,7 +71,7 @@ export function buildPrompt({
     ? roster.filter((worker) => typeof worker?.id === 'string' && worker.id !== ''
       && worker.id !== bot?.id && typeof worker.name === 'string' && typeof worker.label === 'string')
     : []
-  const canCreate = primary && Array.isArray(roster) && teammates.length < 8
+  const canCreate = primary && Array.isArray(roster) && overLimit === 0 && teammates.length < 8
 
   return [
     `You are ${name}${label ? `, ${label}` : ''}.`,
@@ -80,27 +80,31 @@ export function buildPrompt({
     instructions || '(No extra instructions.)',
     ...(primary && Array.isArray(roster) ? [
       '',
-      'Teammates:',
-      ...(teammates.length === 0
-        ? ['- (none yet)']
-        : teammates.map((worker) => `- ${worker.id} — ${worker.name.trim()} — ${worker.label.trim()}`)),
-      ...(canCreate ? [
-        '',
-        'To create a new teammate, end your reply with exactly:',
-        '```rayrun-create-bot',
-        '{"id":"<kebab-case id>","name":"<name>","label":"<short job>","instructions":"<persistent instructions>"}',
-        '```',
-        'Create a teammate only when the user explicitly asks for one, or when no existing teammate clearly matches and the work needs a persistent specialist. Determine the role, name, label and instructions yourself. One new teammate per turn; never use the primary id or an existing teammate id; at most 8 teammates total. Do not delegate in the same turn. The new teammate is available from the next user message. Do not put secrets or credentials in its instructions.',
+      ...(overLimit > 0 ? [
+        `Teammate delegation is disabled for this turn because the roster has ${overLimit} bots; the limit is 8. Remove bots to restore delegation.`,
       ] : [
-        'The teammate roster is full (8 workers); do not create another teammate.',
-      ]),
-      ...(teammates.length === 0 ? [] : [
-        '',
-        'To delegate, end your reply with exactly:',
-        '```rayrun-delegate',
-        '{"bot":"<worker id>","task":"..."}',
-        '```',
-        'Only one delegation per turn. Never delegate to yourself. Handle simple tasks yourself, or when no teammate clearly matches; delegate only when one teammate clearly matches. Do not claim the delegated work is done; tell the user you asked the teammate. Do not also request approval for the same action in that turn; the teammate requests it.',
+        'Teammates:',
+        ...(teammates.length === 0
+          ? ['- (none yet)']
+          : teammates.map((worker) => `- ${worker.id} — ${worker.name.trim()} — ${worker.label.trim()}`)),
+        ...(canCreate ? [
+          '',
+          'To create a new teammate, end your reply with exactly:',
+          '```rayrun-create-bot',
+          '{"id":"<kebab-case id>","name":"<name>","label":"<short job>","instructions":"<persistent instructions>"}',
+          '```',
+          'Create a teammate only when the user explicitly asks for one, or when no existing teammate clearly matches and the work needs a persistent specialist. Determine the role, name, label and instructions yourself. One new teammate per turn; never use the primary id or an existing teammate id; at most 8 teammates total. Do not delegate in the same turn. The new teammate is available from the next user message. Do not put secrets or credentials in its instructions.',
+        ] : [
+          'The teammate roster is full (8 workers); do not create another teammate.',
+        ]),
+        ...(teammates.length === 0 ? [] : [
+          '',
+          'To delegate, end your reply with exactly:',
+          '```rayrun-delegate',
+          '{"bot":"<worker id>","task":"..."}',
+          '```',
+          'Only one delegation per turn. Never delegate to yourself. Handle simple tasks yourself, or when no teammate clearly matches; delegate only when one teammate clearly matches. Do not claim the delegated work is done; tell the user you asked the teammate. Do not also request approval for the same action in that turn; the teammate requests it.',
+        ]),
       ]),
     ] : []),
     '',

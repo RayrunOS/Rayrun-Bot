@@ -147,7 +147,13 @@ window.__ModuleLoader__.load({
     "computer": "Computer",
     "usage": "Usage",
     "jobComputer": "{job} · {computer}",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "instructions": "Instructions",
+    "noInstructions": "No extra instructions.",
+    "delete": "Delete bot",
+    "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
+    "deleted": "Deleted {name}.",
+    "deleteFailed": "Could not delete {name}: {message}"
   },
   "receipt": {
     "ready": "Ready",
@@ -457,6 +463,7 @@ window.__ModuleLoader__.load({
   "error": {
     "hostDown": "The bot host is not responding.",
     "botCreate": "Could not save the bot: {message}",
+    "botLimit": "The teammate roster is full (8 workers). Delete a bot before creating another.",
     "primaryProtected": "The primary bot cannot be deleted.",
     "workspace": "Could not change the workspace: {message}"
   },
@@ -603,7 +610,13 @@ window.__ModuleLoader__.load({
     "computer": "电脑",
     "usage": "用量",
     "jobComputer": "{job} · {computer}",
-    "workspace": "工作区"
+    "workspace": "工作区",
+    "instructions": "指令",
+    "noInstructions": "没有额外指令。",
+    "delete": "删除 Bot",
+    "deleteConfirm": "删除 {name}？这会同时删除它的本地 session 和 transcript。",
+    "deleted": "已删除 {name}。",
+    "deleteFailed": "无法删除 {name}：{message}"
   },
   "receipt": {
     "ready": "已就绪",
@@ -913,6 +926,7 @@ window.__ModuleLoader__.load({
   "error": {
     "hostDown": "Bot host 没有响应。",
     "botCreate": "无法保存 Bot：{message}",
+    "botLimit": "teammate 名册已满（8 个 worker）。请先删除一个 Bot 再创建。",
     "primaryProtected": "主 Bot 不能删除。",
     "workspace": "无法修改工作区：{message}"
   },
@@ -2614,6 +2628,30 @@ window.__ModuleLoader__.load({
         }))
       }
 
+      const deleteBot = async (bot) => {
+        if (bot.source !== 'real' || bot.primary) return
+        const name = botName(bot, t)
+        if (!window.confirm(t('details.deleteConfirm', { name }))) return
+        try {
+          await hostRpc('bots.delete', { id: bot.id })
+          setState((current) => {
+            const bots = current.bots.filter((item) => item.id !== bot.id)
+            const selectedId = current.selectedId === bot.id
+              ? (bots.find((item) => item.primary)?.id ?? bots[0]?.id ?? null)
+              : current.selectedId
+            return {
+              ...current,
+              bots,
+              selectedId,
+              flash: t('details.deleted', { name }),
+              live: t('details.deleted', { name }),
+            }
+          })
+        } catch (error) {
+          flash(t('details.deleteFailed', { name, message: String(error?.message ?? error) }))
+        }
+      }
+
       const flash = (text) => patch({ flash: text, live: text })
 
       const toggleRoutine = async (bot, index) => {
@@ -2898,6 +2936,7 @@ window.__ModuleLoader__.load({
             workspaces: workspaces ?? null,
             workspaceBinding: state.workspaceBinding === true,
             onBindWorkspace: bindWorkspace,
+            onDelete: deleteBot,
             onFlash: flash,
           }) : null,
         ),
@@ -3376,7 +3415,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Details({ t, catalog, bot, tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onFlash }) {
+    function Details({ t, catalog, bot, tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onDelete, onFlash }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const [routineOpen, setRoutineOpen] = useState(false)
@@ -3436,6 +3475,22 @@ window.__ModuleLoader__.load({
           onBindWorkspace,
           onFlash,
         }) : null,
+        bot.source === 'real' ? h(
+          'section',
+          { className: 'rb-sec' },
+          h('h3', null, t('details.instructions')),
+          h('div', { className: 'rb-s', style: { whiteSpace: 'pre-wrap' } }, bot.instructions || t('details.noInstructions')),
+        ) : null,
+        bot.source === 'real' && !bot.primary ? h(
+          'section',
+          { className: 'rb-sec' },
+          h('button', {
+            type: 'button',
+            className: 'rb-btn rb-ghost',
+            style: { color: '#b42318' },
+            onClick: () => onDelete(bot),
+          }, t('details.delete')),
+        ) : null,
         showLibrary ? h(
           'div',
           { className: 'rb-tabs', role: 'tablist' },
@@ -3857,7 +3912,9 @@ window.__ModuleLoader__.load({
         try {
           await onCreate({ name, job, instructions, workspaceId: workspaceId || undefined })
         } catch (failure) {
-          setError(t('error.botCreate', { message: String(failure?.message ?? failure) }))
+          setError(failure?.code === 'E_BOT_LIMIT'
+            ? t('error.botLimit')
+            : t('error.botCreate', { message: String(failure?.message ?? failure) }))
         } finally {
           setBusy(false)
         }

@@ -43,6 +43,7 @@ import { checkForUpdate, updateCommand } from './lib/update-check.js'
 export const name = 'rayrun-bots'
 
 const ROUTE = '/plugins/rayrun-bots'
+const MAX_WORKERS = 8
 const MAX_BODY = 64 * 1024
 
 /** This build's version, read once from the package manifest. */
@@ -117,6 +118,13 @@ async function botAction(action, payload, ctx, {
     case 'bots.create': {
       const input = { ...payload }
       delete input.action
+      const primary = ensurePrimary(store)
+      const workers = store.list().filter((bot) => bot.id !== primary?.record.botId).length
+      if (workers >= MAX_WORKERS) {
+        const error = new Error(`The teammate roster is full (${MAX_WORKERS} workers). Delete a worker before creating another.`)
+        error.code = ERROR_CODES.botLimit
+        throw error
+      }
       const workspaceId = Object.hasOwn(input, 'workspaceId') ? input.workspaceId : undefined
       delete input.workspaceId
       const workspace = workspaceId === undefined || workspaceId === null
@@ -218,6 +226,7 @@ const STATUS_BY_CODE = new Map([
   [ERROR_CODES.botUnknown, 404],
   [ERROR_CODES.botInvalid, 400],
   [ERROR_CODES.botExists, 409],
+  [ERROR_CODES.botLimit, 409],
   [ERROR_CODES.primaryBotProtected, 409],
   [ERROR_CODES.superagentInvalid, 500],
   [ERROR_CODES.workspaceInvalid, 400],
@@ -485,8 +494,8 @@ export function apply(ctx, options = {}) {
               if (error?.code !== ERROR_CODES.botUnknown) throw error
             }
             const workers = bots.list().filter((bot) => bot.id !== primary).length
-            if (workers >= 8) {
-              const error = new Error('The teammate roster is full (8 workers).')
+            if (workers >= MAX_WORKERS) {
+              const error = new Error(`The teammate roster is full (${MAX_WORKERS} workers).`)
               error.code = ERROR_CODES.botInvalid
               throw error
             }

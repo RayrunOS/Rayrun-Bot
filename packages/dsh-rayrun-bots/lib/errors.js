@@ -20,6 +20,7 @@ export const ERROR_CODES = Object.freeze({
   botUnknown: 'E_BOT_UNKNOWN',
   botInvalid: 'E_BOT_INVALID',
   botExists: 'E_BOT_EXISTS',
+  botLimit: 'E_BOT_LIMIT',
   primaryBotProtected: 'E_PRIMARY_BOT_PROTECTED',
   superagentInvalid: 'E_SUPERAGENT_INVALID',
   workspaceInvalid: 'E_WORKSPACE_INVALID',

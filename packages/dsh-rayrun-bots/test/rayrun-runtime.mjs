@@ -143,6 +143,16 @@ check('buildPrompt leaves delegation and creation out for workers, and creation 
   assert.match(full, /rayrun-delegate/)
   assert.doesNotMatch(full, /rayrun-create-bot/)
   assert.match(full, /roster is full/)
+  const over = buildPrompt({
+    bot: { id: 'superagent', name: 'Superagent', label: 'Coordinates your bots', instructions: 'Route work.' },
+    text: 'plan',
+    roster: [],
+    overLimit: 9,
+    primary: true,
+  })
+  assert.match(over, /delegation is disabled/)
+  assert.match(over, /Remove bots to restore delegation/)
+  assert.doesNotMatch(over, /rayrun-delegate|rayrun-create-bot/)
 })
 
 check('the adapter calls rayrun_agent with the selected existing machine', async () => {

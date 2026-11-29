@@ -51,8 +51,14 @@ function delegationOf(value, botId) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('task.delegation must be an object')
   }
-  if (Object.keys(value).length !== 2 || value.primary !== true || !Array.isArray(value.roster)) {
-    throw new Error('task.delegation must contain primary:true and a roster')
+  const keys = Object.keys(value)
+  if (![2, 3].includes(keys.length) || value.primary !== true || !Array.isArray(value.roster)
+    || keys.some((key) => !['primary', 'roster', 'overLimit'].includes(key))) {
+    throw new Error('task.delegation must contain primary:true, a roster and an optional overLimit')
+  }
+  if (value.overLimit !== undefined
+    && (!Number.isInteger(value.overLimit) || value.overLimit <= DELEGATION_MAX_WORKERS || value.roster.length !== 0)) {
+    throw new Error('task.delegation.overLimit is invalid')
   }
   if (value.roster.length > DELEGATION_MAX_WORKERS) {
     throw new Error('task.delegation.roster is too large')
@@ -94,7 +100,7 @@ function delegationOf(value, botId) {
   if (Buffer.byteLength(JSON.stringify({ primary: true, roster }), 'utf8') > DELEGATION_MAX_BYTES) {
     throw new Error('task.delegation is too large')
   }
-  return { primary: true, roster }
+  return { primary: true, roster, ...(value.overLimit === undefined ? {} : { overLimit: value.overLimit }) }
 }
 
 function delegateBlocks(text) {
@@ -930,7 +936,9 @@ export function createCloudHost(options = {}) {
           throw new Error('routine prompt builder returned no prompt')
         }
       }
-      const result = task.delegation === undefined
+      const delegationDisabled = Number.isInteger(task.delegation?.overLimit)
+        && task.delegation.overLimit > DELEGATION_MAX_WORKERS
+      const result = task.delegation === undefined || delegationDisabled
         ? await runTurn(botId, task, { prompt, sessionId: readSessionId(botId) })
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply

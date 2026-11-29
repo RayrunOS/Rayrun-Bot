@@ -263,22 +263,21 @@ check('a roster read failure leaves the primary as an ordinary bot', async () =>
   assert.doesNotMatch(task.text, /Teammates:|rayrun-delegate/)
 })
 
-check('too many workers fail closed before the machine or host is touched', async () => {
+check('an over-limit roster disables delegation instead of failing the turn', async () => {
   const roster = Array.from({ length: 9 }, (_, index) => ({
     id: `worker-${index}`, name: `Worker ${index}`, label: 'Does work', instructions: 'Work.',
   }))
-  const { root, runtime, uploads, state } = setup({
+  const { root, runtime, uploads } = setup({
     runtimeOptions: { getPrimaryBotId: () => PRIMARY.id, getRoster: () => roster },
   })
-  await assert.rejects(runtime.start({
+  await runtime.start({
     bot: PRIMARY, text: 'hello', history: [], messageSeq: 1, botId: PRIMARY.id, stateRoot: root,
-  }), (error) => {
-    assert.equal(error.code, ERROR_CODES.internal)
-    assert.match(error.message, /at most 8/)
-    return true
   })
-  assert.equal(uploads.length, 0)
-  assert.equal(state.puts.length, 0)
+  const task = JSON.parse(uploads[0].text)
+  assert.deepEqual(task.delegation, { primary: true, roster: [], overLimit: 9 })
+  assert.match(task.text, /delegation is disabled/)
+  assert.match(task.text, /Remove bots to restore delegation/)
+  assert.doesNotMatch(task.text, /rayrun-delegate|rayrun-create-bot/)
 })
 
 check('an oversized roster payload fails closed before the machine or host is touched', async () => {

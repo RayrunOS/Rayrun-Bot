@@ -146,10 +146,7 @@ function delegationFor({ getRoster, getPrimaryBotId, botId }) {
     })
   }
   if (workers.length > DELEGATION_MAX_WORKERS) {
-    throw rayrunFailure(
-      ERROR_CODES.internal,
-      `The teammate roster has ${workers.length} bots; the cloud host accepts at most ${DELEGATION_MAX_WORKERS}. Remove bots before sending.`,
-    )
+    return { primary: true, roster: [], overLimit: workers.length }
   }
   const delegation = { primary: true, roster: workers }
   if (Buffer.byteLength(JSON.stringify(delegation), 'utf8') > DELEGATION_MAX_BYTES) {
@@ -527,7 +524,11 @@ export function createCloudHostRuntime({
         proposalHint: true,
         proposalMachine: machineRef(machine),
         approvalContext: approvalContextFor(stateRoot, botId),
-        ...(delegation === null ? {} : { primary: true, roster: delegation.roster }),
+        ...(delegation === null ? {} : {
+          primary: true,
+          roster: delegation.roster,
+          ...(delegation.overLimit === undefined ? {} : { overLimit: delegation.overLimit }),
+        }),
       })
       const startedAt = new Date().toISOString()
       const uploadStartedAt = Date.now()

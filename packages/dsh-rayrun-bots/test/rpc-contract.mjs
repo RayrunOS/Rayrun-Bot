@@ -450,6 +450,26 @@ check('the roster starts with the primary and persists a created worker', () => 
   )
 }))
 
+check('the ninth worker is refused with a stable limit error', () => withState(async () => {
+  const { handler } = hostFor()
+  for (let index = 0; index < 8; index += 1) {
+    const created = await request(handler, post('bots.create', {
+      name: `Worker ${index}`,
+      label: 'Does work',
+      instructions: 'Work.',
+    }))
+    assert.equal(created.status, 200)
+  }
+  const full = await request(handler, post('bots.create', {
+    name: 'Worker Eight',
+    label: 'Does work',
+    instructions: 'Work.',
+  }))
+  assert.equal(full.status, 409)
+  assert.equal(full.json.error.code, 'E_BOT_LIMIT')
+  assert.match(full.json.error.message, /full \(8 workers\)/)
+}))
+
 check('the primary is pinned, protected and rebuilt after deletion', () => withState(async (home) => {
   const { handler } = hostFor()
   const created = await request(handler, post('bots.create', {
