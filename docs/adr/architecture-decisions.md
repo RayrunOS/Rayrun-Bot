@@ -971,7 +971,8 @@ ensure 一个 primary，并支持委派和自动创建 worker。需要把“协�
   明确动作，primary 不可删除。
 - 8 个 worker 是 v1 的串行/载荷上限，不是产品规模上限；Grok Bot 的约 50 Bot/账户
   需要 group chat、更多路由验证和不同的成本模型，见
-  [`research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)。
+  [`research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)
+  与 [`plans/superagent-scale-plan.md`](../plans/superagent-scale-plan.md)。
 - 营销页和 UI 不得声称“完整可审计”“总是自动委派”“多人并行”或“完整 Takeover”。
 
 **证据。** [`plans/superagent-plan.md`](../plans/superagent-plan.md)；

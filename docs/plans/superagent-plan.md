@@ -10,6 +10,8 @@
 > [`../12-status.md`](../12-status.md) 为准。
 > UX/产品审核（2026-11-29，beta gate 建议）见
 > [`../research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)。
+> 50 bots / 6 per group 的规模方案见
+> [`scale-plan.md`](superagent-scale-plan.md)（Proposed）。
 >
 > 背景与逐条来源见 [`../research/superagent-lessons.md`](../research/superagent-lessons.md)。
 > 本文只记录从原型、文章和第三方实测中得到的、会改变本计划的约束。
