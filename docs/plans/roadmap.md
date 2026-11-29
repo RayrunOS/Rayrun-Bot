@@ -39,6 +39,9 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
   安装路径）。
 - **Bot 名册与 bot↔session 映射。** Bot 有名字、指令、技能、记忆目录和持久 session；
   映射在 DSH 重启后仍然存在，而不是住在 host 内存里。
+- **Primary 协调（[ADR-023](../adr/architecture-decisions.md#adr-023)）。** 每个 DSH profile 一个可见、置顶、不可删除的
+  primary；单层、串行委派，worker 审批汇总到 primary；可自动创建 worker（无审批卡，
+  本地 host 校验，8 人上限）。不做 group chat、自由 handoff 或并行委派。
 - **机器上的常驻 DSH host。** 把“每个 prompt 跑一次 `headless`”换成受监督的 host，
   让 bot 在笔记本合上后继续工作。平台 R-G008 runtimes API 已实现并本机 dev 全量
   验收通过，2026-11-24 已部署生产（`5c2ff48`）；hosted 单 bot cloudHost 聊天、
@@ -80,8 +83,8 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
   中继服务器；
 - 审批和“需要你关注”的消息送到该通道；
 - 与浏览器路径相同的 fail-closed 语义；
-- 候选、未承诺：通过共享 workspace 的 bot-to-bot 交接、一个 primary bot 负责
-  check-in、一个记忆审阅面板——见 [inspiration.md](../research/inspiration.md)。
+- 候选、未承诺：group chat、多 worker 并行、通过共享 workspace 的 bot-to-bot
+  交接、一个记忆审阅面板——见 [inspiration.md](../research/inspiration.md)。
 
 退出标准：
 

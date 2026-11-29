@@ -14,6 +14,11 @@
 > 背景与逐条来源见 [`../research/superagent-lessons.md`](../research/superagent-lessons.md)。
 > 本文只记录从原型、文章和第三方实测中得到的、会改变本计划的约束。
 
+Grok Bot 的官方设计回顾（2026-09-03）是参考，不是模板：它验证了“Bot roster + Chief of
+Staff + presence/按需细节”的方向；我们有意保留共享电脑、approval-first、单 primary
+串行委派和 8 worker 上限，不复制它未讨论的权限姿态。对照见
+[`../research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)。
+
 ## Context
 
 用户要求：从产品角度参照 Grok Bot，每个账户需要一个 superagent。已确认：
@@ -454,9 +459,15 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
   next message."；新 bot 出现在 `bots.list`，用户可删除。客户端在初始加载、5s
   session poll 和回合完成时合并 roster，保留已有消息/审批/session。
 - **限制**：不绑定 workspace；不自动删除/回滚；primary 可自行扩编到 8 个；
-  创建后同轮不能委派；worker transcript 仍不镜像到本地。
+  创建后同轮不能委派；worker 聊天只镜像 task + 最终 reply。8 是 v1 的串行/64 KiB
+  载荷边界，不是产品规模上限；Grok Bot 的约 50 Bot/账户需要 group chat 和新的
+  路由/成本设计。
 - **live（2026-11-29）**：空 roster 创建 `api-docs-maintainer`（自动生成 instructions），
   下一轮委派并收到 `DOCS_READY`；测试机 `rayrun-bot-superagent-create-20261129` destroy。
+- **worker 管理（2026-11-29）**：`bots.create` 统一执行 8 worker 上限并返回 409
+  `E_BOT_LIMIT`；已有 >8 worker 的账户降级为“禁用委派、primary 直接回答”；详情页
+  显示 instructions 与 Delete bot（确认后删除，primary 受保护）。本地页面 smoke
+  覆盖 8 worker、第 9 个被拒、删除与回退；见 [`../12-status.md`](../12-status.md)。
 
 ## v1.2 — Superagent↔worker 聊天镜像（2026-11-29）
 
@@ -502,6 +513,8 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 ## 来源
 
 - [Super-agent 启示：从 Session 到任务系统](../research/superagent-lessons.md)
+- [xAI：Designing Grok Bot for a world of persistent agents](https://x.ai/news/designing-grok-bot)
+- [官方全文转载（skyao.net，含 Wayback 来源）](https://skyao.net/learning-personal-agent/docs/grok-bot/sources/official/2026-09-03-designing-grok-bot/)
 - [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)（研究原型，不是生产依赖）
 - [阿里云：DeepSeek Super-agent 架构解析](https://developer.aliyun.com/article/1779111)（二手分析）
 - 公开转载与第三方实测（知乎、CSDN、掘金等）用于校验轮询漏任务、token/时延和

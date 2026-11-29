@@ -34,6 +34,7 @@
 | Session | 持久 DSH session id；续接而不是重启 |
 | Routines | 每 bot 的定时 prompt；存在单独的 `routines.json`，不塞进 `bot.json` |
 | Computer | 用户的一台 Rayrun 云电脑，是 agent 的安全容器（ADR-020）；bots 共享，bot 不是安全边界 |
+| Primary 角色 | 每个 DSH profile 一个 visible primary；不是 `bot.json` 字段，由 `$DSH_HOME/state/rayrun-bot/superagent.json` 记录；默认选中、置顶、不可删除；见 [ADR-023](adr/architecture-decisions.md#adr-023) |
 
 Bot 的定义是**用户意图**，运行态（session、memory、queue）在云电脑上。两者谁写、
 冲突怎么处理，见 ADR-002；在它定稿前，本文只定义字段，不定义最终所有权。
@@ -187,14 +188,15 @@ If something is unclear, ask one question instead of guessing.
 
 | 阶段 | 发生什么 | 归属 |
 | --- | --- | --- |
-| 创建 | 客户端提交名字/职责/指令 → 本地控制面校验 → bot runtime 落 `bot.json` 与目录 | 本地意图，云端应用（ADR-002 待定） |
+| 创建 | 用户通过客户端，或 primary 自动创建 worker（[ADR-023](adr/architecture-decisions.md#adr-023)）；本地控制面校验 → bot runtime 落 `bot.json` 与目录 | 本地意图，云端应用（ADR-002 待定） |
 | 首次运行 | 建立 bot↔session 映射；profile/memory 目录就绪 | bot runtime |
 | 编辑 | 用户改名字/职责/指令 → revision 检查 → 更新 | 本地意图 |
-| 删除 | 删除 bot 目录与镜像；是否保留 tombstone 见 ADR-012 | 用户明确动作 |
+| 删除 | 删除 bot 目录与镜像；primary 不可删除；是否保留 tombstone 见 ADR-012 | 用户明确动作 |
 | 机器丢失 | 本地镜像保留定义；拉回/重建；完整恢复要求机器未销毁 | 本地镜像 + 用户操作 |
 | 机器销毁 | workspace 删除；只能由人类明确请求；不自动 destroy | 用户 |
 
-v0.1 不提供“复制 bot”“模板市场”“bot 间 handoff”；这些不在路线图。
+v0.1 不提供“复制 bot”“模板市场”“自由 bot 间 handoff/group chat/并行委派”；
+primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023)。
 
 ---
 

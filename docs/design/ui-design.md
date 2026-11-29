@@ -1,6 +1,6 @@
 # UI 设计 — v0.1
 
-*状态：2026-11-25（rev 8）。客户端照搬用户分享的参考截图里 Grok Bot 桌面 App 的布局
+*状态：2026-11-29（rev 9）。客户端参考用户分享的 Grok Bot 桌面 App 截图布局
 ——左栏聊天列表、中间 markdown 对话、右侧每 bot 详情面板——但使用 rayrunos.com 的
 视觉语言：白色画布、深蓝主按钮、蓝色强调、细线边框。审批是内联卡，不是单独收件箱。
 可点击参考是 [`docs/mockups/index.html`](../mockups/index.html)；在 URL 后追加
@@ -35,6 +35,8 @@ Settings 的语言行把选择写回 DSH。相关：[client-plan.md](../plans/cl
 8. **中文优先，英文并列；键盘优先。** 文案在 `locale/en.json` / `locale/zh.json`；
    UI 回退中文，Settings 的语言行通过 DSH 持久化选择。Enter 发送，Escape 关闭，焦点
    始终可见。
+9. **减法测试。** 每个新面板/控件先问：它帮助用户委派，还是又给了用户一件要管理的
+   事？回答不了就不要加。
 
 ## 1. App 壳
 
@@ -173,24 +175,44 @@ Notifications、Appearance/language。Host 行显示同源健康状态，host �
 `Expired — the bot did not act`，没有动作。已答卡保留本地结果行，没有动作。预览的
 后台卡从一分钟开始，便于观察过渡。
 
-## 3. 与 Grok Bot 的对齐
+## 3. 与 Grok Bot 的关系
 
-| Grok Bot 模式 | 来源 | 我们的 v0.1 |
-| --- | --- | --- |
-| 聊天列表栏：搜索、`+`、当前 bot、带摘要/时间的行 | 参考截图，2026-11-12 | 照搬 |
-| 中间对话是富 markdown，带时间戳分隔 | 参考截图 | 照搬：段落、列表、code span |
-| 右详情面板：资料、Activity、routines、电脑 | 参考截图；`skills-routines-and-automations.md` | 照搬；增加 usage 分区，Library 推迟到 P1 |
-| 内联审批卡带 Deny / allow | `approvals-security-and-privacy.md:30-57` | `Deny` / `Allow once`；`Always allow` 推迟到 Auto Review（v0.2） |
-| 聊天卡等待，后台卡 30 分钟过期 | `approvals-security-and-privacy.md:72-83` | 通过 `origin` 字段照搬 |
-| 可编辑草稿标记 Needs approval | `chat-and-collaboration.md:89-107` | 照搬 |
-| 电脑预览带 open/stop | `computer-and-apps.md:31-63` | 详情面板底部的小电脑行，像参考一样，外加对话里的活动行；共享控制推迟 |
-| 列表里的关注状态 | `settings-and-notifications.md:205-214` | 点：需要关注 / 未读 / 工作中 |
-| Bot 名字、图片、职责标签；轻人格 | `bots.md:5-6,77-103`；[bot-persona.md](bot-persona.md) | 照搬；v0.1 用字母头像 |
-| 语音聊天、群聊、移动端、共享 bot、市场、Vault、Auto Review | Grok Bot 产品表面 | 超出 v0.1（§8） |
+**布局参考**来自用户分享的 Grok Bot 桌面 App 截图：左列表、中对话、右详情。**设计
+原则**来自 xAI 2026-09-03 的官方设计回顾
+[Designing Grok Bot for a world of persistent agents](https://x.ai/news/designing-grok-bot)。
+两者不能混为一谈：截图决定三栏和行密度，原则决定我们该保留、隐藏和拒绝什么。
 
-两个锚点：参考截图决定布局（三栏、聊天列表行、详情面板）；rayrunos.com 决定观感
-（白色画布、浅灰面板、深蓝主按钮、蓝色激活胶囊、细线边框、深蓝终端表面、蓝色几何
-标志）。
+### 3.1 采纳
+
+- **Bot roster 是主对象，不是聊天历史。** 列表单元是长期角色，不是一次性会话。
+- **Presence by default, detail on demand.** 默认显示 bot 在不在、忙不忙、是否等你；
+  当前动作按需显示，不默认展开完整步骤流。
+- **Transcript 是聊天记录 + 审计 + 控制面。** 委派、创建 teammate、routine、审批应是
+  结构化事件，不是拼进模型自由文本。
+- **能力与上下文分开。** Tools/连接器在账户层；memory/routines 属于 bot；文档要明确
+  归属，代码里的 skills 归属仍需决策。
+- **减法。** 新增面板或控件通过 §0.9 的测试；不要为了“可观测”把用户变成监督者。
+
+### 3.2 有意分歧
+
+| 维度 | Grok Bot | 我们 v0.1 | 理由 |
+| --- | --- | --- | --- |
+| 电脑 | 每个 bot 有自己的电脑，Status / Preview / Takeover 三级可见度 | **一人一台电脑，bots 共享**；详情只有状态行 + Open 外部 desktop；没有 Preview/Takeover | Rayrun 单机成本、共享文件/浏览器；Takeover 需要共享控制语义，v0.1 不做 |
+| 协调 | Chief of Staff Bot + group chat（约 6 Bot/群） | **单 primary + 单层、串行委派**；一次一个 worker；8 worker 上限；没有 group chat/并行 | 首版先验证路由、审批与成本；group chat 需要新调度/成本模型 |
+| 权限 | 文章没有讨论审批/权限；默认低监督 | **Approval-first**；typed 外部动作由本地 host 审批/执行；失败即拒绝 | 我们的安全不变量；不为了“像同事”弱化审批 |
+| 执行细节 | 头像六态 + hover 当前动作；刻意不展示完整日志 | working row/通知 + 当前动作；**不默认展开完整步骤**；blocked 状态尚未做 | 采纳“presence/按需”，补“卡住”信号；不把完整日志变成监督面板 |
+| 回答形式 | 内置行内卡片/widgets；异构 transcript | markdown 为主，审批/草稿/routine 卡有限；委派/创建事件还没有结构化卡 | v0.1 先保证安全与可读；卡片化按反馈推进 |
+| 规模 | 约 50 Bot/账户、6 Bot/群 | 8 worker/primary；串行 | v1 的载荷/路由/成本边界，不是产品规模上限 |
+
+### 3.3 推迟
+
+- 头像六态动效、Preview/Takeover、group chat、多 worker 并行、事件触发 routines、
+  Artifacts/Library 完整实现、50 Bot 规模。
+- 这些不是“照搬”对象；只有在路由可靠性、成本模型和权限边界有证据后再做。
+
+**不要从 Grok Bot 文章复制它的权限姿态。** 该文是设计回顾，不是权限/可靠性评估；
+它没有回答审批、审计、事件触发注入等问题。我们的 approval-first 和“云电脑是安全
+容器、bot 不是边界”必须保留。
 
 ## 4. 组件清单
 

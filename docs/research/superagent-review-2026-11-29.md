@@ -101,3 +101,17 @@
 
 **种子指标**：首个 bot 成功率、委派成功率/错派率、自动创建率、编辑/删除/撤销使用、
 审批理解率、首响应时间、委派链成本、失败恢复率。
+
+## 8. 修复进展（2026-11-29）
+
+- **P0 worker 控制面/上限**：已实现并验证。`bots.create` 第 9 个 worker 返回 409
+  `E_BOT_LIMIT`；已有 >8 worker 的账户降级为“禁用委派、primary 直接回答”，不再整
+  回合失败；worker 详情显示 instructions 并提供 Delete bot（primary 不可删除）。
+  本地 DSH smoke 覆盖 8 worker、第 9 个被拒、删除与回退；截图
+  `/tmp/bot/worker-management.png`、`/tmp/bot/worker-management-after.png`。
+- **P0 文档/ADR**：新增 ADR-023（primary 单层串行委派、自动创建边界）；同步
+  `00-product-direction.md`、`02-bot-model.md`、`plans/roadmap.md` 与 ADR 登记册。
+- **P0 UI 设计文档**：`design/ui-design.md` §3 从“照搬参考截图”改为
+  Adopt / Diverge / Defer；README 的 “watch and take over” 改为“需要时打开”。
+- 仍未完成：委派进度/审批来源/加载失败态（P1）、presence 六态、结构化 transcript
+  event、beta 发布。多 worker 并行、group chat 仍不做。

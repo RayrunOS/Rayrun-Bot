@@ -8,7 +8,7 @@
 
 Rayrun Bot 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的
 bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自己的
-[Rayrun](https://rayrunos.com/) 云电脑上：一台你能看见、也能接管的 Linux 机器。
+[Rayrun](https://rayrunos.com/) 云电脑上：一台你能看见、需要时也能打开的 Linux 机器。
 它用你的 DeepSeek key 思考。云电脑记在你的 Rayrun 账号上，模型账单也是你的。
 
 没有项目方账号、中继或控制面。把本仓库装进 DeepSeek Harness。

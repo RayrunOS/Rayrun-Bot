@@ -8,8 +8,8 @@
 
 Rayrun Bot is the bot layer for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 Each bot has a name, a job brief, memory, and a schedule, and it lives on your own
-[Rayrun](https://rayrunos.com/) cloud computer: a Linux machine you can watch and
-take over. It thinks with your DeepSeek key. The computer is billed to your Rayrun
+[Rayrun](https://rayrunos.com/) cloud computer: a Linux machine you can open when you
+need to step in. It thinks with your DeepSeek key. The computer is billed to your Rayrun
 account, and the model bill is yours.
 
 There is no project-run account, relay, or control plane. You install this

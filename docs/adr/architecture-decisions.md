@@ -36,6 +36,7 @@
 | [ADR-020](#adr-020) | 云电脑是 agent 的安全容器 | Accepted（2026-11-26） | 容器内 `danger-full-access` 是设计；审批只覆盖离开容器的 typed 动作 | 安全文案/文档 |
 | [ADR-021](#adr-021) | 默认执行路径 | Accepted（2026-11-27） | 依赖 1.2.2+ 默认常驻 cloudHost；`cloudHost:false` 保留 detached；镜像与电脑更新随 runtime | A5, 发布 |
 | [ADR-022](#adr-022) | Bots 内返回 DSH Conversation 的入口 | Accepted（2026-11-28） | 左侧顶栏图标按钮调用 `layout.selectPanel(null)`；不改 Session、不卸载 Bots；ADR-017 的其余部分不变 | v0.1 客户端 |
+| [ADR-023](#adr-023) | 每账户一个 primary bot 与单层委派 | Accepted（2026-11-29） | 可见、置顶、不可删除的 primary；单层串行委派；自动创建 worker 无审批卡但本地 host 校验；审批汇总到 primary | v0.1 / Superagent |
 
 ## P0 — bot runtime 与审批动工前必须定
 
@@ -927,6 +928,56 @@ Session、不卸载 Bots、不改变 bot/runtime/审批状态；再次点侧栏 
 **证据。** 用户 2026-11-28 请求；[`03-client-design.md`](../03-client-design.md) §1；
 `packages/dsh-rayrun-bots/client.js` 的 `onBackToHarness` 与 `selectPanel(null)`；
 `test/client-contract.mjs`；[`12-status.md`](../12-status.md) §3。
+
+<a id="adr-023"></a>
+### ADR-023 — 每账户一个 primary bot 与单层委派
+
+**状态：** Accepted（2026-11-29，产品决策；v1/v1.1/v1.2 已实现）.
+
+**问题。** 现有名册是并列 bot，用户要自己决定找谁；产品方向和 `02-bot-model.md` 又
+写着 v0.1 不做“主 bot 调度其他 bot”的编排层，但代码已在启动和 `bots.list` 时默认
+ensure 一个 primary，并支持委派和自动创建 worker。需要把“协调层”正式定下来，还是
+收回默认行为？
+
+**选项。**
+
+1. 不提供协调层，用户手动路由每个 bot。（拒绝：产品要解决“和 lead 说话，它安排同事”。）
+2. 每个 DSH profile 一个可见 primary，做单层、串行委派；不提供 group chat、自由
+   bot-to-bot handoff 或并行委派。（选中。）
+3. 做完整的多 agent group chat / 任务编排系统。（推迟到 v0.2+，需要新的调度、成本和
+   路由设计。）
+
+**决策（2026-11-29）。**
+
+- 每个 DSH profile 一个可见 primary bot；置顶、默认选中、不可删除。它由本地
+  `superagent.json` 记录，不是 `bot.json` 字段。
+- primary 知道 worker roster；每次 primary task 最多一个委派、一层深度、串行执行。
+  不提供自由 bot-to-bot handoff、group chat 或并行委派。
+- primary 可以自动创建 worker（用户 2026-11-29 决定）：用户明确要求，或没有匹配
+  worker 时都可以触发；默认自动创建、无审批卡、追加通知；由 primary 生成
+  name/label/instructions。**本地 host 是权威**：校验四个字段、唯一 id、最多 8 个
+  worker 和超限降级；创建后下一轮 roster 生效。保留名与 secret pattern 检查是后续
+  加固项，当前只靠 prompt 约束。
+- worker 的审批 proposal 汇总到 primary；本地 approval bridge 和 executor 仍是唯一
+  审批/执行权威（ADR-019）。primary 不是安全边界；同机 bot 共享云电脑（ADR-020）。
+- cloud host 负责委派链、fallback、硬超时和崩溃恢复；本地 host 只提交 primary task
+  并收取最终结果。委派是模型判断，不保证自动最优路由。
+
+**后果。**
+
+- `00-product-direction.md` 的“不做主 bot 调度其他 bot”必须收窄为“不做自由
+  handoff/group chat/并行编排”；v0.1 明确包含 primary 的单层串行委派。
+- `02-bot-model.md` 的生命周期要区分用户创建与 primary 自动创建；worker 删除是用户
+  明确动作，primary 不可删除。
+- 8 个 worker 是 v1 的串行/载荷上限，不是产品规模上限；Grok Bot 的约 50 Bot/账户
+  需要 group chat、更多路由验证和不同的成本模型，见
+  [`research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)。
+- 营销页和 UI 不得声称“完整可审计”“总是自动委派”“多人并行”或“完整 Takeover”。
+
+**证据。** [`plans/superagent-plan.md`](../plans/superagent-plan.md)；
+[`12-status.md`](../12-status.md) §3.1 Superagent 条目；
+[`research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)；
+用户 2026-11-29 的自动创建与 8 人上限决定。
 
 ## 建议顺序
 

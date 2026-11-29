@@ -47,7 +47,7 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
 - 不是模型提供商：不代售 token，不代理 DeepSeek 账号。
 - 不是通用 CI / FaaS：调度单位是**有状态、可续接的 bot 会话**，不是无状态函数。
 - 不是多租户平台：v0.1 不做组织、RBAC、SSO/SCIM、审计导出或企业控制面。
-- 不是 bot 市场：不提供 bot/skill 交易，也不做“主 bot 调度其他 bot”的编排层。
+- 不是 bot 市场：不提供 bot/skill 交易，也不做自由 bot-to-bot handoff、group chat 或并行编排。v0.1 的 primary 只做单层、串行委派（[ADR-023](adr/architecture-decisions.md#adr-023)）。
 
 ---
 
@@ -124,6 +124,7 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
 | 登录与凭据 | Rayrun token 进 Harness vault；DeepSeek key 作为 Rayrun credential；不写入页面、仓库或日志 |
 | 一台云电脑 | 一人一台，可创建、打开、停止；不自动销毁 |
 | Bot 注册表 | 名字、职责、头像（字母 monogram）、指令、skills、memory 目录 |
+| Primary 协调 | 每 DSH profile 一个可见、置顶、不可删除的 primary；单层、串行委派；可自动创建 worker（无审批卡，[ADR-023](adr/architecture-decisions.md#adr-023)）；worker 审批汇总到 primary |
 | Bot ↔ session 映射 | 持久化在机器上，DSH 重启后仍能续接 |
 | 三栏界面 | 聊天列表、对话、bot 详情（Activity / Library）；复用 DSH 壳与 locale |
 | 审批卡 | 对话内联卡片；Deny / Allow once；列表上的 attention 点 |
@@ -135,8 +136,9 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
 ### 5.3 v0.1 明确不做
 
 IM 审批（v0.2）、移动 App、bot/skill 市场、模型 provider 抽象、独立桌面壳、浏览器
-登录状态持久化、公网 ingress 面板、bot 间 handoff、多租户/RBAC、同一台机器上并行
-跑多个 bot。完整清单见 [`plans/mvp-plan.md`](plans/mvp-plan.md) §3。
+登录状态持久化、公网 ingress 面板、自由 bot 间 handoff、group chat、并行委派、
+多租户/RBAC、同一台机器上并行跑多个 bot。primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023)；完整
+清单见 [`plans/mvp-plan.md`](plans/mvp-plan.md) §3。
 
 ### 5.4 必须端到端跑通的三条旅程
 
