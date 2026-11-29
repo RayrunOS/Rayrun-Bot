@@ -787,6 +787,13 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   下一轮 attach 597ms、local total 9625ms，primary 成功委派给新 bot 并收到
   `DOCS_READY`，新 bot 无审批卡。证据
   `/tmp/superagent-create/evidence.json`（临时文件，不入库）。
+- 客户端 roster 刷新（2026-11-29，代码/契约）：修复 primary 自动创建 bot 后聊天页
+  不显示新 bot；此前 `bots.list` 只在 host status 变为 loaded 时请求一次。现在初始
+  加载、5s session poll 和回合完成时都通过 `rosterState` 合并新 roster；已有 bot 的
+  messages/approval/session 保留，新 bot 选中后再加载历史。`client-contract` 与
+  locale 检查通过；页面 E2E 通过（headless Firefox，页面保持打开，创建后 roster
+  自动出现 `Release Notes Writer`；截图 `/tmp/bot/ui-create-refresh.png`，证据
+  `/tmp/ui-refresh/evidence.json`）。client half 改动需重启 DSH 才生效。
 - cloud host 自动刷新（2026-11-28，代码/测试）：host projection 返回整个
   manifest 的 SHA-256；runtime spec 增加 `DSH_BOT_HOST_DIGEST`。`ensureHost()`
   每回合比较运行中 runtime 的脚本路径、env、credentials 和 digest；不一致时，

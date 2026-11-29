@@ -1351,6 +1351,49 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Merge a fresh host roster without discarding the client-side session and
+     * message state for bots that already exist. New bots get their history
+     * when selected; deleted bots disappear and selection falls back.
+     */
+    function rosterState(current, body) {
+      const bots = Array.isArray(body?.bots) ? body.bots : []
+      if (bots.length === 0) {
+        return { bots: [], selectedId: null, demo: false, workspaceBinding: body?.workspaceBinding === true }
+      }
+      const primaryBotId = typeof body?.primaryBotId === 'string' ? body.primaryBotId : null
+      const existing = new Map(current.bots.map((bot) => [bot.id, bot]))
+      const roster = bots
+        .map((bot) => {
+          const mapped = realBot(bot, body.routines?.[bot.id], body.computers?.[bot.id], primaryBotId)
+          const old = existing.get(mapped.id)
+          if (old === undefined || old.source !== 'real') return mapped
+          return {
+            ...old,
+            name: mapped.name,
+            job: mapped.job,
+            instructions: mapped.instructions,
+            primary: mapped.primary,
+            primaryDefault: mapped.primaryDefault,
+            workspace: mapped.workspace,
+            workspaceStale: mapped.workspaceStale,
+            computer: mapped.computer,
+            routines: mapped.routines,
+            source: 'real',
+          }
+        })
+        .sort((a, b) => Number(b.primary) - Number(a.primary))
+      const selectedId = roster.some((bot) => bot.id === current.selectedId)
+        ? current.selectedId
+        : (roster.find((bot) => bot.primary)?.id ?? roster[0].id)
+      return {
+        bots: roster,
+        selectedId,
+        workspaceBinding: body?.workspaceBinding === true,
+        demo: false,
+      }
+    }
+
     /** Map a host approval into the card shape without trusting display fields. */
     function realApproval(approval, t) {
       const action = approval?.action && typeof approval.action === 'object' ? approval.action : {}
@@ -2141,25 +2184,10 @@ window.__ModuleLoader__.load({
         void (async () => {
           try {
             const body = await hostRpc('bots.list')
-            const bots = Array.isArray(body.bots) ? body.bots : []
-            const primaryBotId = typeof body.primaryBotId === 'string' ? body.primaryBotId : null
             if (cancelled) return
             setState((current) => {
               if (DEMO_PREVIEW) return current
-              if (bots.length === 0) return { ...current, bots: [], selectedId: null, demo: false }
-              const roster = bots
-                .map((bot) => realBot(bot, body.routines?.[bot.id], body.computers?.[bot.id], primaryBotId))
-                .sort((a, b) => Number(b.primary) - Number(a.primary))
-              const selectedId = roster.some((bot) => bot.id === current.selectedId)
-                ? current.selectedId
-                : (roster.find((bot) => bot.primary)?.id ?? roster[0].id)
-              return {
-                ...current,
-                bots: roster,
-                selectedId,
-                workspaceBinding: body.workspaceBinding === true,
-                demo: false,
-              }
+              return { ...current, ...rosterState(current, body) }
             })
           } catch {
             // Keep the preview; the Settings host row reports the failure.
@@ -2251,8 +2279,22 @@ window.__ModuleLoader__.load({
             if (lastBot?.text) {
               setState((current) => ({ ...current, live: String(lastBot.text).slice(0, 200) }))
             }
-            if (sessionWorking(session)) record.timer = setTimeout(tick, SESSION_POLL_MS)
-            else stop()
+            if (sessionWorking(session)) {
+              record.timer = setTimeout(tick, SESSION_POLL_MS)
+              return
+            }
+            try {
+              const roster = await hostRpc('bots.list')
+              if (!record.cancelled) {
+                setState((current) => (DEMO_PREVIEW ? current : {
+                  ...current,
+                  ...rosterState(current, roster),
+                }))
+              }
+            } catch {
+              // The next selection or poll retries the roster.
+            }
+            stop()
           } catch (error) {
             if (record.cancelled) return
             const message = sessionErrorText(t, error?.code, t('chat.historyFailed'))
@@ -2318,6 +2360,17 @@ window.__ModuleLoader__.load({
               const next = applySession(bot, history, t, { append: true })
               return applyApprovals(next, body.approvals, t)
             })
+            try {
+              const roster = await hostRpc('bots.list')
+              if (!cancelled) {
+                setState((current) => (DEMO_PREVIEW ? current : {
+                  ...current,
+                  ...rosterState(current, roster),
+                }))
+              }
+            } catch {
+              // Keep the current roster; the next poll retries it.
+            }
           } catch {
             if (timer) clearInterval(timer)
           } finally {

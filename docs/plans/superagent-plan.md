@@ -449,7 +449,8 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - **传递**：cloud host 把已验证定义写入 primary outbox 的 `bots`；本地 collect
   重新校验并通过 bot store 创建；创建失败只追加本地错误通知，不丢 primary 回复。
 - **通知**：本地在最终回复后追加 "Created teammate ... It will be available from your
-  next message."；新 bot 出现在 `bots.list`，用户可删除。
+  next message."；新 bot 出现在 `bots.list`，用户可删除。客户端在初始加载、5s
+  session poll 和回合完成时合并 roster，保留已有消息/审批/session。
 - **限制**：不绑定 workspace；不自动删除/回滚；primary 可自行扩编到 8 个；
   创建后同轮不能委派；worker transcript 仍不镜像到本地。
 - **live（2026-11-29）**：空 roster 创建 `api-docs-maintainer`（自动生成 instructions），
