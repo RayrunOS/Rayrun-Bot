@@ -381,8 +381,9 @@ check('collect carries one bot creation request from the outbox', async () => {
   const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
   const outbox = `.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`
   const created = { id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.' }
-  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'created', bots: [created] }))
-  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'created', bots: [created] })
+  const delegation = { id: 'delegation-1', targetBotId: 'docs-refresh', task: 'write docs', reply: 'done', state: 'done', createdAt: '2026-11-29T00:00:00.000Z', updatedAt: '2026-11-29T00:00:01.000Z' }
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'created', bots: [created], delegations: [delegation] }))
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'created', bots: [created], delegations: [delegation] })
   files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'bad', bots: [created, created] }))
   await assert.rejects(runtime.collect({ detached: started }), (error) => {
     assert.equal(error.code, ERROR_CODES.internal)

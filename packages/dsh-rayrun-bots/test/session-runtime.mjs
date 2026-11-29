@@ -227,6 +227,73 @@ check('a detached turn survives a runner restart and is collected later', async 
   second.close()
 })
 
+check('a delegation conversation is mirrored into the worker session once', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const worker = bots.create({ name: 'Docs', label: 'Writes docs', instructions: 'Write docs.' })
+  const store = openSessionStore(root)
+  const record = {
+    id: 'delegation-mirror-1',
+    targetBotId: worker.id,
+    task: 'Plan the API docs update.',
+    reply: 'I will update the reference and examples.',
+    state: 'done',
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:02.000Z',
+  }
+  assert.deepEqual(store.importDelegation(record), { imported: true, messages: [
+    { seq: 1, at: record.createdAt, role: 'user', text: record.task, from: 'superagent', delegationId: record.id },
+    { seq: 2, at: record.updatedAt, role: 'bot', text: record.reply, delegationId: record.id },
+  ] })
+  const history = store.history(worker.id)
+  assert.equal(history.session.state, 'idle')
+  assert.equal(history.messages.length, 2)
+  assert.equal(history.messages[0].from, 'superagent')
+  assert.equal(history.messages[1].text, record.reply)
+  assert.deepEqual(store.importDelegation(record), { imported: false, skipped: 'duplicate' })
+  assert.equal(store.history(worker.id).messages.length, 2)
+})
+
+check('a detached collect mirrors the delegation into the worker session', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const primary = bots.create({ name: 'Lead', label: 'Leads' })
+  const worker = bots.create({ name: 'Docs', label: 'Writes docs' })
+  const localDir = path.join(root, 'bots', primary.id, 'workspace')
+  const record = {
+    id: 'delegation-mirror-2',
+    targetBotId: worker.id,
+    task: 'Write the release notes.',
+    reply: 'Release notes are ready.',
+    state: 'done',
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:02.000Z',
+  }
+  const runner = openSessionRunner({
+    stateRoot: root,
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-delegation',
+      available: true,
+      detached: true,
+      async start() { return { taskId: 'task-delegation', sandbox: 'box', localDir, timeoutSeconds: 900 } },
+      async status() { return { running: false } },
+      async collect() { return { text: 'Done.', delegations: [record] } },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  runner.send(primary.id, 'delegate the release notes')
+  await until(() => runner.status(primary.id)?.state === 'idle', 'delegation mirror turn did not finish')
+  const history = runner.history(worker.id)
+  assert.equal(history.messages.length, 2)
+  assert.equal(history.messages[0].from, 'superagent')
+  assert.equal(history.messages[1].text, record.reply)
+  runner.close()
+})
+
 check('a detached bot creation is applied and announced', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

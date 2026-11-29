@@ -507,14 +507,15 @@ export function createCloudHost(options = {}) {
     }
   }
 
-  function writeResult(botId, task, reply, bots = []) {
+  function writeResult(botId, task, reply, bots = [], delegations = []) {
     const paths = pathsFor(botId)
     const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
+    const mirrored = Array.isArray(delegations) && delegations.length > 0 ? { delegations } : {}
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored,
     })
     atomicJson(path.join(paths.results, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored,
     })
     if (task.origin === 'routine') {
       atomicJson(path.join(paths.routineResults, `${task.id}.json`), {
@@ -614,6 +615,20 @@ export function createCloudHost(options = {}) {
     return lines.join('\n')
   }
 
+  /** The part of a delegation record the worker chat may mirror locally. */
+  function delegationSummary(record) {
+    return {
+      id: record.id,
+      targetBotId: record.targetBotId,
+      task: record.task,
+      ...(typeof record.reply === 'string' ? { reply: record.reply } : {}),
+      ...(typeof record.error === 'string' ? { error: record.error } : {}),
+      state: record.state,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+    }
+  }
+
   /** Run the primary's final summarising turn; never rerun the worker. */
   async function runSummary(botId, task, record, roster, deadline) {
     const worker = roster.find((entry) => entry.id === record.targetBotId)
@@ -653,7 +668,7 @@ export function createCloudHost(options = {}) {
     record.phase = 'summary'
     record.finalReply = reply
     writeDelegation(record)
-    return { reply }
+    return { reply, delegations: [delegationSummary(record)] }
   }
 
   /**
@@ -677,10 +692,10 @@ export function createCloudHost(options = {}) {
         return { reply: fallbackReply(worker, record, 'failed') }
       }
       if (typeof record.finalReply === 'string' && record.finalReply.trim() !== '') {
-        return { reply: record.finalReply }
+        return { reply: record.finalReply, delegations: [delegationSummary(record)] }
       }
       if (record.state === 'waiting-approval') {
-        return { reply: fallbackReply(worker, record, 'waiting-approval') }
+        return { reply: fallbackReply(worker, record, 'waiting-approval'), delegations: [delegationSummary(record)] }
       }
       if ((record.state === 'done' && record.phase === 'worker')
         || (record.state === 'running' && record.phase === 'summary')
@@ -920,7 +935,7 @@ export function createCloudHost(options = {}) {
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
       if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })
-      writeResult(botId, task, reply, result.bots)
+      writeResult(botId, task, reply, result.bots, result.delegations)
       renameSync(file, path.join(paths.done, `${task.id}.json`))
       log('task-done', { botId, taskId: task.id, ms: Date.now() - taskStartedAt })
       writeState()

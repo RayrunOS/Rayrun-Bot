@@ -36,6 +36,7 @@ export const SESSION_ORIGINS = Object.freeze(['chat', 'routine'])
 /** Control characters that would break one-line JSON or terminal output. */
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const DETACHED_TASK = /^[A-Za-z0-9._-]{1,80}$/
+const DELEGATION_ID = /^delegation-[A-Za-z0-9-]{1,80}$/
 const DETACHED_TIMEOUT_MAX = 3600
 const IMAGE_MAX = 128
 /** Credential shapes that must never enter the transcript through an error line. */
@@ -118,6 +119,18 @@ function validateMessage(value) {
   if (origin !== undefined) {
     if (value.role !== 'user') fail('Only a user message may carry an origin.')
     message.origin = origin
+  }
+  if (value.from !== undefined) {
+    if (value.role !== 'user' || value.from !== 'superagent') {
+      fail('Only a user message may come from superagent.')
+    }
+    message.from = 'superagent'
+  }
+  if (value.delegationId !== undefined) {
+    if (typeof value.delegationId !== 'string' || !DELEGATION_ID.test(value.delegationId)) {
+      fail('message.delegationId is invalid.')
+    }
+    message.delegationId = value.delegationId
   }
   return message
 }
@@ -657,9 +670,64 @@ export function openSessionStore(stateRoot) {
     }
   }
 
+  /**
+   * Mirror one completed delegation into the worker conversation. The cloud
+   * record is untrusted; the local host validates it and never starts a turn.
+   * A busy local session or an already imported delegation is skipped.
+   */
+  function importDelegation(value) {
+    if (!isObject(value)) fail('delegation must be an object.')
+    const id = typeof value.id === 'string' ? value.id : ''
+    if (!DELEGATION_ID.test(id)) fail('delegation.id is invalid.')
+    const targetBotId = assertBotId(value.targetBotId)
+    if (!botExists(targetBotId)) {
+      const error = new Error(`Unknown bot: ${targetBotId}.`)
+      error.code = ERROR_CODES.botUnknown
+      throw error
+    }
+    const task = textOf(value.task, 'delegation.task')
+    const reply = textOf(value.reply, 'delegation.reply')
+    const atTask = isoOf(value.createdAt, 'delegation.createdAt')
+    const atReply = isoOf(value.updatedAt, 'delegation.updatedAt')
+    const session = load(targetBotId)
+    if (session !== null && (session.state === 'running' || session.state === 'queued')) {
+      return { imported: false, skipped: 'busy' }
+    }
+    const local = readTranscript(root, targetBotId)
+    if (local.some((message) => message.delegationId === id)) {
+      return { imported: false, skipped: 'duplicate' }
+    }
+    if (session === null && local.length > 0) {
+      fail(`transcript.jsonl for ${targetBotId} exists without session.json.`)
+    }
+    const base = session?.lastSeq ?? 0
+    const user = {
+      seq: base + 1, at: atTask, role: 'user', text: task, from: 'superagent', delegationId: id,
+    }
+    const bot = { seq: base + 2, at: atReply, role: 'bot', text: reply, delegationId: id }
+    appendMessage(root, targetBotId, user)
+    appendMessage(root, targetBotId, bot)
+    const next = {
+      schema: SESSION_SCHEMA_VERSION,
+      botId: targetBotId,
+      sessionId: session?.sessionId ?? randomUUID(),
+      state: session?.queue?.length ? 'queued' : 'idle',
+      lastSeq: bot.seq,
+      queue: session?.queue ?? [],
+      createdAt: session?.createdAt ?? atTask,
+      updatedAt: atReply,
+      ...(session?.computer === undefined ? {} : { computer: session.computer }),
+      ...(session?.image === undefined ? {} : { image: session.image }),
+      ...(session?.detached === undefined ? {} : { detached: session.detached }),
+    }
+    writeSession(root, next)
+    return { imported: true, messages: [user, bot] }
+  }
+
   return {
     status, history, enqueue, shift, complete, failTurn, recover,
     attach, detached, detachedSessions, finishDetached, failDetached, computer, image,
+    importDelegation,
   }
 }
 
@@ -839,6 +907,16 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           const error = new Error('The detached task finished without a reply.')
           error.code = ERROR_CODES.internal
           throw error
+        }
+        if (Array.isArray(collected.delegations)) {
+          for (const delegation of collected.delegations) {
+            if (typeof delegation?.reply !== 'string' || delegation.reply.trim() === '') continue
+            try {
+              store.importDelegation(delegation)
+            } catch (error) {
+              logger?.warn?.(`dsh-rayrun-bots: delegation mirror skipped: ${String(error?.message ?? error).slice(0, 200)}`)
+            }
+          }
         }
         const notices = []
         if (Array.isArray(collected.bots) && collected.bots.length > 0) {

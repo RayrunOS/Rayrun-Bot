@@ -44,6 +44,7 @@ window.__ModuleLoader__.load({
   },
   "chat": {
     "working": "Working…",
+    "fromSuperagent": "Superagent",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
     "simulatedSnippet": "Needs approval: simulated result",
     "simulatedApprovalTitle": "Post the simulated result to the team channel",
@@ -499,6 +500,7 @@ window.__ModuleLoader__.load({
   },
   "chat": {
     "working": "正在处理…",
+    "fromSuperagent": "Superagent",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
     "simulatedSnippet": "待审批：模拟结果",
     "simulatedApprovalTitle": "把模拟结果发到团队频道",
@@ -1523,7 +1525,12 @@ window.__ModuleLoader__.load({
     function sessionEntry(message, t) {
       const entry = { id: `session-${message.seq}`, at: message.at, text: message.text }
       if (message.role === 'user') {
-        return { ...entry, kind: 'user', ...(message.origin === 'routine' ? { origin: 'routine' } : {}) }
+        return {
+          ...entry,
+          kind: 'user',
+          ...(message.origin === 'routine' ? { origin: 'routine' } : {}),
+          ...(message.from === 'superagent' ? { from: 'superagent' } : {}),
+        }
       }
       if (message.role === 'bot') {
         const marker = typeof message.text === 'string' ? message.text.indexOf(APPROVAL_PARSE_ERROR) : -1
@@ -3213,7 +3220,11 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'rb-bubble' },
-                  entry.origin === 'routine' ? h('div', { className: 'rb-chip' }, t('routine.origin')) : null,
+                  entry.origin === 'routine'
+                    ? h('div', { className: 'rb-chip' }, t('routine.origin'))
+                    : entry.from === 'superagent'
+                      ? h('div', { className: 'rb-chip' }, t('chat.fromSuperagent'))
+                      : null,
                   textOf(entry, t),
                 ),
               )

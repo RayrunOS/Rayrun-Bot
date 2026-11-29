@@ -1,6 +1,6 @@
 # 每个账户一个 Superagent：第一版云端协调层
 
-> 状态：2026-11-29，Implemented（v1 + v1.1）；步骤 1–5 已实现（本地 primary 身份、roster prompt、
+> 状态：2026-11-29，Implemented（v1 + v1.1 + v1.2）；步骤 1–5 已实现（本地 primary 身份、roster prompt、
 > 云端单层委派链、本地收取、审批汇总）。Rayrun hosted 账号已完成 file-writer
 > 委派、合盖收取、worker crash recovery、delegated approval Deny+Continue、
 > approve+本地执行和总结阶段 kill host 恢复的 live E2E；总结轮复述 block 的
@@ -455,6 +455,19 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
   创建后同轮不能委派；worker transcript 仍不镜像到本地。
 - **live（2026-11-29）**：空 roster 创建 `api-docs-maintainer`（自动生成 instructions），
   下一轮委派并收到 `DOCS_READY`；测试机 `rayrun-bot-superagent-create-20261129` destroy。
+
+## v1.2 — Superagent↔worker 聊天镜像（2026-11-29）
+
+- cloud host 在 primary outbox 的 `delegations` 中带 `id`、`targetBotId`、`task`、
+  `reply`、`state`、`createdAt`、`updatedAt`；不含完整 worker transcript。
+- 本地 collect 调 `importDelegation`：worker task 写成 `from: superagent` 的 user
+  消息，worker reply 写成 bot 消息；按 delegation id 去重，worker 本地忙时跳过，
+  不启动本地 turn。
+- 客户端 user bubble 显示 "Superagent" chip；worker 历史现在能看到委派对话。
+- live（2026-11-29，headless Firefox）：打开 Writer 可见 Superagent 标记、task 和
+  `WORKER_DONE`；截图 `/tmp/bot/worker-superagent-chat.png`。
+- 限制：只镜像 task 和最终 reply，不镜像 worker 的完整中间 transcript；worker
+  本地忙时这次镜像会跳过。
 
 ## 风险与开放问题
 

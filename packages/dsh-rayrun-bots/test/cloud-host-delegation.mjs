@@ -102,6 +102,11 @@ check('a primary delegation runs the worker and writes only the final summary', 
 
   const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
   assert.equal(outbox.reply, 'Final: the numbers are fine.')
+  assert.equal(outbox.delegations.length, 1)
+  assert.equal(outbox.delegations[0].targetBotId, WORKER)
+  assert.equal(outbox.delegations[0].task, 'check the numbers')
+  assert.equal(outbox.delegations[0].reply, 'Worker: all numbers match.')
+  assert.equal(outbox.delegations[0].state, 'done')
   const workerOutbox = readJson(path.join(host.pathsFor(WORKER).outbox, `${workerMessages[0].taskId}.json`))
   assert.equal(workerOutbox.reply, 'Worker: all numbers match.')
 

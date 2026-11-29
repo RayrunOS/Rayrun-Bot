@@ -37,6 +37,7 @@ const HOST_UPDATE_WAIT_MS = 10 * 60 * 1000
 const DELEGATION_MAX_WORKERS = 8
 const DELEGATION_MAX_BYTES = 64 * 1024
 const BOT_CREATE_MAX_BYTES = 16 * 1024
+const DELEGATION_MIRROR_MAX_BYTES = 32 * 1024
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** One host process serves every bot on the machine. */
@@ -577,7 +578,17 @@ export function createCloudHostRuntime({
           throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid bot creation request.')
         }
       }
-      return { text: value.reply, ...(value.bots === undefined ? {} : { bots: value.bots }) }
+      if (value.delegations !== undefined) {
+        if (!Array.isArray(value.delegations) || value.delegations.length > 1
+          || Buffer.byteLength(JSON.stringify(value.delegations), 'utf8') > DELEGATION_MIRROR_MAX_BYTES) {
+          throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid delegation conversation.')
+        }
+      }
+      return {
+        text: value.reply,
+        ...(value.bots === undefined ? {} : { bots: value.bots }),
+        ...(value.delegations === undefined ? {} : { delegations: value.delegations }),
+      }
     },
     ensureMachine,
     ensureHost,

@@ -929,7 +929,7 @@
   approval 的 Deny+Continue、approve+本地执行，以及总结阶段 kill host 后只补
   总结（2026-11-28，见 [`12-status.md`](12-status.md) §3.1）；仍缺总结轮再次
   输出 approval block 的 live 模型抑制（`proposal-agent` wrapper 确定性测试
-  已覆盖）；合盖后重新委派和 primary 自动创建 worker 已 live；仍缺多 worker；
+  已覆盖）；合盖后重新委派、primary 自动创建 worker 和 worker 聊天镜像已 live；仍缺多 worker；
 - 零余额宽限/force-destroy 行为（R-G009，不做破坏性验证）；
 - 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）。
 
