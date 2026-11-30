@@ -1,6 +1,6 @@
 # 10 — 验证、测试与 Rayrun 缺口
 
-> 状态：2026-11-28。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
+> 状态：2026-11-30。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
 > 所有需要计算资源的验证与测试都走 Rayrun（真实 token 页面例外见 §2.6）；Rayrun 不满足
 > 的项记在这里，不静默改用本地或其他云，也不把未验证写成已实现。平台能力需求本身仍以
 > [`08-integration.md`](08-integration.md) 为准。
@@ -904,6 +904,16 @@
     记录后 destroy（HTTP 204）；账号 live machines=0。截图
     `/tmp/bot/signoff-npm-created.png`、`signoff-npm-first-run.png`、
     `signoff-npm-cloudhost-reopen.png`。
+
+- 生产 npm 产物冒烟（2026-11-30，Rayrun hosted `sys520084`，`0.1.1-alpha.5`
+  由 `publish.yml` 发布，run `46455017960`）：全新 `DSH_HOME` 从官方 registry
+  安装 `dsh-rayrun-computer@1.3.2` + `dsh-rayrun-bots@0.1.1-alpha.5`，安装
+  **5.4s**；health 报 `0.1.1-alpha.5` / 依赖 `1.3.2` ok、
+  `rayrun-cloud-host` available。测试机 `rayrun-bot-alpha5-20261130` 上建
+  primary 与 worker `docs`；primary 用 `rayrun-update-bot` 在 **7.7s** 内把
+  `docs` 更名为 `小溪`，回复带 `teammate-updated` notice（`bots.list`
+  `docs=小溪`）；下一轮委派 **8.8s** 回复 `OK`。机器 destroy（HTTP 204），
+  证据 `/tmp/alpha5-evidence/{result.json,result-next.json}`（临时文件，不入库）。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
