@@ -133,7 +133,9 @@ node packages/dsh-rayrun-bots/test/manifest-check.mjs
 node packages/dsh-rayrun-bots/test/locale-audit.mjs
 node packages/dsh-rayrun-bots/test/rpc-contract.mjs
 node packages/dsh-rayrun-bots/test/client-contract.mjs
+node packages/dsh-rayrun-bots/test/bot-schema.mjs
 node packages/dsh-rayrun-bots/test/bot-store.mjs
+node packages/dsh-rayrun-bots/test/local-store.mjs
 node packages/dsh-rayrun-bots/test/session-runtime.mjs
 node packages/dsh-rayrun-bots/test/routines.mjs
 node packages/dsh-rayrun-bots/test/routine-results.mjs
@@ -144,6 +146,7 @@ node packages/dsh-rayrun-bots/test/cloud-host-delegation.mjs
 node packages/dsh-rayrun-bots/test/cloud-routine-bridge.mjs
 node packages/dsh-rayrun-bots/test/cloud-routine-e2e.mjs
 node packages/dsh-rayrun-bots/test/rayrun-runtime.mjs
+node packages/dsh-rayrun-bots/test/rayrun-rpc.mjs
 node packages/dsh-rayrun-bots/test/rayrun-detached-runtime.mjs
 node packages/dsh-rayrun-bots/test/runtime-rpc.mjs
 node packages/dsh-rayrun-bots/test/update-check.mjs
@@ -151,10 +154,14 @@ node packages/dsh-rayrun-bots/test/computer-update.mjs
 node packages/dsh-rayrun-bots/test/cloud-host-runtime.mjs
 node packages/dsh-rayrun-bots/test/host-projection.mjs
 node packages/dsh-rayrun-bots/test/cloud-host.mjs
+node packages/dsh-rayrun-bots/test/cloud-host-entry.mjs
 node packages/dsh-rayrun-bots/test/cloud-host-dsh-agent.mjs
+node packages/dsh-rayrun-bots/test/cloud-host-proposal.mjs
 node packages/dsh-rayrun-bots/test/bot-workspace.mjs
 node packages/dsh-rayrun-bots/test/dependency.mjs
 node packages/dsh-rayrun-bots/test/approvals.mjs
+node packages/dsh-rayrun-bots/test/approval-executor.mjs
+node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs
 node packages/dsh-rayrun-bots/test/package-contents.mjs
 node packages/dsh-rayrun-bots/test/publish-workflow.mjs
 node tools/update-poc/test/update.mjs
@@ -184,6 +191,7 @@ node tools/rayrun-deploy/test/contract.mjs
 
 | 命令 | 说明 |
 | --- | --- |
+| `npm test` | 串行运行全部 `packages/dsh-rayrun-bots/test/*.mjs` 与两个 tools 测试（`node --test`） |
 | `git diff --check` | 检查尾随空白与冲突标记 |
 | `node --check packages/dsh-rayrun-bots/index.js` | host half 语法检查 |
 | `node --check packages/dsh-rayrun-bots/client.js` | client half 语法检查 |
@@ -191,7 +199,9 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/locale-audit.mjs` | en/zh key 对齐、内嵌 locale 一致 |
 | `node packages/dsh-rayrun-bots/test/rpc-contract.mjs` | RPC 信封、同源门、体积上限 |
 | `node packages/dsh-rayrun-bots/test/client-contract.mjs` | 客户端文案、无外部请求、无占位符 |
+| `node packages/dsh-rayrun-bots/test/bot-schema.mjs` | bot 定义 schema：id 派生、字段边界、模板、createBot |
 | `node packages/dsh-rayrun-bots/test/bot-store.mjs` | 持久 roster：校验、原子写、创建、更新、删除 |
+| `node packages/dsh-rayrun-bots/test/local-store.mjs` | 状态根解析（DSH_HOME/profile/`~/.dsh`）、私有原子写、write-once |
 | `node packages/dsh-rayrun-bots/test/session-runtime.mjs` | 持久 session/transcript：队列、fake runtime、失败脱敏、重启恢复 |
 | `node packages/dsh-rayrun-bots/test/routines.mjs` | 本地 routines：schema/上限、到期选择、busy/失败关闭、scheduler 入队与 timer |
 | `node packages/dsh-rayrun-bots/test/routine-results.mjs` | 云端 routine 结果：校验、去重、history 合并、无 session 与损坏文件 |
@@ -202,6 +212,7 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/cloud-routine-bridge.mjs` | 本地↔云 routine bridge：定义上传、停机不读、结果导入/去重/拒绝 |
 | `node packages/dsh-rayrun-bots/test/cloud-routine-e2e.mjs` | fake 端到端：本地 routine → 云调度/队列 → 结果导入本地 history |
 | `node packages/dsh-rayrun-bots/test/rayrun-runtime.mjs` | `rayrun_agent` adapter：prompt、机器选择、失败映射、拒绝自动建机器 |
+| `node packages/dsh-rayrun-bots/test/rayrun-rpc.mjs` | host 侧 Rayrun RPC caller：同源请求、无 token、超时/网络/状态码/依赖码映射、机器选择 |
 | `node packages/dsh-rayrun-bots/test/rayrun-detached-runtime.mjs` | `dsh.start/status/result` adapter：workspace、task id、reply.md、错误映射 |
 | `node packages/dsh-rayrun-bots/test/runtime-rpc.mjs` | 依赖 1.2+ `runtime.*` host RPC client：动作、无 token、创建语义、错误映射 |
 | `node packages/dsh-rayrun-bots/test/update-check.mjs` | 只读 npm dist-tags 更新检查：通道、semver、缺失 tag、失败关闭、命令生成 |
@@ -209,10 +220,14 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/cloud-host-runtime.mjs` | 云 host runtime adapter：机器启动、runtime ensure/refresh、projection、inbox/outbox、错误关闭 |
 | `node packages/dsh-rayrun-bots/test/host-projection.mjs` | host 资产 SHA-256 manifest、上传/回读校验、缓存、失败关闭 |
 | `node packages/dsh-rayrun-bots/test/cloud-host.mjs` | 云 host：队列、transcript、outbox、恢复、去重、日志脱敏 |
+| `node packages/dsh-rayrun-bots/test/cloud-host-entry.mjs` | 云 host 入口：spawn、state running、heartbeat、SIGTERM stopped（win32 跳过信号断言） |
 | `node packages/dsh-rayrun-bots/test/cloud-host-dsh-agent.mjs` | 云 host DSH agent：profile bootstrap、headless JSON、session id、错误脱敏 |
+| `node packages/dsh-rayrun-bots/test/cloud-host-proposal.mjs` | proposal block 解析、routine 标 background、委派路由、无效块保留 |
 | `node packages/dsh-rayrun-bots/test/bot-workspace.mjs` | 每 bot 的本地 git checkout：幂等、非 git 失败关闭 |
 | `node packages/dsh-rayrun-bots/test/dependency.mjs` | 依赖检测与 1.1+ detached 版本门 |
 | `node packages/dsh-rayrun-bots/test/approvals.mjs` | 审批协议：schema、canonical hash、TTL、幂等/重放、审计 |
+| `node packages/dsh-rayrun-bots/test/approval-executor.mjs` | 本地 typed executor：先写 claim、幂等、过期/歧义/失败关闭 |
+| `node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs` | 云端 proposal 导入/去重/上限、结果脱敏、停机排队 |
 | `node packages/dsh-rayrun-bots/test/package-contents.mjs` | npm tarball 内容：host/client/locale/lib/bundle 与排除项 |
 | `node packages/dsh-rayrun-bots/test/publish-workflow.mjs` | npm publish workflow：OIDC、只发 `packages/dsh-rayrun-bots`、prerelease 不移动 `latest` |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
