@@ -266,10 +266,12 @@ check('a delegation conversation is mirrored into the worker session once', () =
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)
   const bots = openBotStore(root)
+  const primary = bots.create({ name: 'Lead', label: 'Leads' })
   const worker = bots.create({ name: 'Docs', label: 'Writes docs', instructions: 'Write docs.' })
   const store = openSessionStore(root)
   const record = {
     id: 'delegation-mirror-1',
+    primaryBotId: primary.id,
     targetBotId: worker.id,
     task: 'Plan the API docs update.',
     reply: 'I will update the reference and examples.',
@@ -278,13 +280,14 @@ check('a delegation conversation is mirrored into the worker session once', () =
     updatedAt: '2026-11-29T00:00:02.000Z',
   }
   assert.deepEqual(store.importDelegation(record), { imported: true, messages: [
-    { seq: 1, at: record.createdAt, role: 'user', text: record.task, from: 'superagent', delegationId: record.id },
+    { seq: 1, at: record.createdAt, role: 'user', text: record.task, from: 'superagent', fromName: 'Lead', delegationId: record.id },
     { seq: 2, at: record.updatedAt, role: 'bot', text: record.reply, delegationId: record.id },
   ] })
   const history = store.history(worker.id)
   assert.equal(history.session.state, 'idle')
   assert.equal(history.messages.length, 2)
   assert.equal(history.messages[0].from, 'superagent')
+  assert.equal(history.messages[0].fromName, 'Lead')
   assert.equal(history.messages[1].text, record.reply)
   assert.deepEqual(store.importDelegation(record), { imported: false, skipped: 'duplicate' })
   assert.equal(store.history(worker.id).messages.length, 2)
@@ -299,6 +302,7 @@ check('a detached collect mirrors the delegation into the worker session', async
   const localDir = path.join(root, 'bots', primary.id, 'workspace')
   const record = {
     id: 'delegation-mirror-2',
+    primaryBotId: primary.id,
     targetBotId: worker.id,
     task: 'Write the release notes.',
     reply: 'Release notes are ready.',
@@ -325,6 +329,7 @@ check('a detached collect mirrors the delegation into the worker session', async
   const history = runner.history(worker.id)
   assert.equal(history.messages.length, 2)
   assert.equal(history.messages[0].from, 'superagent')
+  assert.equal(history.messages[0].fromName, 'Lead')
   assert.equal(history.messages[1].text, record.reply)
   runner.close()
 })
@@ -370,7 +375,12 @@ check('a detached bot creation is applied and announced', async () => {
   assert.equal(bots.get('docs-refresh').createdBy, bot.id)
   assert.equal(bots.get('docs-refresh').reason, 'The docs need a persistent owner.')
   const messages = runner.history(bot.id).messages
-  assert.match(messages.at(-1).text, /Created teammate \"Docs Refresh\" \(docs-refresh\) — Updates documentation\./)
+  const last = messages.at(-1)
+  assert.equal(last.text, 'I created a teammate.')
+  assert.deepEqual(last.notices, [{
+    code: 'teammate-created',
+    data: { name: 'Docs Refresh', id: 'docs-refresh', label: 'Updates documentation' },
+  }])
   runner.close()
 })
 
@@ -733,6 +743,21 @@ check('corrupt session or transcript state fails closed', async () => {
     `${JSON.stringify({ seq: 4, at: new Date().toISOString(), role: 'user', text: 'gap' })}\n`,
   )
   expectCode(() => third.runner.history(third.bot.id), ERROR_CODES.sessionInvalid)
+
+  const fourth = setup(async () => ({ text: 'pong' }))
+  fourth.runner.send(fourth.bot.id, 'ping')
+  await fourth.runner.settled(fourth.bot.id)
+  appendFileSync(
+    path.join(fourth.root, 'bots', fourth.bot.id, 'transcript.jsonl'),
+    `${JSON.stringify({
+      seq: 3,
+      at: new Date().toISOString(),
+      role: 'bot',
+      text: 'too many notices',
+      notices: Array.from({ length: 5 }, () => ({ code: 'teammate-created', data: {} })),
+    })}\n`,
+  )
+  expectCode(() => fourth.runner.history(fourth.bot.id), ERROR_CODES.sessionInvalid)
 })
 
 check('a detached start records the computer image and keeps it after the reply', async () => {

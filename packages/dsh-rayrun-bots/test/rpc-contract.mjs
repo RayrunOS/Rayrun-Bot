@@ -781,8 +781,13 @@ check('cloud bot creation records createdBy/reason and rejects reserved or secre
   assert.throws(() => bots.get('superagent-helper'), (error) => error.code === 'E_BOT_UNKNOWN')
   assert.throws(() => bots.get('secret-bot'), (error) => error.code === 'E_BOT_UNKNOWN')
   const history = await request(handler, post('session.history', { botId: senderId, tail: true }))
-  const failed = history.json.messages.filter((message) => message.role === 'bot' && message.text.includes('Could not create the requested teammate'))
+  const notices = history.json.messages.flatMap((message) => (Array.isArray(message.notices) ? message.notices : []))
+  assert.deepEqual(notices.find((notice) => notice.code === 'teammate-created')?.data, {
+    name: 'Docs Refresh', id: 'docs-refresh', label: 'Updates documentation',
+  })
+  const failed = notices.filter((notice) => notice.code === 'teammate-create-failed')
   assert.equal(failed.length, 2)
+  assert.ok(history.json.messages.every((message) => !String(message.text).includes('Could not create the requested teammate')))
 }))
 
 check('session errors carry stable codes and a cross-origin send writes nothing', () => withState(async () => {

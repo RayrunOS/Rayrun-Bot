@@ -527,6 +527,16 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 保存后触发 `routines.sync` 刷新云端镜像；页面 smoke 见
   [`../12-status.md`](../12-status.md) §3.1。
 
+## v1.6 — 委派作者身份与结构化通知（2026-11-30）
+
+- delegation summary 带 `primaryBotId`；本地 `importDelegation` 从本地 bot store
+  解析 primary 名，镜像 user 消息带 `fromName`；客户端渲染 inbound
+  “From <primary> to <worker>” 行，不再把委派 task 画成用户自己的右对齐气泡。
+- teammate 创建/失败/不可用写在 bot message 的结构化 `notices`（code + data）上；
+  客户端本地化并以系统样式显示，模型正文不再拼接通知。
+- 限制：仍只镜像 task + 最终 reply；notices 只覆盖 teammate 创建；presence 和
+  其他 transcript event 未做。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免

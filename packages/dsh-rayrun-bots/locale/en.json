@@ -18,6 +18,7 @@
     "working": "Working…",
     "workingWith": "Working with {name}…",
     "fromSuperagent": "Superagent",
+    "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
     "simulatedSnippet": "Needs approval: simulated result",
     "simulatedApprovalTitle": "Post the simulated result to the team channel",
@@ -219,7 +220,10 @@
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
     "attach": "Attachments are not available yet.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
-    "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host."
+    "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
+    "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
+    "teammateCreateFailed": "Could not create the requested teammate: {message}",
+    "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here."
   },
   "composer": {
     "placeholder": "Message {name}…",

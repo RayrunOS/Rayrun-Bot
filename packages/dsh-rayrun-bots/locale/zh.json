@@ -18,6 +18,7 @@
     "working": "正在处理…",
     "workingWith": "正在和 {name} 一起处理…",
     "fromSuperagent": "Superagent",
+    "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
     "simulatedSnippet": "待审批：模拟结果",
     "simulatedApprovalTitle": "把模拟结果发到团队频道",
@@ -219,7 +220,10 @@
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
     "attach": "暂时还不能添加附件。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
-    "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。"
+    "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
+    "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
+    "teammateCreateFailed": "无法创建请求的 teammate：{message}",
+    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",

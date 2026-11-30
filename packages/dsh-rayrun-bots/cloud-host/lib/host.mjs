@@ -659,6 +659,7 @@ export function createCloudHost(options = {}) {
   function delegationSummary(record) {
     return {
       id: record.id,
+      primaryBotId: record.primaryBotId,
       targetBotId: record.targetBotId,
       task: record.task,
       ...(typeof record.reply === 'string' ? { reply: record.reply } : {}),

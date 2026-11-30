@@ -46,6 +46,7 @@ window.__ModuleLoader__.load({
     "working": "Working…",
     "workingWith": "Working with {name}…",
     "fromSuperagent": "Superagent",
+    "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
     "simulatedSnippet": "Needs approval: simulated result",
     "simulatedApprovalTitle": "Post the simulated result to the team channel",
@@ -247,7 +248,10 @@ window.__ModuleLoader__.load({
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
     "attach": "Attachments are not available yet.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
-    "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host."
+    "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
+    "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
+    "teammateCreateFailed": "Could not create the requested teammate: {message}",
+    "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here."
   },
   "composer": {
     "placeholder": "Message {name}…",
@@ -522,6 +526,7 @@ window.__ModuleLoader__.load({
     "working": "正在处理…",
     "workingWith": "正在和 {name} 一起处理…",
     "fromSuperagent": "Superagent",
+    "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
     "simulatedSnippet": "待审批：模拟结果",
     "simulatedApprovalTitle": "把模拟结果发到团队频道",
@@ -723,7 +728,10 @@ window.__ModuleLoader__.load({
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
     "attach": "暂时还不能添加附件。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
-    "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。"
+    "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
+    "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
+    "teammateCreateFailed": "无法创建请求的 teammate：{message}",
+    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
@@ -1104,6 +1112,10 @@ window.__ModuleLoader__.load({
 .rb-msg li { margin-bottom: 3px; }
 .rb-msg code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #eef2f8; border-radius: 4px; padding: 1px 4px; }
 .rb-msg.rb-user { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+.rb-msg.rb-delegation { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.rb-msg.rb-delegation .rb-body { background: #f7f8fb; border: 1px solid #e4e8f0; border-radius: 12px; padding: 10px 13px; max-width: 560px; }
+.rb-msg.rb-delegation .rb-who-line { margin-bottom: 6px; }
+.rb-system-notice { margin-top: 6px; padding: 6px 10px; border-left: 3px solid #c7d2fe; background: #f6f7fb; color: #4b5563; font-size: 12px; border-radius: 0 8px 8px 0; }
 .rb-bubble { background: #f1f4f9; border-radius: 12px; padding: 8px 13px; max-width: 560px; font-size: 13.5px; overflow-wrap: anywhere; }
 .rb-card { border: 1px solid #e4e8f0; background: #fff; border-radius: 12px; padding: 13px 15px; display: grid; gap: 8px; }
 .rb-card-expired { opacity: .72; }
@@ -1577,23 +1589,49 @@ window.__ModuleLoader__.load({
       return key ? t(key) : (fallback || t('chat.sendFailed'))
     }
 
+    function noticeText(t, notice) {
+      const data = notice?.data && typeof notice.data === 'object' ? notice.data : {}
+      if (notice?.code === 'teammate-created') {
+        return t('notice.teammateCreated', { name: String(data.name ?? ''), label: String(data.label ?? '') })
+      }
+      if (notice?.code === 'teammate-create-failed') {
+        return t('notice.teammateCreateFailed', { message: String(data.message ?? '') })
+      }
+      if (notice?.code === 'teammate-create-unavailable') return t('notice.teammateCreateUnavailable')
+      return ''
+    }
+
     function sessionEntry(message, t) {
       const entry = { id: `session-${message.seq}`, at: message.at, text: message.text }
       if (message.role === 'user') {
+        if (message.from === 'superagent') {
+          return {
+            ...entry,
+            kind: 'delegation',
+            ...(typeof message.fromName === 'string' && message.fromName.trim() !== ''
+              ? { fromName: message.fromName.trim() }
+              : {}),
+          }
+        }
         return {
           ...entry,
           kind: 'user',
           ...(message.origin === 'routine' ? { origin: 'routine' } : {}),
-          ...(message.from === 'superagent' ? { from: 'superagent' } : {}),
         }
       }
       if (message.role === 'bot') {
+        const notices = Array.isArray(message.notices) ? message.notices : []
         const marker = typeof message.text === 'string' ? message.text.indexOf(APPROVAL_PARSE_ERROR) : -1
         if (marker !== -1) {
           const text = message.text.slice(0, marker).trim()
-          return { ...entry, kind: 'bot', text: text ? `${text}\n\n${t('approval.parseError')}` : t('approval.parseError') }
+          return {
+            ...entry,
+            kind: 'bot',
+            text: text ? `${text}\n\n${t('approval.parseError')}` : t('approval.parseError'),
+            ...(notices.length === 0 ? {} : { notices }),
+          }
         }
-        return { ...entry, kind: 'bot' }
+        return { ...entry, kind: 'bot', ...(notices.length === 0 ? {} : { notices }) }
       }
       const error = {
         ...entry,
@@ -3404,10 +3442,24 @@ window.__ModuleLoader__.load({
                   { className: 'rb-bubble' },
                   entry.origin === 'routine'
                     ? h('div', { className: 'rb-chip' }, t('routine.origin'))
-                    : entry.from === 'superagent'
-                      ? h('div', { className: 'rb-chip' }, t('chat.fromSuperagent'))
-                      : null,
+                    : null,
                   textOf(entry, t),
+                ),
+              )
+            }
+            if (entry.kind === 'delegation') {
+              return h(
+                'div',
+                { key: entry.id, className: 'rb-msg rb-delegation' },
+                h(
+                  'div',
+                  { className: 'rb-body' },
+                  h('div', { className: 'rb-who-line' },
+                    h('span', { className: 'rb-chip' }, t('chat.delegationFromTo', {
+                      from: entry.fromName || t('chat.fromSuperagent'),
+                      to: name,
+                    }))),
+                  h(RichText, { text: textOf(entry, t) }),
                 ),
               )
             }
@@ -3434,6 +3486,12 @@ window.__ModuleLoader__.load({
                 { className: 'rb-body' },
                 h('div', { className: 'rb-who-line' }, h('b', null, name), h('span', null, job)),
                 h(RichText, { text: textOf(entry, t) }),
+                ...(Array.isArray(entry.notices) ? entry.notices.map((notice, index) => {
+                  const text = noticeText(t, notice)
+                  return text === ''
+                    ? null
+                    : h('div', { key: `${entry.id}-notice-${index}`, className: 'rb-system-notice', role: 'status' }, text)
+                }) : []),
               ),
             )
           }) : h(

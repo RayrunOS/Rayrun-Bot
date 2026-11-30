@@ -27,6 +27,8 @@ import { ROUTINE_SYNTHETIC_SEQ_BASE, readRoutineResults } from './routine-result
 
 export const SESSION_SCHEMA_VERSION = 1
 export const MESSAGE_MAX_BYTES = 16 * 1024
+const NOTICE_CODE = /^[a-z][a-z0-9-]{0,63}$/
+const NOTICE_MAX_BYTES = 4 * 1024
 export const QUEUE_MAX = 32
 export const HISTORY_DEFAULT_LIMIT = 200
 export const HISTORY_MAX_LIMIT = 500
@@ -125,6 +127,34 @@ function validateMessage(value) {
       fail('Only a user message may come from superagent.')
     }
     message.from = 'superagent'
+  }
+  if (value.fromName !== undefined) {
+    if (value.role !== 'user' || message.from !== 'superagent') {
+      fail('Only a delegated user message may carry fromName.')
+    }
+    message.fromName = textOf(value.fromName, 'message.fromName')
+  }
+  if (value.notices !== undefined) {
+    if (value.role !== 'bot' || !Array.isArray(value.notices) || value.notices.length > 4) {
+      fail('Only a bot message may carry up to four notices.')
+    }
+    message.notices = value.notices.map((notice) => {
+      if (!isObject(notice) || typeof notice.code !== 'string' || !NOTICE_CODE.test(notice.code)) {
+        fail('message.notices.code is invalid.')
+      }
+      const data = notice.data === undefined ? {} : notice.data
+      if (!isObject(data)) fail('message.notices.data must be an object.')
+      let serialized
+      try {
+        serialized = JSON.stringify(data)
+      } catch {
+        fail('message.notices.data must be JSON-serializable.')
+      }
+      if (serialized === undefined || Buffer.byteLength(serialized, 'utf8') > NOTICE_MAX_BYTES) {
+        fail('message.notices.data is too large.')
+      }
+      return { code: notice.code, data: JSON.parse(serialized) }
+    })
   }
   if (value.delegationId !== undefined) {
     if (typeof value.delegationId !== 'string' || !DELEGATION_ID.test(value.delegationId)) {
@@ -478,12 +508,18 @@ export function openSessionStore(stateRoot) {
     return { session: publicSession(next), item }
   }
 
-  function complete(id, text, { now = Date.now() } = {}) {
+  function complete(id, text, { now = Date.now(), notices } = {}) {
     const botId = assertBotId(id)
     const session = load(botId)
     if (session === null) fail(`session for ${botId} disappeared before the reply was written.`)
     const at = isoNow(now)
-    const message = { seq: session.lastSeq + 1, at, role: 'bot', text: textOf(text) }
+    const message = {
+      seq: session.lastSeq + 1,
+      at,
+      role: 'bot',
+      text: textOf(text),
+      ...(notices === undefined ? {} : { notices }),
+    }
     appendMessage(root, botId, message)
     const next = {
       schema: SESSION_SCHEMA_VERSION,
@@ -591,12 +627,12 @@ export function openSessionStore(stateRoot) {
   }
 
   /** Complete a detached turn only if it is still the session's current task. */
-  function finishDetached(id, taskId, text, { now = Date.now() } = {}) {
+  function finishDetached(id, taskId, text, { now = Date.now(), notices } = {}) {
     const botId = assertBotId(id)
     const session = load(botId)
     if (session === null) fail(`session for ${botId} disappeared before the detached result arrived.`)
     if (session.detached === undefined || session.detached.taskId !== taskId) return null
-    return complete(botId, text, { now })
+    return complete(botId, text, { now, notices })
   }
 
   /** Fail a detached turn only if it is still the session's current task. */
@@ -685,6 +721,18 @@ export function openSessionStore(stateRoot) {
       error.code = ERROR_CODES.botUnknown
       throw error
     }
+    let fromName = ''
+    if (value.primaryBotId !== undefined) {
+      const primaryBotId = assertBotId(value.primaryBotId)
+      try {
+        const primary = JSON.parse(readFileSync(path.join(botDirectory(primaryBotId), 'bot.json'), 'utf8'))
+        if (typeof primary.name === 'string' && primary.name.trim() !== '') {
+          fromName = textOf(primary.name, 'delegation.primaryBotName')
+        }
+      } catch (error) {
+        if (error?.code !== 'ENOENT') throw error
+      }
+    }
     const task = textOf(value.task, 'delegation.task')
     const reply = textOf(value.reply, 'delegation.reply')
     const atTask = isoOf(value.createdAt, 'delegation.createdAt')
@@ -702,7 +750,13 @@ export function openSessionStore(stateRoot) {
     }
     const base = session?.lastSeq ?? 0
     const user = {
-      seq: base + 1, at: atTask, role: 'user', text: task, from: 'superagent', delegationId: id,
+      seq: base + 1,
+      at: atTask,
+      role: 'user',
+      text: task,
+      from: 'superagent',
+      ...(fromName === '' ? {} : { fromName }),
+      delegationId: id,
     }
     const bot = { seq: base + 2, at: atReply, role: 'bot', text: reply, delegationId: id }
     appendMessage(root, targetBotId, user)
@@ -939,7 +993,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
         if (Array.isArray(collected.bots) && collected.bots.length > 0) {
           for (const input of collected.bots) {
             if (typeof createBot !== 'function') {
-              notices.push('The cloud host requested a new teammate, but bot creation is not available here.')
+              notices.push({ code: 'teammate-create-unavailable', data: {} })
               continue
             }
             try {
@@ -947,14 +1001,16 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
               const name = typeof bot?.name === 'string' && bot.name.trim() !== '' ? bot.name : String(input?.name ?? '').slice(0, 80)
               const id = typeof bot?.id === 'string' && bot.id !== '' ? bot.id : String(input?.id ?? '').slice(0, 64)
               const label = typeof bot?.label === 'string' && bot.label.trim() !== '' ? bot.label : String(input?.label ?? '').slice(0, 120)
-              notices.push(`Created teammate ${JSON.stringify(name)} (${id}) — ${label}. It will be available from your next message.`)
+              notices.push({ code: 'teammate-created', data: { name, id, label } })
             } catch (error) {
-              notices.push(`Could not create the requested teammate: ${String(error?.message ?? error).slice(0, 300)}`)
+              notices.push({
+                code: 'teammate-create-failed',
+                data: { message: String(error?.message ?? error).slice(0, 300) },
+              })
             }
           }
         }
-        const text = notices.length === 0 ? collected.text : `${collected.text}\n\n${notices.join('\n')}`
-        const finished = store.finishDetached(botId, taskId, text)
+        const finished = store.finishDetached(botId, taskId, collected.text, notices.length === 0 ? {} : { notices })
         stop()
         if (finished !== null) kick(botId)
       } catch (error) {

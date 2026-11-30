@@ -133,5 +133,9 @@
   `createdBy`/`reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like
   定义；详情显示 Created by + reason。保留“用户明确要求”和“无匹配 worker”两种
   触发（产品决定）；页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
-- 仍未完成：presence 六态、结构化 transcript event、beta 发布。多 worker 并行、
-  group chat 仍不做。
+- **P1 作者身份与结构化通知（2026-11-30）**：已实现。worker 聊天把委派渲染为
+  inbound “From <primary> to <worker>” 行（primary 名来自本地 bot store，不写死
+  “Superagent”）；teammate 创建/失败以结构化 `notices` 系统样式显示，不再拼进
+  模型正文。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+- 仍未完成：presence 六态、其他结构化 transcript event、beta 发布。多 worker
+  并行、group chat 仍不做。
