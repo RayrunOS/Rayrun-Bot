@@ -35,6 +35,7 @@ const INSTRUCTIONS_MAX_BYTES = 8 * 1024
 const DELEGATION_DEADLINE_MS = 10 * 60 * 1000
 const DELEGATE_TASK_MAX_BYTES = 8 * 1024
 const CREATE_BOT_FIELDS = new Set(['id', 'name', 'label', 'instructions', 'reason'])
+const UPDATE_BOT_FIELDS = new Set(['bot', 'name', 'label', 'instructions'])
 const CREATE_BOT_MAX_BYTES = 16 * 1024
 const CREATE_BOT_RESERVED_ID = /^superagent(?:-|$)/
 const CREATE_BOT_RESERVED_NAME = /^(?:superagent|system|admin|rayrun)(?:\b|$)/i
@@ -127,6 +128,14 @@ function stripCreateBotBlocks(text) {
   return String(text ?? '').replace(/```rayrun-create-bot\s*\r?\n[\s\S]*?\r?\n```/g, '').trim()
 }
 
+function updateBotBlocks(text) {
+  return [...String(text ?? '').matchAll(/```rayrun-update-bot\s*\r?\n([\s\S]*?)\r?\n```/g)]
+}
+
+function stripUpdateBotBlocks(text) {
+  return String(text ?? '').replace(/```rayrun-update-bot\s*\r?\n[\s\S]*?\r?\n```/g, '').trim()
+}
+
 /**
  * Parse the single teammate-creation block from a primary reply. The cloud
  * host only validates and carries the definition; creation itself happens on
@@ -192,6 +201,73 @@ function parseCreateBot(reply, roster, botId) {
     return { text: cleaned, bot: null, error: 'the new teammate definition is too large' }
   }
   return { text: cleaned, bot: { id, name, label, instructions, reason }, error: null }
+}
+
+/**
+ * Parse the single teammate-update block from a primary reply. The cloud host
+ * only validates the patch and carries it; the local host applies it.
+ */
+function parseUpdateBot(reply, roster, botId) {
+  const text = String(reply ?? '')
+  const matches = updateBotBlocks(text)
+  if (matches.length === 0) return { text, bot: null, error: null }
+  const cleaned = stripUpdateBotBlocks(text)
+  if (matches.length > 1) return { text: cleaned, bot: null, error: 'the reply contains more than one update-bot block' }
+  let value
+  try {
+    value = JSON.parse(matches[0][1].trim())
+  } catch {
+    return { text: cleaned, bot: null, error: 'the update-bot block is not valid JSON' }
+  }
+  if (!isObject(value)) return { text: cleaned, bot: null, error: 'the update-bot block must be an object' }
+  const keys = Object.keys(value)
+  if (keys.some((key) => !UPDATE_BOT_FIELDS.has(key))) {
+    return { text: cleaned, bot: null, error: 'the update-bot block must contain only bot, name, label and instructions' }
+  }
+  if (typeof value.bot !== 'string') return { text: cleaned, bot: null, error: 'the update-bot target is required' }
+  const target = value.bot.trim()
+  if (target === '' || !BOT_ID.test(target) || target.length > 64) {
+    return { text: cleaned, bot: null, error: 'the update-bot target is invalid' }
+  }
+  if (target === botId) return { text: cleaned, bot: null, error: 'the primary bot cannot be updated' }
+  if (!roster.some((worker) => worker.id === target)) {
+    return { text: cleaned, bot: null, error: 'the update-bot target is not in the teammate roster' }
+  }
+  const patch = {}
+  if (value.name !== undefined) {
+    if (typeof value.name !== 'string') return { text: cleaned, bot: null, error: 'the new teammate name must be a string' }
+    const name = value.name.trim()
+    if (name === '' || [...name].length > 80 || CONTROL.test(name) || CREATE_BOT_RESERVED_NAME.test(name)) {
+      return { text: cleaned, bot: null, error: 'the new teammate name is invalid or reserved' }
+    }
+    patch.name = name
+  }
+  if (value.label !== undefined) {
+    if (typeof value.label !== 'string') return { text: cleaned, bot: null, error: 'the new teammate label must be a string' }
+    const label = value.label.trim()
+    if (label === '' || [...label].length > 120 || CONTROL.test(label) || CREATE_BOT_RESERVED_NAME.test(label)) {
+      return { text: cleaned, bot: null, error: 'the new teammate label is invalid or reserved' }
+    }
+    patch.label = label
+  }
+  if (value.instructions !== undefined) {
+    if (typeof value.instructions !== 'string' || value.instructions.trim() === ''
+      || Buffer.byteLength(value.instructions, 'utf8') > INSTRUCTIONS_MAX_BYTES
+      || CONTROL.test(value.instructions)) {
+      return { text: cleaned, bot: null, error: 'the new teammate instructions are invalid' }
+    }
+    patch.instructions = value.instructions
+  }
+  if (Object.keys(patch).length === 0) {
+    return { text: cleaned, bot: null, error: 'the update-bot block needs name, label or instructions' }
+  }
+  if (CREATE_BOT_SECRET.some((pattern) => pattern.test(patch.instructions ?? ''))) {
+    return { text: cleaned, bot: null, error: 'the teammate update contains secret-like content' }
+  }
+  if (Buffer.byteLength(JSON.stringify(patch), 'utf8') > CREATE_BOT_MAX_BYTES) {
+    return { text: cleaned, bot: null, error: 'the teammate update is too large' }
+  }
+  return { text: cleaned, bot: { botId: target, patch }, error: null }
 }
 
 /**
@@ -547,15 +623,16 @@ export function createCloudHost(options = {}) {
     })
   }
 
-  function writeResult(botId, task, reply, bots = [], delegations = []) {
+  function writeResult(botId, task, reply, bots = [], delegations = [], updates = []) {
     const paths = pathsFor(botId)
     const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
     const mirrored = Array.isArray(delegations) && delegations.length > 0 ? { delegations } : {}
+    const changed = Array.isArray(updates) && updates.length > 0 ? { updates } : {}
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed,
     })
     atomicJson(path.join(paths.results, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed,
     })
     if (task.origin === 'routine') {
       atomicJson(path.join(paths.routineResults, `${task.id}.json`), {
@@ -627,7 +704,7 @@ export function createCloudHost(options = {}) {
     }
     lines.push(
       '',
-      `Reply to the user with the final result. Do not delegate again, and do not include a rayrun-delegate or rayrun-create-bot block. Do not claim more than the teammate result supports.${outcome === 'waiting-approval' ? ' The approval request has already been submitted; do not include a rayrun-approval block.' : ''}`,
+      `Reply to the user with the final result. Do not delegate again, and do not include a rayrun-delegate, rayrun-create-bot or rayrun-update-bot block. Do not claim more than the teammate result supports.${outcome === 'waiting-approval' ? ' The approval request has already been submitted; do not include a rayrun-approval block.' : ''}`,
     )
     return lines.join('\n')
   }
@@ -688,7 +765,7 @@ export function createCloudHost(options = {}) {
         // a second block in the summary would create a duplicate card.
         suppressApproval: outcome === 'waiting-approval',
       }))
-      const stripped = stripDelegateBlocks(stripCreateBotBlocks(result.reply))
+      const stripped = stripDelegateBlocks(stripCreateBotBlocks(stripUpdateBotBlocks(result.reply)))
       if (stripped !== result.reply) {
         log('delegation-ignored', { botId, taskId: task.id, delegationId: record.id, phase: 'summary' })
       }
@@ -752,10 +829,21 @@ export function createCloudHost(options = {}) {
       visible: false,
     }))
     const create = parseCreateBot(first.reply, roster, botId)
-    const parsed = parseDelegation(create.text, roster)
+    const update = parseUpdateBot(create.text, roster, botId)
+    const parsed = parseDelegation(update.text, roster)
     if (create.error !== null) {
       log('bot-create-invalid', { botId, taskId: task.id, message: redact(create.error) })
       const notice = `The bot creation request was not executed: ${create.error}.`
+      return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
+    }
+    if (update.error !== null) {
+      log('bot-update-invalid', { botId, taskId: task.id, message: redact(update.error) })
+      const notice = `The teammate update request was not executed: ${update.error}.`
+      return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
+    }
+    if (create.bot !== null && update.bot !== null) {
+      log('bot-update-invalid', { botId, taskId: task.id, message: 'create and update in the same turn' })
+      const notice = 'The teammate update request was not executed: do not create and update a teammate in the same turn.'
       return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
     }
     if (create.bot !== null) {
@@ -767,6 +855,21 @@ export function createCloudHost(options = {}) {
       log('bot-create', { botId, taskId: task.id, newBotId: create.bot.id })
       const fallback = `Created teammate ${JSON.stringify(create.bot.name)} (${create.bot.id}) — ${create.bot.label}. It will be available from your next message.`
       return { reply: parsed.text === '' ? fallback : parsed.text, bots: [create.bot] }
+    }
+    if (update.bot !== null) {
+      if (parsed.worker !== null) {
+        log('bot-update-invalid', { botId, taskId: task.id, message: 'update and delegate in the same turn' })
+        const notice = 'The teammate update request was not executed: do not update a teammate and delegate in the same turn.'
+        return { reply: parsed.text === '' ? notice : `${parsed.text}\n\n${notice}` }
+      }
+      log('bot-update', {
+        botId,
+        taskId: task.id,
+        targetBotId: update.bot.botId,
+        fields: Object.keys(update.bot.patch),
+      })
+      const fallback = `Update requested for teammate ${update.bot.botId}.`
+      return { reply: parsed.text === '' ? fallback : parsed.text, updates: [update.bot] }
     }
     if (parsed.error !== null) {
       log('delegation-invalid', { botId, taskId: task.id, message: redact(parsed.error) })
@@ -984,7 +1087,7 @@ export function createCloudHost(options = {}) {
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
       if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })
-      writeResult(botId, task, reply, result.bots, result.delegations)
+      writeResult(botId, task, reply, result.bots, result.delegations, result.updates)
       renameSync(file, path.join(paths.done, `${task.id}.json`))
       log('task-done', { botId, taskId: task.id, ms: Date.now() - taskStartedAt })
       writeState()

@@ -278,6 +278,74 @@ check('a create-bot block in the summary turn is stripped and ignored', async ()
   assert.match(readFileSync(host.paths.log, 'utf8'), /delegation-ignored/)
 })
 
+check('a primary update-bot block writes the patch without running a worker', async () => {
+  const { host } = makeHost({
+    agent: async () => 'Renaming.\n\n```rayrun-update-bot\n{"bot":"weekly-watch","name":"Numbers Watch"}\n```',
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.equal(result.reply, 'Renaming.')
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.deepEqual(outbox.updates, [{ botId: WORKER, patch: { name: 'Numbers Watch' } }])
+  assert.equal(Object.hasOwn(outbox, 'bots'), false)
+  assert.equal(delegationRecords(host, PRIMARY).length, 0)
+  assert.match(readFileSync(host.paths.log, 'utf8'), /bot-update/)
+})
+
+check('invalid update-bot blocks are visible and never carried to the outbox', async () => {
+  const secretLike = ['sk-', '1234567890abcdef'].join('')
+  const cases = [
+    '{"bot":"missing","name":"X"}',
+    '{"bot":"superagent","name":"X"}',
+    '{"bot":"weekly-watch","name":"System"}',
+    `{"bot":"weekly-watch","instructions":"Use ${secretLike}."}`,
+    '{"bot":"weekly-watch"}',
+    '{"bot":"weekly-watch","reason":"not allowed"}',
+  ]
+  for (const [index, body] of cases.entries()) {
+    const { host } = makeHost({
+      agent: async () => `X.\n\n\`\`\`rayrun-update-bot\n${body}\n\`\`\``,
+    })
+    const task = { ...TASK, id: `task-update-invalid-${index}` }
+    inbox(host, PRIMARY, `${index}.json`, task)
+    const result = await host.processNext()
+    assert.match(result.reply, /teammate update request was not executed/)
+    const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${task.id}.json`))
+    assert.equal(Object.hasOwn(outbox, 'updates'), false)
+    assert.equal(delegationRecords(host, PRIMARY).length, 0)
+  }
+})
+
+check('updating and delegating in the same turn is refused', async () => {
+  const { host } = makeHost({
+    agent: async () => 'Both.\n\n```rayrun-update-bot\n{"bot":"weekly-watch","name":"Numbers Watch"}\n```\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```',
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.match(result.reply, /do not update a teammate and delegate in the same turn/)
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.equal(Object.hasOwn(outbox, 'updates'), false)
+  assert.equal(delegationRecords(host, PRIMARY).length, 0)
+})
+
+check('an update-bot block in the summary turn is stripped and ignored', async () => {
+  const { host } = makeHost({
+    agent: async (input) => {
+      if (input.text.includes('You asked teammate')) {
+        return 'Final answer.\n\n```rayrun-update-bot\n{"bot":"weekly-watch","name":"Too Late"}\n```'
+      }
+      if (input.botId === WORKER) return 'Worker result.'
+      return 'Delegating.\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
+    },
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const result = await host.processNext()
+  assert.equal(result.reply, 'Final answer.')
+  const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
+  assert.equal(Object.hasOwn(outbox, 'updates'), false)
+  assert.match(readFileSync(host.paths.log, 'utf8'), /delegation-ignored/)
+})
+
 check('a delegate block in the summary turn is stripped and ignored', async () => {
   const { host } = makeHost({
     agent: async (input) => {

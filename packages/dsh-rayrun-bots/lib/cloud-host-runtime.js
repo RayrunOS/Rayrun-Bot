@@ -37,6 +37,7 @@ const HOST_UPDATE_WAIT_MS = 10 * 60 * 1000
 const DELEGATION_MAX_WORKERS = 8
 const DELEGATION_MAX_BYTES = 64 * 1024
 const BOT_CREATE_MAX_BYTES = 16 * 1024
+const UPDATE_BOT_MAX_BYTES = 16 * 1024
 const DELEGATION_MIRROR_MAX_BYTES = 32 * 1024
 const PROGRESS_NAME_MAX = 80
 const PROGRESS_ID_MAX = 80
@@ -617,9 +618,16 @@ export function createCloudHostRuntime({
           throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid delegation conversation.')
         }
       }
+      if (value.updates !== undefined) {
+        if (!Array.isArray(value.updates) || value.updates.length > 1
+          || Buffer.byteLength(JSON.stringify(value.updates), 'utf8') > UPDATE_BOT_MAX_BYTES) {
+          throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid teammate update request.')
+        }
+      }
       return {
         text: value.reply,
         ...(value.bots === undefined ? {} : { bots: value.bots }),
+        ...(value.updates === undefined ? {} : { updates: value.updates }),
         ...(value.delegations === undefined ? {} : { delegations: value.delegations }),
       }
     },

@@ -158,7 +158,8 @@ $DSH_HOME/state/rayrun-bot/
 
 `transcript.jsonl` 是本地展示历史：delegation 镜像消息带 `from: "superagent"`、
 `fromName` 和 `delegationId`；bot 消息可带最多 4 条结构化 `notices`（`code` +
-`data`，每条 data ≤4 KiB）。这些字段只影响展示，不参与审批或授权（2026-11-30）。
+`data`，每条 data ≤4 KiB），包括 `teammate-created`、`teammate-updated` 及对应
+失败 notice。这些字段只影响展示，不参与审批或授权（2026-11-30）。
 | `outbox/cursor.json` | host | client | 否 | 永久 | 是 |
 | `locks/*.lock` | host | host | 否 | 2× 轮询后 stale | 是 |
 | `logs/host.log` | host | 用户按需 | 否 | 轮转 | 否 |

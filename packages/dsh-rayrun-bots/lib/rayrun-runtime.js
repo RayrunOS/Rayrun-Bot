@@ -99,6 +99,14 @@ export function buildPrompt({
         ]),
         ...(teammates.length === 0 ? [] : [
           '',
+          'To update an existing teammate\'s name, label or instructions, end your reply with exactly:',
+          '```rayrun-update-bot',
+          '{"bot":"<worker id>","name":"<new name>","label":"<new job>","instructions":"<new instructions>"}',
+          '```',
+          'Include only the fields to change; at least one of name, label or instructions is required. Do not update the primary bot. Do not create, update and delegate in the same turn. Do not put secrets or credentials in the instructions. Do not use reserved names such as Superagent, System, Admin or Rayrun.',
+        ]),
+        ...(teammates.length === 0 ? [] : [
+          '',
           'To delegate, end your reply with exactly:',
           '```rayrun-delegate',
           '{"bot":"<worker id>","task":"..."}',

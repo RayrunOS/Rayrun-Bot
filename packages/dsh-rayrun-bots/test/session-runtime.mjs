@@ -384,6 +384,50 @@ check('a detached bot creation is applied and announced', async () => {
   runner.close()
 })
 
+check('a detached teammate update is applied and announced', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const sender = bots.create({ name: 'Sender', label: 'Sends work' })
+  const target = bots.create({ name: 'Docs', label: 'Writes docs', instructions: 'Write docs.' })
+  const localDir = path.join(root, 'bots', sender.id, 'workspace')
+  const updates = []
+  const runner = openSessionRunner({
+    stateRoot: root,
+    updateBot: (input) => {
+      updates.push(input)
+      return bots.update(input.botId, input.patch)
+    },
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-update',
+      available: true,
+      detached: true,
+      async start() { return { taskId: 'task-update', sandbox: 'box', localDir, timeoutSeconds: 900 } },
+      async status() { return { running: false } },
+      async collect() {
+        return {
+          text: 'I updated a teammate.',
+          updates: [{ botId: target.id, patch: { name: '小溪' } }],
+        }
+      },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  runner.send(sender.id, 'rename docs')
+  await until(() => runner.status(sender.id)?.state === 'idle', 'teammate update turn did not finish')
+  assert.deepEqual(updates, [{ botId: target.id, patch: { name: '小溪' } }])
+  assert.equal(bots.get(target.id).name, '小溪')
+  const last = runner.history(sender.id).messages.at(-1)
+  assert.equal(last.text, 'I updated a teammate.')
+  assert.deepEqual(last.notices, [{
+    code: 'teammate-updated',
+    data: { name: '小溪', id: target.id, label: 'Writes docs' },
+  }])
+  runner.close()
+})
+
 check('sendAccepted waits for a detached task to attach', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

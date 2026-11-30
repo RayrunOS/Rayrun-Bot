@@ -796,7 +796,7 @@ export function openSessionStore(stateRoot) {
  */
 export const DEFAULT_DETACHED_POLL_MS = 1000
 
-export function openSessionRunner({ stateRoot, runtime, getBot, logger, detachedPollMs = DEFAULT_DETACHED_POLL_MS, createBot } = {}) {
+export function openSessionRunner({ stateRoot, runtime, getBot, logger, detachedPollMs = DEFAULT_DETACHED_POLL_MS, createBot, updateBot } = {}) {
   if (typeof getBot !== 'function') throw new TypeError('getBot is required.')
   const store = openSessionStore(stateRoot)
   store.recover()
@@ -1006,6 +1006,29 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
               notices.push({
                 code: 'teammate-create-failed',
                 data: { message: String(error?.message ?? error).slice(0, 300) },
+              })
+            }
+          }
+        }
+        if (Array.isArray(collected.updates) && collected.updates.length > 0) {
+          for (const input of collected.updates) {
+            if (typeof updateBot !== 'function') {
+              notices.push({ code: 'teammate-update-unavailable', data: {} })
+              continue
+            }
+            try {
+              const bot = await updateBot(input)
+              const name = typeof bot?.name === 'string' && bot.name.trim() !== '' ? bot.name : String(input?.patch?.name ?? '').slice(0, 80)
+              const id = typeof bot?.id === 'string' && bot.id !== '' ? bot.id : String(input?.botId ?? '').slice(0, 64)
+              const label = typeof bot?.label === 'string' && bot.label.trim() !== '' ? bot.label : String(input?.patch?.label ?? '').slice(0, 120)
+              notices.push({ code: 'teammate-updated', data: { name, id, label } })
+            } catch (error) {
+              notices.push({
+                code: 'teammate-update-failed',
+                data: {
+                  id: String(input?.botId ?? '').slice(0, 64),
+                  message: String(error?.message ?? error).slice(0, 300),
+                },
               })
             }
           }

@@ -537,6 +537,19 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 限制：仍只镜像 task + 最终 reply；notices 只覆盖 teammate 创建；presence 和
   其他 transcript event 未做。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
 
+## v1.7 — Agent 侧 teammate 更新（2026-11-30，issue #9）
+
+- primary prompt 增加 `rayrun-update-bot` block（`bot` + name/label/instructions
+  至少一项）；cloud host 校验目标在 roster、非 primary、保留名/secret、大小，
+  通过 outbox `updates` 交给本地 host；本地 host 再次校验并 `bots.update`，
+  保留 `createdBy`/`reason`。
+- 更新结果写成结构化 `teammate-updated` / `teammate-update-failed` notice；下一轮
+  roster 和 UI 使用新名。
+- 限制：每 turn 最多一个 update；不能更新 primary；不能与 create/delegate 同 turn；
+  模型仍可能不按 prompt 生成 block（soft constraint）。
+- live（2026-11-30）：primary 将 `docs` 改为“小溪”，8.0s 内本地更新，下一轮
+  `delegation.roster` 带新名；见 [`../12-status.md`](../12-status.md) §3.1。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免

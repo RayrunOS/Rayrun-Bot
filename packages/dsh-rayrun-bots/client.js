@@ -251,7 +251,10 @@ window.__ModuleLoader__.load({
     "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
     "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
     "teammateCreateFailed": "Could not create the requested teammate: {message}",
-    "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here."
+    "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here.",
+    "teammateUpdated": "Updated teammate {name} ({label}).",
+    "teammateUpdateFailed": "Could not update the teammate: {message}",
+    "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here."
   },
   "composer": {
     "placeholder": "Message {name}…",
@@ -731,7 +734,10 @@ window.__ModuleLoader__.load({
     "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
     "teammateCreateFailed": "无法创建请求的 teammate：{message}",
-    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。"
+    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。",
+    "teammateUpdated": "已更新 teammate {name}（{label}）。",
+    "teammateUpdateFailed": "无法更新 teammate：{message}",
+    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
@@ -1598,6 +1604,13 @@ window.__ModuleLoader__.load({
         return t('notice.teammateCreateFailed', { message: String(data.message ?? '') })
       }
       if (notice?.code === 'teammate-create-unavailable') return t('notice.teammateCreateUnavailable')
+      if (notice?.code === 'teammate-updated') {
+        return t('notice.teammateUpdated', { name: String(data.name ?? ''), label: String(data.label ?? '') })
+      }
+      if (notice?.code === 'teammate-update-failed') {
+        return t('notice.teammateUpdateFailed', { message: String(data.message ?? '') })
+      }
+      if (notice?.code === 'teammate-update-unavailable') return t('notice.teammateUpdateUnavailable')
       return ''
     }
 

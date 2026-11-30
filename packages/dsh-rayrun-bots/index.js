@@ -534,6 +534,57 @@ export function apply(ctx, options = {}) {
               instructions: input.instructions,
             }, { createdBy: primary, reason })
           },
+          updateBot: (input) => {
+            const invalid = (message) => {
+              const error = new Error(message)
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            if (input === null || typeof input !== 'object' || Array.isArray(input)
+              || typeof input.botId !== 'string'
+              || Object.keys(input).some((key) => key !== 'botId' && key !== 'patch')) {
+              invalid('The cloud host requested an invalid teammate update.')
+            }
+            const primary = ensurePrimary(bots)?.record.botId ?? null
+            if (typeof primary !== 'string' || primary === '') {
+              invalid('The cloud host requested a teammate update without a primary bot.')
+            }
+            const target = bots.get(input.botId)
+            if (target.id === primary) invalid('The primary bot cannot be updated.')
+            const patch = input.patch
+            if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
+              invalid('The cloud host requested an invalid teammate update patch.')
+            }
+            const fields = ['name', 'label', 'instructions']
+            const keys = Object.keys(patch)
+            if (keys.length === 0 || keys.some((key) => !fields.includes(key))
+              || keys.some((key) => typeof patch[key] !== 'string')) {
+              invalid('The cloud host requested an invalid teammate update patch.')
+            }
+            const clean = {}
+            if (patch.name !== undefined) {
+              const name = patch.name.trim()
+              if (name === '' || [...name].length > 80 || RESERVED_BOT_NAME.test(name)) {
+                invalid('The cloud host requested a reserved or invalid teammate name.')
+              }
+              clean.name = name
+            }
+            if (patch.label !== undefined) {
+              const label = patch.label.trim()
+              if (label === '' || [...label].length > 120 || RESERVED_BOT_NAME.test(label)) {
+                invalid('The cloud host requested a reserved or invalid teammate label.')
+              }
+              clean.label = label
+            }
+            if (patch.instructions !== undefined) {
+              if (patch.instructions.trim() === ''
+                || SECRET_LIKE.some((pattern) => pattern.test(patch.instructions))) {
+                invalid('The cloud host requested invalid teammate instructions.')
+              }
+              clean.instructions = patch.instructions
+            }
+            return bots.update(target.id, clean)
+          },
         }),
       }
     }

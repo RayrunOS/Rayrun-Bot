@@ -790,6 +790,60 @@ check('cloud bot creation records createdBy/reason and rejects reserved or secre
   assert.ok(history.json.messages.every((message) => !String(message.text).includes('Could not create the requested teammate')))
 }))
 
+check('cloud teammate updates are applied and invalid ones fail closed', () => withState(async (home) => {
+  let senderId = ''
+  let targetId = ''
+  let turn = 0
+  const secretLike = ['sk-', '1234567890abcdef'].join('')
+  const updates = []
+  const runtime = {
+    contract: 1,
+    name: 'fake-detached-update',
+    available: true,
+    detached: true,
+    async start() {
+      turn += 1
+      return { taskId: `task-update-${turn}`, sandbox: 'box', localDir: path.join(home, 'bots', senderId, 'workspace'), timeoutSeconds: 900 }
+    },
+    async status() { return { running: false } },
+    async collect() { return { text: `update-${turn}`, updates: [updates.shift()] } },
+  }
+  const { handler } = hostFor({ runtime })
+  const sender = await request(handler, post('bots.create', {
+    name: 'Sender', label: 'Sends updates', instructions: 'Send.',
+  }))
+  senderId = sender.json.bot.id
+  const target = await request(handler, post('bots.create', {
+    name: 'Docs', label: 'Writes docs', instructions: 'Write docs.',
+  }))
+  targetId = target.json.bot.id
+  updates.push(
+    { botId: targetId, patch: { name: '小溪' } },
+    { botId: targetId, patch: { name: 'System' } },
+    { botId: targetId, patch: { instructions: `Use ${secretLike}.` } },
+  )
+  for (const [index, text] of ['one', 'two', 'three'].entries()) {
+    const sent = await request(handler, post('session.send', { botId: senderId, text }))
+    assert.equal(sent.status, 200)
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await waitForSession(
+      handler,
+      senderId,
+      (json) => json.session?.state === 'idle' && json.messages.some((message) => message.text.includes(`update-${index + 1}`)),
+    )
+  }
+  const bots = openBotStore(path.join(home, 'state', 'rayrun-bot'))
+  assert.equal(bots.get(targetId).name, '小溪')
+  const history = await request(handler, post('session.history', { botId: senderId, tail: true }))
+  const notices = history.json.messages.flatMap((message) => (Array.isArray(message.notices) ? message.notices : []))
+  assert.deepEqual(notices.find((notice) => notice.code === 'teammate-updated')?.data, {
+    name: '小溪', id: targetId, label: 'Writes docs',
+  })
+  const failed = notices.filter((notice) => notice.code === 'teammate-update-failed')
+  assert.equal(failed.length, 2)
+  assert.ok(history.json.messages.every((message) => !String(message.text).includes('Could not update the teammate')))
+}))
+
 check('session errors carry stable codes and a cross-origin send writes nothing', () => withState(async () => {
   const { handler } = hostFor({ runtime: FAKE_RUNTIME })
   const unknown = await request(handler, post('session.send', { botId: 'missing', text: 'x' }))

@@ -137,5 +137,9 @@
   inbound “From <primary> to <worker>” 行（primary 名来自本地 bot store，不写死
   “Superagent”）；teammate 创建/失败以结构化 `notices` 系统样式显示，不再拼进
   模型正文。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+- **Issue #9 / agent 侧 teammate 更新（2026-11-30）**：primary 可用
+  `rayrun-update-bot` 更新 worker 的 name/label/instructions；cloud host 校验
+  目标/保留名/secret，本地 host 再校验并应用；下一轮 roster 使用新名。live 见
+  [`../12-status.md`](../12-status.md) §3.1。
 - 仍未完成：presence 六态、其他结构化 transcript event、beta 发布。多 worker
   并行、group chat 仍不做。

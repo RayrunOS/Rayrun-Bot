@@ -223,7 +223,10 @@
     "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
     "teammateCreateFailed": "无法创建请求的 teammate：{message}",
-    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。"
+    "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。",
+    "teammateUpdated": "已更新 teammate {name}（{label}）。",
+    "teammateUpdateFailed": "无法更新 teammate：{message}",
+    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",

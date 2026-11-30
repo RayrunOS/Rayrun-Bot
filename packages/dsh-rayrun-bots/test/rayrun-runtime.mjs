@@ -119,19 +119,20 @@ check('buildPrompt adds the teammate roster and delegate block for the primary',
   assert.match(prompt, /Only one delegation per turn\. Never delegate to yourself\./)
   assert.match(prompt, /Handle simple tasks yourself/)
   assert.match(prompt, /rayrun-create-bot/)
+  assert.match(prompt, /rayrun-update-bot/)
   assert.doesNotMatch(prompt, /Only check the numbers|Only edit docs/)
 })
 
 check('buildPrompt leaves delegation and creation out for workers, and creation fills an empty primary roster', () => {
   const worker = buildPrompt({ bot: BOT, text: 'plan', roster: ROSTER })
-  assert.doesNotMatch(worker, /Teammates:|rayrun-delegate|rayrun-create-bot/)
+  assert.doesNotMatch(worker, /Teammates:|rayrun-delegate|rayrun-create-bot|rayrun-update-bot/)
   const empty = buildPrompt({ bot: BOT, text: 'plan', roster: [], primary: true })
   assert.match(empty, /Teammates:\n- \(none yet\)/)
   assert.match(empty, /rayrun-create-bot/)
-  assert.doesNotMatch(empty, /rayrun-delegate/)
+  assert.doesNotMatch(empty, /rayrun-delegate|rayrun-update-bot/)
   const selfOnly = buildPrompt({ bot: BOT, text: 'plan', roster: [ROSTER[0]], primary: true })
   assert.match(selfOnly, /rayrun-create-bot/)
-  assert.doesNotMatch(selfOnly, /rayrun-delegate/)
+  assert.doesNotMatch(selfOnly, /rayrun-delegate|rayrun-update-bot/)
   const full = buildPrompt({
     bot: { id: 'superagent', name: 'Superagent', label: 'Coordinates your bots', instructions: 'Route work.' },
     text: 'plan',
@@ -141,6 +142,7 @@ check('buildPrompt leaves delegation and creation out for workers, and creation 
     primary: true,
   })
   assert.match(full, /rayrun-delegate/)
+  assert.match(full, /rayrun-update-bot/)
   assert.doesNotMatch(full, /rayrun-create-bot/)
   assert.match(full, /roster is full/)
   const over = buildPrompt({
@@ -152,7 +154,7 @@ check('buildPrompt leaves delegation and creation out for workers, and creation 
   })
   assert.match(over, /delegation is disabled/)
   assert.match(over, /Remove bots to restore delegation/)
-  assert.doesNotMatch(over, /rayrun-delegate|rayrun-create-bot/)
+  assert.doesNotMatch(over, /rayrun-delegate|rayrun-create-bot|rayrun-update-bot/)
 })
 
 check('the adapter calls rayrun_agent with the selected existing machine', async () => {

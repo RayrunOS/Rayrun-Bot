@@ -102,7 +102,8 @@ secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026
   镜像**，只用于云端 routine prompt；不是第二份可编辑配置。直接改云端文件不会
   回写 roster/UI，下一次 sync 会覆盖（issue #8）。
 - 重命名/改职责/改指令：Bots 详情 → **Edit teammate**（`bots.update`）；primary
-  用 Setup。云端镜像由保存后的 `routines.sync` 刷新。
+  用 Setup，或在对话中让 primary 使用 `rayrun-update-bot` block（host 校验后由本地
+  host 应用）。云端镜像由保存后的 `routines.sync` 刷新。
 
 ### 2.4 `routines.json`
 

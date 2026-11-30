@@ -406,6 +406,21 @@ check('collect carries one bot creation request from the outbox', async () => {
   })
 })
 
+check('collect carries one teammate update request from the outbox', async () => {
+  const { root, runtime, files } = setup()
+  const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const outbox = `.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`
+  const update = { botId: 'docs-refresh', patch: { name: '小溪' } }
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'updated', updates: [update] }))
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'updated', updates: [update] })
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'bad', updates: [update, update] }))
+  await assert.rejects(runtime.collect({ detached: started }), (error) => {
+    assert.equal(error.code, ERROR_CODES.internal)
+    assert.match(error.message, /invalid teammate update/)
+    return true
+  })
+})
+
 check('an error outbox becomes a worker-no-reply error', async () => {
   const { root, runtime, files } = setup()
   const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
