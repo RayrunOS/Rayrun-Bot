@@ -220,7 +220,7 @@ function parseDelegation(reply, roster) {
  *   logPath?: string | null,
  *   credentialPresent?: boolean,
  *   machine?: string,
- *   agent?: (input: { botId: string, taskId: string, text: string, origin: string, sessionId: string | null, approvalBotId?: string }) => Promise<string | { text: string, sessionId?: string, approval?: object }>,
+ *   agent?: (input: { botId: string, taskId: string, text: string, origin: string, sessionId: string | null, approvalBotId?: string, sourceBotName?: string }) => Promise<string | { text: string, sessionId?: string, approval?: object }>,
  *   promptFor?: (input: { botId: string, task: object }) => string,
  *   now?: () => string,
  *   sleep?: (ms: number) => Promise<void>,
@@ -478,6 +478,7 @@ export function createCloudHost(options = {}) {
    */
   async function runTurn(botId, task, {
     prompt, sessionId = readSessionId(botId), visible = true, approvalBotId, suppressApproval = false,
+    sourceBotName,
   } = {}) {
     const agentStartedAt = Date.now()
     let result
@@ -490,6 +491,7 @@ export function createCloudHost(options = {}) {
         sessionId,
         ...(approvalBotId === undefined ? {} : { approvalBotId }),
         ...(suppressApproval ? { approvalDisabled: true } : {}),
+        ...(typeof sourceBotName === 'string' ? { sourceBotName } : {}),
       })
     } catch (error) {
       log('turn-failed', { botId, taskId: task.id, ms: Date.now() - agentStartedAt })
@@ -765,6 +767,7 @@ export function createCloudHost(options = {}) {
         prompt: workerPrompt(worker, parsed.task),
         sessionId: readSessionId(worker.id),
         approvalBotId: botId,
+        sourceBotName: worker.name,
       }))
       record.reply = workerResult.reply
       if (workerResult.approval) {

@@ -96,6 +96,7 @@ window.__ModuleLoader__.load({
     "outside": "This shares data outside your computer.",
     "originChat": "From this chat",
     "originBackground": "From a routine",
+    "viaSource": "via {name}",
     "riskOutside": "Outside your computer",
     "riskIrreversible": "Can't be undone",
     "warning": "This shares data outside your computer, and it can't be undone.",
@@ -559,6 +560,7 @@ window.__ModuleLoader__.load({
     "outside": "这会把数据发到你的电脑之外。",
     "originChat": "来自本对话",
     "originBackground": "来自定时任务",
+    "viaSource": "来自 {name}",
     "riskOutside": "离开你的电脑",
     "riskIrreversible": "无法撤销",
     "warning": "这会把数据发到你的电脑之外，且无法撤销。",
@@ -1416,6 +1418,13 @@ window.__ModuleLoader__.load({
       const machine = typeof action.machine === 'string' ? action.machine : ''
       const kind = action.kind
       const execution = approval?.execution ?? null
+      const source = approval?.source && typeof approval.source === 'object'
+        && typeof approval.source.name === 'string' && approval.source.name.trim() !== ''
+        ? {
+          botId: typeof approval.source.botId === 'string' ? approval.source.botId : '',
+          name: approval.source.name.trim(),
+        }
+        : null
       let state = approval?.state ?? 'pending'
       if (state === 'approved') {
         if (execution?.state === 'done') state = 'allowed'
@@ -1441,6 +1450,7 @@ window.__ModuleLoader__.load({
         state,
         origin: approval.origin,
         target: machine,
+        ...(source === null ? {} : { source }),
         risk: Array.isArray(approval.risk) ? approval.risk : [],
         kind: typeof kind === 'string' ? kind : null,
         execution,
@@ -3106,6 +3116,9 @@ window.__ModuleLoader__.load({
         : approval.origin === 'chat'
           ? t('approval.originChat')
           : ''
+      const sourceName = approval.source && typeof approval.source.name === 'string'
+        ? approval.source.name
+        : ''
       const target = approval.targetKey ? t(approval.targetKey) : approval.target || ''
       const actionRiskKey = !real
         ? null
@@ -3153,10 +3166,12 @@ window.__ModuleLoader__.load({
           h('span', { className: 'rb-card-title' }, h('span', { className: 'rb-warn', 'aria-hidden': 'true' }, '⚠'), title),
           h('span', { className: 'rb-m' }, side),
         ),
-        origin || target ? h(
+        origin || sourceName || target ? h(
           'div',
           { className: 'rb-card-fields' },
-          origin ? h('span', { className: 'rb-chip' }, origin) : null,
+          sourceName
+            ? h('span', { className: 'rb-chip' }, t('approval.viaSource', { name: sourceName }))
+            : origin ? h('span', { className: 'rb-chip' }, origin) : null,
           target ? h('span', { className: 'rb-chip rb-chip-target' }, target) : null,
         ) : null,
         pending ? h('div', { className: 'rb-warnline' }, riskLine) : expired ? null : h('div', { className: 'rb-result' }, resultText),

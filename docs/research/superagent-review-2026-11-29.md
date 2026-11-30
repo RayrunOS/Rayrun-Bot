@@ -113,5 +113,9 @@
   `00-product-direction.md`、`02-bot-model.md`、`plans/roadmap.md` 与 ADR 登记册。
 - **P0 UI 设计文档**：`design/ui-design.md` §3 从“照搬参考截图”改为
   Adopt / Diverge / Defer；README 的 “watch and take over” 改为“需要时打开”。
-- 仍未完成：委派进度/审批来源/加载失败态（P1）、presence 六态、结构化 transcript
+- **P1 审批来源（2026-11-30）**：已实现。cloud host 在 delegated proposal 中写入
+  host 生成的 `source: {botId,name}`；本地 schema 校验并把 source 绑定进 action
+  hash；卡片显示 `via Writer`，不再显示误导性的 `From this chat`。测试与页面
+  smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+- 仍未完成：委派进度/加载失败态（P1）、presence 六态、结构化 transcript
   event、beta 发布。多 worker 并行、group chat 仍不做。

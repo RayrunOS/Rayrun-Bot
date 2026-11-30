@@ -68,6 +68,7 @@
     "outside": "This shares data outside your computer.",
     "originChat": "From this chat",
     "originBackground": "From a routine",
+    "viaSource": "via {name}",
     "riskOutside": "Outside your computer",
     "riskIrreversible": "Can't be undone",
     "warning": "This shares data outside your computer, and it can't be undone.",

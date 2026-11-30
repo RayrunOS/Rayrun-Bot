@@ -18,11 +18,20 @@ const MACHINE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 const KINDS = new Set(['rayrun.machine.start', 'rayrun.machine.stop', 'rayrun.machine.pause', 'rayrun.machine.resume'])
 const ORIGINS = new Set(['chat', 'background'])
 const MARKER = /```rayrun-approval\s*\r?\n([\s\S]*?)\r?\n```/
+const SOURCE_NAME_MAX = 80
 export const APPROVAL_PARSE_ERROR = '[[rayrun-approval-parse-error]]'
 const PARSE_ERROR_FALLBACK = 'The approval request in this reply could not be parsed. No action was requested.'
 
 function invalid(message) {
   return { text: message, proposal: null, error: message }
+}
+
+/** Host-generated worker identity for a delegated proposal; never model text. */
+function sourceFor(botId, name) {
+  if (!BOT_ID.test(String(botId ?? '')) || typeof name !== 'string') return null
+  const text = name.trim()
+  if (text === '' || text.length > SOURCE_NAME_MAX || /[\u0000-\u001f\u007f]/.test(text)) return null
+  return { botId, name: text }
 }
 
 /**
@@ -79,11 +88,12 @@ export function extractProposal(text, { botId, defaultMachine = '', origin = 'ch
 /**
  * Extract a proposal for one turn. A delegated worker's proposal is routed to
  * the primary bot and marked `delegated`; the worker never gets its own card.
- * `suppress` strips a block without writing a proposal (the host already
- * submitted one for this turn).
+ * `sourceBotName` lets the host attach the worker's host-known identity so the
+ * local card can show who proposed the action. `suppress` strips a block
+ * without writing a proposal (the host already submitted one for this turn).
  */
 export function extractTurnProposal(text, {
-  botId, approvalBotId = botId, defaultMachine = '', origin = 'chat', suppress = false,
+  botId, approvalBotId = botId, defaultMachine = '', origin = 'chat', suppress = false, sourceBotName,
 } = {}) {
   const parsed = extractProposal(text, { botId: approvalBotId, defaultMachine, origin })
   const approval = parsed.proposal === null || suppress ? null : {
@@ -91,6 +101,10 @@ export function extractTurnProposal(text, {
     kind: parsed.proposal.action.kind,
     machine: parsed.proposal.action.machine,
     delegated: approvalBotId !== botId,
+  }
+  if (parsed.proposal !== null && approvalBotId !== botId) {
+    const source = sourceFor(botId, sourceBotName)
+    if (source !== null) parsed.proposal = { ...parsed.proposal, source }
   }
   return { ...parsed, approval }
 }

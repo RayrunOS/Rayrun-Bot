@@ -238,7 +238,9 @@ work is done; tell the user you asked the teammate.
 
 - cloud host 的 agent wrapper 在解析 worker 回复时，若发现 `rayrun-approval`：
   - 生成 proposal，但 `botId` 写成 **primaryBotId**，写到 primary 的 `proposals/`；
-    proposal 内容由 host 从 worker block 生成，primary 不能代写/代改；
+    proposal 内容由 host 从 worker block 生成，primary 不能代写/代改；proposal 额外
+    带 host 生成的 `source: {botId,name}`，本地卡片显示 `via <worker>`，source 进入
+    actionHash；
   - worker 的可见回复去掉 approval block，改为“waiting for approval”；
   - primary 的最终回复说明“X 需要你批准 <action>”；host 还会追加一条确定性的
     approval 提示，避免 primary 转述丢失或改写；delegation 标记

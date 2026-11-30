@@ -26,7 +26,8 @@ const MAX_PROPOSAL_BYTES = 16 * 1024
 const MAX_RESULT_BYTES = 16 * 1024
 const ID = /^[A-Za-z0-9._-]{1,80}$/
 const ORIGINS = new Set(['chat', 'background'])
-const PROPOSAL_FIELDS = new Set(['schema', 'id', 'botId', 'actionId', 'action', 'origin', 'createdAt'])
+const PROPOSAL_FIELDS = new Set(['schema', 'id', 'botId', 'actionId', 'action', 'origin', 'createdAt', 'source'])
+const SOURCE_NAME_MAX = 80
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -49,6 +50,27 @@ function parseListing(output) {
   return entries
 }
 
+function proposalSource(value, botId) {
+  if (value === undefined) return undefined
+  if (!isObject(value)) fail('proposal source must be an object.')
+  for (const key of Object.keys(value)) {
+    if (key !== 'botId' && key !== 'name') fail(`unsupported proposal source field: ${key}.`)
+  }
+  let sourceBotId
+  try {
+    sourceBotId = assertBotId(value.botId)
+  } catch {
+    fail('proposal source.botId is invalid.')
+  }
+  if (sourceBotId === botId) fail('proposal source.botId must differ from the proposal bot.')
+  if (typeof value.name !== 'string') fail('proposal source.name is invalid.')
+  const name = value.name.trim()
+  if (name === '' || name.length > SOURCE_NAME_MAX || /[\u0000-\u001f\u007f]/.test(name)) {
+    fail('proposal source.name is invalid.')
+  }
+  return { botId: sourceBotId, name }
+}
+
 function validateProposal(value, { botId, filename }) {
   if (!isObject(value)) fail('proposal must be a JSON object.')
   for (const key of Object.keys(value)) {
@@ -65,6 +87,7 @@ function validateProposal(value, { botId, filename }) {
     && (typeof value.createdAt !== 'string' || Number.isNaN(Date.parse(value.createdAt)))) {
     fail('proposal createdAt must be an ISO timestamp.')
   }
+  const source = proposalSource(value.source, botId)
   const normalized = normalizeApprovalAction(value.action)
   return {
     id: value.id,
@@ -73,6 +96,7 @@ function validateProposal(value, { botId, filename }) {
     action: normalized.action,
     risk: normalized.risk,
     origin: value.origin,
+    ...(source === undefined ? {} : { source }),
   }
 }
 
@@ -237,6 +261,7 @@ export function createCloudApprovalBridge({ stateRoot, getTools, getMachine, now
           action: proposal.action,
           risk: proposal.risk,
           origin: proposal.origin,
+          ...(proposal.source === undefined ? {} : { source: proposal.source }),
         }, { now: now() })
         imported.push(proposal.id)
       } catch (error) {

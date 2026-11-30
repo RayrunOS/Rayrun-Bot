@@ -29,6 +29,7 @@ export function createProposalAgent({ dshAgent, root, machine = '', log = () => 
       defaultMachine: machine,
       origin: input.origin === 'routine' ? 'background' : 'chat',
       suppress: suppressed,
+      sourceBotName: input.sourceBotName,
     })
     let proposalWritten = false
     if (parsed.proposal && suppressed) {

@@ -87,10 +87,11 @@ context 已 live 通过（2026-11-23）。其他动作和云端凭据动作仍�
 ## 3. 流程
 
 1. **提案**：云端 bot 在回复末尾输出结构化 `rayrun-approval` block；cloud host 解析
-   并写 `bots/<id>/proposals/`（`propose.mjs` 是可选 shell 路径）。本地 host 通过
-   `rayrun_files` 导入，重新校验 typed action，生成 request：本地 id、botId、actionId、
-   nonce、actionHash、action、risk、origin、createdAt、expiresAt。host-only
-   `approvals.propose` 保留为本地/测试 seam。
+   并写 `bots/<id>/proposals/`（`propose.mjs` 是可选 shell 路径）。delegated worker
+   的 proposal 额外带 host 生成的 `source: {botId,name}`，用于本地卡片显示来源。
+   本地 host 通过 `rayrun_files` 导入，重新校验 typed action，生成 request：本地 id、
+   botId、actionId、nonce、actionHash、action、risk、origin、createdAt、expiresAt，
+   以及可选的 source。host-only `approvals.propose` 保留为本地/测试 seam。
 2. **送达**：request 写入本地 approval store；云端不持有 request/decision 的授权。
 3. **卡片**：客户端读取 `approvals.list/get`，显示结构化字段；Deny / Allow once。
    卡片内容不信任机器提供的 HTML/markdown。
@@ -147,6 +148,7 @@ context 已 live 通过（2026-11-23）。其他动作和云端凭据动作仍�
   "action": { "kind": "rayrun.machine.stop", "machine": "rayrun-bot" },
   "risk": ["outside"],
   "origin": "chat",
+  "source": { "botId": "writer", "name": "Writer" },
   "createdAt": "2026-11-23T12:00:00.000Z",
   "expiresAt": null
 }
@@ -157,6 +159,9 @@ context 已 live 通过（2026-11-23）。其他动作和云端凭据动作仍�
   任意命令/URL 不在 allowlist。
 - `risk` 由本地 action registry 推导：start/resume 为 `["outside","cost"]`，
   stop/pause 为 `["outside"]`；不信任提案里自报的 risk。
+- `source` 只由 cloud host 在 delegated worker proposal 中生成，本地重新校验
+  `{botId,name}`（不存在的 id、空名、超长、控制字符都拒绝）；它进入 actionHash，
+  客户端卡片显示 `via <worker>`；没有 source 的普通提案仍显示 origin。
 - `approvals.propose` 只接受 host-side 调用（无浏览器 `Origin`）；浏览器请求返回 403。
   它把 `requestedAction` 交给本地校验，生成上面的 request。云端 bridge 通过 proposal
   文件导入，不走这个页面路由。
@@ -174,7 +179,8 @@ context 已 live 通过（2026-11-23）。其他动作和云端凭据动作仍�
 ### 5.3 规范化 action hash
 
 - 对 canonical JSON（RFC 8785/JCS，或一份写明的 canonical serializer）计算 SHA-256。
-- 覆盖至少 `{ botId, actionId, action, risk, origin, expiresAt }`，并带 schema 版本。
+- 覆盖至少 `{ botId, actionId, action, risk, origin, expiresAt }`，并带 schema 版本；
+  有 delegated source 时也包含 `{ botId, name }`，没有 source 的旧请求 hash 不变。
 - 本地侧对“实际显示的内容”重算 hash；任何不匹配 = 拒绝。
 - 测试向量：key 顺序、空白、Unicode、数字格式、被篡改的 action、错 bot、过期。
 - `expiresAt`：chat 显式 `null`；background 为 30 分钟后的时间。不要用缺省值表示两种

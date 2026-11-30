@@ -68,6 +68,7 @@
     "outside": "这会把数据发到你的电脑之外。",
     "originChat": "来自本对话",
     "originBackground": "来自定时任务",
+    "viaSource": "来自 {name}",
     "riskOutside": "离开你的电脑",
     "riskIrreversible": "无法撤销",
     "warning": "这会把数据发到你的电脑之外，且无法撤销。",

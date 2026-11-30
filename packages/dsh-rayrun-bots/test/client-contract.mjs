@@ -80,6 +80,7 @@ const required = [
   'approval.outside',
   'approval.originChat',
   'approval.originBackground',
+  'approval.viaSource',
   'approval.riskOutside',
   'approval.riskIrreversible',
   'approval.riskStart',

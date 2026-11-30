@@ -113,6 +113,29 @@ check('routes a delegated worker proposal to the primary bot', () => {
   assert.equal(existsSync(path.join(root, 'bots', 'weekly-watch', 'proposals')), false)
 })
 
+check('attaches the host-known worker identity to a delegated proposal', () => {
+  const parsed = extractTurnProposal(BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), {
+    botId: 'weekly-watch',
+    approvalBotId: 'superagent',
+    sourceBotName: 'Weekly Watch',
+  })
+  assert.equal(parsed.error, null)
+  assert.deepEqual(parsed.proposal.source, { botId: 'weekly-watch', name: 'Weekly Watch' })
+
+  const ordinary = extractTurnProposal(BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), {
+    botId: 'weekly-watch',
+    sourceBotName: 'Weekly Watch',
+  })
+  assert.equal(Object.hasOwn(ordinary.proposal, 'source'), false)
+
+  const unnamed = extractTurnProposal(BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), {
+    botId: 'weekly-watch',
+    approvalBotId: 'superagent',
+    sourceBotName: 'x'.repeat(81),
+  })
+  assert.equal(Object.hasOwn(unnamed.proposal, 'source'), false)
+})
+
 check('strips a suppressed proposal without returning approval metadata', () => {
   const parsed = extractTurnProposal(BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}'), {
     botId: 'superagent',
@@ -163,6 +186,7 @@ check('proposal agent routes a delegated worker card to the primary', async () =
     botId: 'weekly-watch',
     approvalBotId: 'superagent',
     taskId: 'task-worker',
+    sourceBotName: 'Weekly Watch',
   })
   assert.equal(result.text, 'I am waiting for approval.')
   assert.deepEqual(result.approval, {
@@ -171,6 +195,9 @@ check('proposal agent routes a delegated worker card to the primary', async () =
     machine: 'box',
     delegated: true,
   })
+  const [proposalFile] = readdirSync(path.join(root, 'bots', 'superagent', 'proposals'))
+  const stored = JSON.parse(readFileSync(path.join(root, 'bots', 'superagent', 'proposals', proposalFile), 'utf8'))
+  assert.deepEqual(stored.source, { botId: 'weekly-watch', name: 'Weekly Watch' })
   assert.equal(readdirSync(path.join(root, 'bots', 'superagent', 'proposals')).length, 1)
   assert.equal(existsSync(path.join(root, 'bots', 'weekly-watch', 'proposals')), false)
   assert.deepEqual(events.map((entry) => entry.event), ['proposal'])

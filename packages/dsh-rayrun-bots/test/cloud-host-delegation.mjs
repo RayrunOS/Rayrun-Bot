@@ -122,6 +122,7 @@ check('a primary delegation runs the worker and writes only the final summary', 
   assert.equal(calls.filter((call) => call.botId === PRIMARY).length, 2)
   assert.equal(calls.filter((call) => call.botId === WORKER).length, 1)
   assert.equal(calls[1].approvalBotId, PRIMARY)
+  assert.equal(calls[1].sourceBotName, 'Weekly Watch')
 })
 
 check('an over-limit roster runs the primary without delegation', async () => {

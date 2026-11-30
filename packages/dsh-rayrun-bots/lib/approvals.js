@@ -33,12 +33,14 @@ const ORIGINS = new Set(['chat', 'background'])
 const DECISIONS = new Set(['approve', 'deny'])
 const REQUEST_FIELDS = new Set([
   'schema', 'id', 'botId', 'actionId', 'nonce', 'actionHash', 'action',
-  'risk', 'origin', 'createdAt', 'expiresAt',
+  'risk', 'origin', 'createdAt', 'expiresAt', 'source',
 ])
 const DECISION_FIELDS = new Set([
   'schema', 'id', 'botId', 'actionId', 'actionHash', 'nonce',
   'decision', 'decidedAt', 'decisionId',
 ])
+const SOURCE_FIELDS = new Set(['botId', 'name'])
+const SOURCE_NAME_MAX = 80
 
 /** The protocol records decisions; the local executor runs approved actions. */
 export const EXECUTION = Object.freeze({
@@ -113,6 +115,27 @@ function originOf(value) {
   return origin
 }
 
+/** Display-only identity of the bot that proposed a delegated action. */
+function sourceOf(value, botId) {
+  if (value === undefined) return undefined
+  if (!isObject(value)) invalid('source must be an object.', { field: 'source' })
+  for (const key of Object.keys(value)) {
+    if (!SOURCE_FIELDS.has(key)) invalid(`unknown source field: ${key}.`, { field: 'source' })
+  }
+  let sourceBotId
+  try {
+    sourceBotId = assertBotId(value.botId)
+  } catch {
+    invalid('source.botId must be kebab-case.', { field: 'source' })
+  }
+  if (sourceBotId === botId) invalid('source.botId must differ from botId.', { field: 'source' })
+  const name = textOf(value.name, 'source.name')
+  if (name.length > SOURCE_NAME_MAX || /[\u0000-\u001f\u007f]/.test(name)) {
+    invalid('source.name is invalid.', { field: 'source' })
+  }
+  return { botId: sourceBotId, name }
+}
+
 function expiresAtOf(value, origin, createdAt, { defaultBackground = false } = {}) {
   const createdMs = Date.parse(createdAt)
   if (origin === 'chat') {
@@ -165,9 +188,10 @@ export function canonicalJson(value) {
  * Hash the action-binding fields. The request stores this value; a decision
  * recomputes it locally and must match exactly.
  */
-export function actionHashFor({ botId, actionId, action, risk, origin, expiresAt }) {
+export function actionHashFor({ botId, actionId, action, risk, origin, expiresAt, source }) {
   const bot = assertBotId(botId)
   const id = textOf(actionId, 'actionId', ID)
+  const normalizedSource = sourceOf(source, bot)
   const payload = {
     schema: APPROVAL_SCHEMA_VERSION,
     botId: bot,
@@ -176,6 +200,7 @@ export function actionHashFor({ botId, actionId, action, risk, origin, expiresAt
     risk: riskOf(risk),
     origin: originOf(origin),
     expiresAt: expiresAt === null ? null : timestampOf(expiresAt, 'expiresAt'),
+    ...(normalizedSource === undefined ? {} : { source: normalizedSource }),
   }
   return createHash('sha256').update(canonicalJson(payload)).digest('hex')
 }
@@ -201,7 +226,8 @@ function validateRequest(value) {
   const expiresAt = expiresAtOf(value.expiresAt, origin, createdAt)
   const action = jsonSafe(value.action, 'action', { object: true })
   const risk = riskOf(value.risk)
-  const expected = actionHashFor({ botId, actionId, action, risk, origin, expiresAt })
+  const source = sourceOf(value.source, botId)
+  const expected = actionHashFor({ botId, actionId, action, risk, origin, expiresAt, source })
   const actionHash = textOf(value.actionHash, 'actionHash', HASH)
   if (actionHash !== expected) invalid('actionHash does not match the action.', { field: 'actionHash' })
   return {
@@ -216,6 +242,7 @@ function validateRequest(value) {
     origin,
     createdAt,
     expiresAt,
+    ...(source === undefined ? {} : { source }),
   }
 }
 
@@ -263,6 +290,7 @@ function publicApproval(request, decision, now) {
     origin: request.origin,
     createdAt: request.createdAt,
     expiresAt: request.expiresAt,
+    ...(request.source === undefined ? {} : { source: request.source }),
     state,
     ...(decision === null ? {} : {
       decision: {
@@ -354,18 +382,20 @@ export function openApprovalStore(stateRoot) {
     const action = jsonSafe(input.action, 'action', { object: true })
     const risk = riskOf(input.risk)
     const nonce = input.nonce === undefined ? randomBytes(32).toString('hex') : textOf(input.nonce, 'nonce', NONCE)
+    const source = sourceOf(input.source, botId)
     const request = validateRequest({
       schema: APPROVAL_SCHEMA_VERSION,
       id,
       botId,
       actionId,
       nonce,
-      actionHash: actionHashFor({ botId, actionId, action, risk, origin, expiresAt }),
+      actionHash: actionHashFor({ botId, actionId, action, risk, origin, expiresAt, source }),
       action,
       risk,
       origin,
       createdAt,
       expiresAt,
+      ...(source === undefined ? {} : { source }),
     })
     ensureDirectory(approvalsRoot(botId))
     try {

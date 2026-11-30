@@ -98,6 +98,17 @@ check('imports a valid proposal once and derives local risk', async () => {
   assert.deepEqual(second, { imported: [], duplicates: 1, rejected: 0, truncated: false, flushed: 0 })
 })
 
+check('imports and preserves the delegated source identity', async () => {
+  const { root, bot, store, bridge, proposal } = setup()
+  proposal('prop-source', { source: { botId: 'writer', name: 'Writer' } })
+  const result = await bridge.sync(bot.id)
+  assert.deepEqual(result.imported, ['prop-source'])
+  assert.deepEqual(store.get(bot.id, 'prop-source').source, { botId: 'writer', name: 'Writer' })
+  const raw = JSON.parse(readFileSync(path.join(root, 'bots', bot.id, 'approvals', 'req-prop-source.json'), 'utf8'))
+  assert.deepEqual(raw.source, { botId: 'writer', name: 'Writer' })
+  assert.equal(raw.actionHash.length, 64)
+})
+
 check('rejects malformed, wrong-bot, oversized and unknown-field proposals', async () => {
   const { bot, store, bridge, files, listingSizes, proposal } = setup()
   proposal('prop-good')
@@ -113,11 +124,26 @@ check('rejects malformed, wrong-bot, oversized and unknown-field proposals', asy
     schema: 1, id: 'prop-other', botId: bot.id, actionId: 'a',
     action: { kind: 'rayrun.machine.stop', machine: 'box' }, origin: 'chat',
   }))
+  files.set(`.rayrun/bots/${bot.id}/proposals/prop-source-self.json`, JSON.stringify({
+    schema: 1, id: 'prop-source-self', botId: bot.id, actionId: 'a',
+    action: { kind: 'rayrun.machine.stop', machine: 'box' }, origin: 'chat',
+    source: { botId: bot.id, name: 'Cloud Bot' },
+  }))
+  files.set(`.rayrun/bots/${bot.id}/proposals/prop-source-name.json`, JSON.stringify({
+    schema: 1, id: 'prop-source-name', botId: bot.id, actionId: 'a',
+    action: { kind: 'rayrun.machine.stop', machine: 'box' }, origin: 'chat',
+    source: { botId: 'writer', name: ' ' },
+  }))
+  files.set(`.rayrun/bots/${bot.id}/proposals/prop-source-extra.json`, JSON.stringify({
+    schema: 1, id: 'prop-source-extra', botId: bot.id, actionId: 'a',
+    action: { kind: 'rayrun.machine.stop', machine: 'box' }, origin: 'chat',
+    source: { botId: 'writer', name: 'Writer', extra: true },
+  }))
   files.set(`.rayrun/bots/${bot.id}/proposals/prop-large.json`, '{"schema":1}')
   listingSizes.set(`.rayrun/bots/${bot.id}/proposals/prop-large.json`, 20_000)
   const result = await bridge.sync(bot.id)
   assert.deepEqual(result.imported, ['prop-good'])
-  assert.equal(result.rejected, 4)
+  assert.equal(result.rejected, 7)
   assert.equal(store.get(bot.id, 'prop-good').state, 'pending')
   assert.throws(() => store.get(bot.id, 'prop-large'), (error) => error.code === ERROR_CODES.approvalUnknown)
 })

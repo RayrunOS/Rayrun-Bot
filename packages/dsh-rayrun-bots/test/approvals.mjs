@@ -88,6 +88,37 @@ check('canonical action hashes ignore key order and whitespace', () => {
   assert.equal(unicodeFirst, unicodeSecond)
 })
 
+check('binds a delegated source identity into the request and its action hash', () => {
+  const { root, bot, approvals } = setup()
+  const source = { botId: 'writer', name: 'Writer' }
+  const created = approvals.createRequest(requestFor(bot, { source }), { now: '2026-11-22T10:00:00.000Z' })
+  assert.deepEqual(created.source, source)
+  const raw = readJson(path.join(root, 'bots', bot.id, 'approvals', `req-${created.id}.json`))
+  assert.deepEqual(raw.source, source)
+  const base = {
+    botId: bot.id,
+    actionId: 'act-1',
+    action: requestFor(bot).action,
+    risk: ['outside', 'irreversible'],
+    origin: 'chat',
+    expiresAt: null,
+  }
+  assert.notEqual(actionHashFor(base), actionHashFor({ ...base, source }))
+  assert.equal(raw.actionHash, actionHashFor({ ...base, source }))
+
+  expectCode(() => approvals.createRequest(requestFor(bot, {
+    id: 'act-self',
+    source: { botId: bot.id, name: 'Weekly Watch' },
+  })), ERROR_CODES.approvalInvalid)
+  expectCode(() => approvals.createRequest(requestFor(bot, {
+    id: 'act-extra',
+    source: { botId: 'writer', name: 'Writer', extra: true },
+  })), ERROR_CODES.approvalInvalid)
+
+  const decided = approvals.decide(bot.id, created.id, 'approve', { now: '2026-11-22T10:01:00.000Z' })
+  assert.deepEqual(decided.approval.source, source)
+})
+
 check('a decision binds the request, is idempotent and refuses a different decision', () => {
   const { root, bot, approvals } = setup()
   const created = approvals.createRequest(requestFor(bot), { now: '2026-11-22T10:00:00.000Z' })
