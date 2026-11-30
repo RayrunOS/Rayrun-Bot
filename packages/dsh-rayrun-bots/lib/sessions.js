@@ -818,6 +818,19 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
     progressByBot.set(botId, progress)
   }
 
+  /** Display name for a delegation mirror notice, best effort. */
+  function workerName(botId) {
+    const fallback = String(botId ?? '').slice(0, 64)
+    try {
+      const bot = getBot(botId)
+      return typeof bot?.name === 'string' && bot.name.trim() !== ''
+        ? bot.name.trim().slice(0, 80)
+        : fallback
+    } catch {
+      return fallback
+    }
+  }
+
   function detachedCapable() {
     return runtime.available === true
       && runtime.detached === true
@@ -979,17 +992,34 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           error.code = ERROR_CODES.internal
           throw error
         }
+        const notices = []
         if (Array.isArray(collected.delegations)) {
           for (const delegation of collected.delegations) {
             if (typeof delegation?.reply !== 'string' || delegation.reply.trim() === '') continue
             try {
-              store.importDelegation(delegation)
+              const mirrored = store.importDelegation(delegation)
+              if (mirrored?.skipped === 'busy') {
+                notices.push({
+                  code: 'delegation-mirror-busy',
+                  data: {
+                    id: String(delegation?.targetBotId ?? '').slice(0, 64),
+                    name: workerName(delegation?.targetBotId),
+                  },
+                })
+              }
             } catch (error) {
               logger?.warn?.(`dsh-rayrun-bots: delegation mirror skipped: ${String(error?.message ?? error).slice(0, 200)}`)
+              notices.push({
+                code: 'delegation-mirror-failed',
+                data: {
+                  id: String(delegation?.targetBotId ?? '').slice(0, 64),
+                  name: workerName(delegation?.targetBotId),
+                  message: String(error?.message ?? error).slice(0, 300),
+                },
+              })
             }
           }
         }
-        const notices = []
         if (Array.isArray(collected.bots) && collected.bots.length > 0) {
           for (const input of collected.bots) {
             if (typeof createBot !== 'function') {

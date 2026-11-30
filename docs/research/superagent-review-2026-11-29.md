@@ -146,5 +146,9 @@
   `bots.dismissPrimaryIntro` 把 `introSeenAt` 写进 `superagent.json`，刷新后不
   复现。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1；DSH 自身的
   `Get started` 弹窗仍可能盖住横幅，是 Harness 引导层。
+- **P1 镜像完整性 / 路由（2026-12-01）**：worker 本地忙或镜像写入失败时，primary
+  回复带结构化 notice；委派期间 worker 行显示 working。4 worker 路由矩阵 live：
+  明确路由命中、直答不委派、歧义委派、未知目标不委派。见
+  [`../12-status.md`](../12-status.md) §3.1。
 - 仍未完成：presence 六态、其他结构化 transcript event、beta 发布。多 worker
   并行、group chat 仍不做。

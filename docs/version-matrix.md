@@ -1,6 +1,6 @@
 # 版本矩阵
 
-> 状态：2026-11-30。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-01。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
@@ -77,6 +77,7 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.3`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | 依赖 1.3.2 干净安装：官方 registry 安装两包，profile 合成两个 bundle，health 报 `0.1.1-alpha.3` / 依赖 `1.3.2` ok；安装包包含 `MACHINE_STATUS_TTL_MS` / `pinOverview`。本地 alpha.4 + 1.3.2 live 计时：热轮 `start-total` 891ms（machine-list 433ms、ensure-host 114ms、host-ready 171ms、inbox 173ms）；冷轮 projection 4051ms（上传/网络受限）；测试机 destroy | [`12-status.md`](12-status.md) §3.1（2026-11-28） |
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.4`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | npm alpha.4 产物：官方 registry 安装两包、profile 合成两个 bundle，health 报 `0.1.1-alpha.4` / 依赖 `1.3.2` ok；pinned live 冷轮 projection 1892ms、ensure-host 761ms、`start-total` 3942ms；热轮 `start-total` 1825ms（machine-list 866ms、ensure-host 286ms、host-ready 461ms、inbox 211ms）；测试机 `rayrun-bot-alpha4-20261128` destroy | [`12-status.md`](12-status.md) §3.1（2026-11-28） |
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.5`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | npm alpha.5 产物：官方 registry 安装两包 **5.4s**，profile 合成两个 bundle，health 报 `0.1.1-alpha.5` / 依赖 `1.3.2` ok、`rayrun-cloud-host` available；测试机建 primary + worker `docs`，primary 用 `rayrun-update-bot` 在 **7.7s** 内把 `docs` 更名为 `小溪` 并返回 `teammate-updated` notice；下一轮委派 **8.8s** 回复 `OK`，`bots.list` 显示 `docs=小溪`；测试机 `rayrun-bot-alpha5-20261130` destroy | [`12-status.md`](12-status.md) §3.1（2026-11-30） |
+| `0.2.2-rc.5`（本机） | `1.3.2`（npm） | checkout（`0.1.1-alpha.5` + 未发布委派收尾） | 24.15.0 + Rayrun hosted `sys520084` | 4 worker 路由矩阵：writer-a / writer-b / researcher 明确路由全部命中（8.7–13.4s）；直答问题不委派（5.7s，`2 + 2 = 4`）；歧义请求委派 writer-a；未知目标 Ghost 不委派（5.9s）；Slow Writer `sleep 30` 期间页面显示 worker working，39.0s 完成 `SLOW_OK`；测试机 `rayrun-bot-matrix-20261201` destroy | [`12-status.md`](12-status.md) §3.1（2026-12-01） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、

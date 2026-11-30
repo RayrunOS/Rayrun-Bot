@@ -561,6 +561,19 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 限制：DSH 自己的 `Get started` 弹窗仍可能盖住横幅；没有“重置引导”入口。
 - 页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
 
+## v1.9 — 委派镜像收尾（2026-12-01）
+
+- worker 本地忙时，primary 回复带 `delegation-mirror-busy` notice；镜像写入失败带
+  `delegation-mirror-failed`，不再只有日志。
+- 委派期间 worker 列表行和当前选中行显示 working；复用已有
+  `progress.targetBotId`，不新增 RPC。
+- live（2026-12-01，一次性 `rayrun-bot-matrix-20261201` + 4 worker）：明确
+  writer-a / writer-b / researcher 路由全部命中；直答不委派；歧义委派 writer-a；
+  未知目标不委派；Slow Writer 39.0s 完成并显示 working；测试机 destroy。证据
+  `/tmp/matrix-live-evidence.json`、截图 `/tmp/bot/delegation-worker-working.png`。
+- 限制：busy/failed notice 的页面 smoke 仍由单元测试覆盖，live 只验证 working
+  行和路由矩阵；歧义路由是模型判断，不承诺固定选择。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免

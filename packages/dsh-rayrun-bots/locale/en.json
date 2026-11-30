@@ -226,7 +226,9 @@
     "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here.",
     "teammateUpdated": "Updated teammate {name} ({label}).",
     "teammateUpdateFailed": "Could not update the teammate: {message}",
-    "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here."
+    "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here.",
+    "delegationMirrorBusy": "The task for {name} finished, but that chat was busy; the task and reply were not mirrored there.",
+    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}"
   },
   "composer": {
     "placeholder": "Message {name}…",

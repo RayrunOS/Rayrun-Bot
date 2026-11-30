@@ -254,7 +254,9 @@ window.__ModuleLoader__.load({
     "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here.",
     "teammateUpdated": "Updated teammate {name} ({label}).",
     "teammateUpdateFailed": "Could not update the teammate: {message}",
-    "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here."
+    "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here.",
+    "delegationMirrorBusy": "The task for {name} finished, but that chat was busy; the task and reply were not mirrored there.",
+    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}"
   },
   "composer": {
     "placeholder": "Message {name}…",
@@ -747,7 +749,9 @@ window.__ModuleLoader__.load({
     "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。",
     "teammateUpdated": "已更新 teammate {name}（{label}）。",
     "teammateUpdateFailed": "无法更新 teammate：{message}",
-    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。"
+    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。",
+    "delegationMirrorBusy": "给 {name} 的任务已完成，但它的聊天正忙；任务和回复没有镜像过去。",
+    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
@@ -1105,6 +1109,7 @@ window.__ModuleLoader__.load({
 .rb-row.rb-active { background: #eaf1fd; }
 .rb-nm { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
 .rb-sn { color: #8a93a3; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-row-working .rb-sn { color: #15803d; }
 .rb-tm { color: #8a93a3; font-size: 10.5px; }
 .rb-dot { width: 6px; height: 6px; border-radius: 50%; background: #8a93a3; flex: none; display: inline-block; }
 .rb-dot.rb-needs { background: #b45309; }
@@ -1640,6 +1645,12 @@ window.__ModuleLoader__.load({
         return t('notice.teammateUpdateFailed', { message: String(data.message ?? '') })
       }
       if (notice?.code === 'teammate-update-unavailable') return t('notice.teammateUpdateUnavailable')
+      if (notice?.code === 'delegation-mirror-busy') {
+        return t('notice.delegationMirrorBusy', { name: String(data.name || data.id || '') })
+      }
+      if (notice?.code === 'delegation-mirror-failed') {
+        return t('notice.delegationMirrorFailed', { name: String(data.name || data.id || ''), message: String(data.message ?? '') })
+      }
       return ''
     }
 
@@ -2411,6 +2422,10 @@ window.__ModuleLoader__.load({
       const rosterFull = selected?.primary === true
         && selected.source === 'real'
         && state.bots.filter((bot) => !bot.primary).length > 8
+      const primaryBot = state.bots.find((bot) => bot.primary)
+      const workingBotId = typeof primaryBot?.session?.progress?.targetBotId === 'string'
+        ? primaryBot.session.progress.targetBotId
+        : null
 
       const openScreen = (screen) => patch({ screen, flash: null, searchOpen: false })
 
@@ -3119,6 +3134,7 @@ window.__ModuleLoader__.load({
             balance: realConfigured ? balanceText(state.realOverview?.balance) : null,
             rosterLoading,
             rosterError,
+            workingBotId,
             onRetryRoster: retryRoster,
             onSearchToggle: () => patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search }),
             onSearch: (search) => patch({ search }),
@@ -3201,10 +3217,13 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
+      const selectedAttention = selected?.id === workingBotId
+        ? t('attention.working')
+        : (selected ? attentionText(selected, t) : '')
       return h(
         'aside',
         { className: 'rb-list', 'aria-label': t('panel.label') },
@@ -3237,7 +3256,9 @@ window.__ModuleLoader__.load({
           { className: 'rb-current' },
           h(Avatar, { size: 'big', name: botName(selected, t) }),
           h('div', { className: 'rb-name' }, botName(selected, t), selected.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null, state.demo ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null),
-          h('div', { className: 'rb-label' }, attentionText(selected, t) ? `${botJob(selected, t)} · ${attentionText(selected, t)}` : botJob(selected, t)),
+          h('div', { className: 'rb-label' }, selectedAttention
+            ? `${botJob(selected, t)} · ${selectedAttention}`
+            : botJob(selected, t)),
         ) : h(
           'div',
           { className: 'rb-current' },
@@ -3255,14 +3276,15 @@ window.__ModuleLoader__.load({
           ) : null,
           rows.length ? rows.map((bot) => {
             const name = botName(bot, t)
-            const snippet = botSnippet(bot, t)
-            const attention = attentionText(bot, t)
+            const working = bot.id === workingBotId
+            const snippet = working ? t('attention.working') : botSnippet(bot, t)
+            const attention = working ? t('attention.working') : attentionText(bot, t)
             return h(
               'button',
               {
                 type: 'button',
                 key: bot.id,
-                className: 'rb-row',
+                className: working ? 'rb-row rb-row-working' : 'rb-row',
                 onClick: () => onSelect(bot.id),
                 'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
               },
@@ -3276,7 +3298,9 @@ window.__ModuleLoader__.load({
                   name,
                   bot.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null,
                   bot.sample ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null,
-                  bot.attention ? h('span', { className: `rb-dot rb-${bot.attention}`, title: attention }) : null,
+                  bot.attention || working
+                    ? h('span', { className: `rb-dot rb-${working ? 'working' : bot.attention}`, title: attention })
+                    : null,
                 ),
                 h('div', { className: 'rb-sn' }, snippet),
               ),

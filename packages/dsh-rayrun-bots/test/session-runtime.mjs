@@ -334,6 +334,49 @@ check('a detached collect mirrors the delegation into the worker session', async
   runner.close()
 })
 
+check('a busy worker mirror is announced on the primary reply', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const primary = bots.create({ name: 'Lead', label: 'Leads' })
+  const worker = bots.create({ name: 'Docs', label: 'Writes docs' })
+  const localDir = path.join(root, 'bots', primary.id, 'workspace')
+  const record = {
+    id: 'delegation-mirror-busy-1',
+    primaryBotId: primary.id,
+    targetBotId: worker.id,
+    task: 'Write the release notes.',
+    reply: 'Release notes are ready.',
+    state: 'done',
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:02.000Z',
+  }
+  openSessionStore(root).enqueue(worker.id, 'A local worker turn is already queued.')
+  const runner = openSessionRunner({
+    stateRoot: root,
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-busy-delegation',
+      available: true,
+      detached: true,
+      async start() { return { taskId: 'task-busy-delegation', sandbox: 'box', localDir, timeoutSeconds: 900 } },
+      async status() { return { running: false } },
+      async collect() { return { text: 'Done.', delegations: [record] } },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  runner.send(primary.id, 'delegate while the worker is busy')
+  await until(() => runner.status(primary.id)?.state === 'idle', 'busy delegation turn did not finish')
+  const last = runner.history(primary.id).messages.at(-1)
+  assert.deepEqual(last.notices, [{
+    code: 'delegation-mirror-busy',
+    data: { id: worker.id, name: 'Docs' },
+  }])
+  assert.equal(runner.history(worker.id).messages.length, 1)
+  runner.close()
+})
+
 check('a detached bot creation is applied and announced', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

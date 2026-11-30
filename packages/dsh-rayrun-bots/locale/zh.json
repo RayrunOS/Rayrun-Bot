@@ -226,7 +226,9 @@
     "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。",
     "teammateUpdated": "已更新 teammate {name}（{label}）。",
     "teammateUpdateFailed": "无法更新 teammate：{message}",
-    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。"
+    "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。",
+    "delegationMirrorBusy": "给 {name} 的任务已完成，但它的聊天正忙；任务和回复没有镜像过去。",
+    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",

@@ -915,6 +915,16 @@
   `docs=小溪`）；下一轮委派 **8.8s** 回复 `OK`。机器 destroy（HTTP 204），
   证据 `/tmp/alpha5-evidence/{result.json,result-next.json}`（临时文件，不入库）。
 
+- 委派可靠性 live（2026-12-01，Rayrun hosted `sys520084`，本地 `0.1.1-alpha.5`
+  checkout + 未发布委派收尾，依赖 `1.3.2`）：一次性机器
+  `rayrun-bot-matrix-20261201`（`dsh-bot@1`），4 个 worker（writer-a /
+  writer-b / researcher / slow-writer）。明确路由全部命中，8.7–13.4s；直答
+  问题不委派（5.7s，`2 + 2 = 4`）；歧义请求委派 writer-a 并记录；未知目标
+  Ghost 不委派并说明可用 teammate（5.9s）；Slow Writer `sleep 30` 期间页面
+  显示 worker working，39.0s 完成 `SLOW_OK`。机器 destroy（HTTP 204），证据
+  `/tmp/matrix-live-evidence.json` 与截图
+  `/tmp/bot/delegation-worker-working.png`（临时文件，不入库）。
+
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
 > 函数；Bots 页面层 setup/Open 与 roster 是在本机 DSH web 页面里用
@@ -961,7 +971,8 @@
   总结（2026-11-28，见 [`12-status.md`](12-status.md) §3.1）；仍缺总结轮再次
   输出 approval block 的 live 模型抑制（`proposal-agent` wrapper 确定性测试
   已覆盖）；合盖后重新委派、primary 自动创建 worker 和 worker 聊天镜像已 live；
-  多 worker 路由已 live（两个 worker 分别委派，2026-11-29，见
+  多 worker 路由已 live（两个 worker 分别委派，2026-11-29；四 worker 矩阵含
+  明确、歧义、直答和未知目标，2026-12-01，见
   [`12-status.md`](12-status.md) §3.1）；并行/同轮多委派仍未验证；
 - 零余额宽限/force-destroy 行为（R-G009，不做破坏性验证）；
 - 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）。
