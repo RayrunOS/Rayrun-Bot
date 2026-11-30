@@ -435,9 +435,10 @@ check('the roster starts with the primary and persists a created worker', () => 
 
   const updated = await request(hostFor().handler, post('bots.update', {
     id: 'weekly-watch',
-    patch: { label: 'Watches and reports' },
+    patch: { name: '小溪', label: 'Watches and reports' },
   }))
   assert.equal(updated.status, 200)
+  assert.equal(updated.json.bot.name, '小溪')
   assert.equal(updated.json.bot.label, 'Watches and reports')
   assert.equal(updated.json.bot.revision, 2)
 

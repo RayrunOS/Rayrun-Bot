@@ -157,6 +157,12 @@ window.__ModuleLoader__.load({
     "instructions": "Instructions",
     "noInstructions": "No extra instructions.",
     "createdBy": "Created by {name}",
+    "edit": "Edit teammate",
+    "save": "Save",
+    "cancel": "Cancel",
+    "editRequired": "Name and job are required.",
+    "editFailed": "Could not save: {message}",
+    "edited": "Updated {name}.",
     "delete": "Delete bot",
     "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
     "deleted": "Deleted {name}.",
@@ -627,6 +633,12 @@ window.__ModuleLoader__.load({
     "instructions": "指令",
     "noInstructions": "没有额外指令。",
     "createdBy": "由 {name} 创建",
+    "edit": "编辑 teammate",
+    "save": "保存",
+    "cancel": "取消",
+    "editRequired": "名字和职责不能为空。",
+    "editFailed": "保存失败：{message}",
+    "edited": "已更新 {name}。",
     "delete": "删除 Bot",
     "deleteConfirm": "删除 {name}？这会同时删除它的本地 session 和 transcript。",
     "deleted": "已删除 {name}。",
@@ -2682,6 +2694,34 @@ window.__ModuleLoader__.load({
         }))
       }
 
+      const saveBot = async (bot, draft) => {
+        const name = draft.name.trim()
+        const job = draft.job.trim()
+        if (!name || !job) throw new Error(t('details.editRequired'))
+        const body = await hostRpc('bots.update', {
+          id: bot.id,
+          patch: { name, label: job, instructions: draft.instructions.trim() },
+        })
+        const updated = body.bot
+        if (!updated || updated.id !== bot.id) throw new Error('bots.update returned no bot')
+        setState((current) => ({
+          ...current,
+          bots: current.bots.map((item) => item.id === bot.id
+            ? {
+              ...item,
+              name: updated.name,
+              job: updated.label,
+              instructions: updated.instructions,
+              createdBy: updated.createdBy ?? item.createdBy,
+              reason: updated.reason ?? item.reason,
+            }
+            : item),
+          flash: t('details.edited', { name: updated.name }),
+          live: t('details.edited', { name: updated.name }),
+        }))
+        void hostRpc('routines.sync', { botId: bot.id }).catch(() => null)
+      }
+
       const bindWorkspace = async (bot, workspaceId) => {
         const body = await hostRpc('bots.update', { id: bot.id, workspaceId })
         const updated = body.bot
@@ -3013,6 +3053,7 @@ window.__ModuleLoader__.load({
             workspaces: workspaces ?? null,
             workspaceBinding: state.workspaceBinding === true,
             onBindWorkspace: bindWorkspace,
+            onSaveBot: saveBot,
             onDelete: deleteBot,
             onFlash: flash,
           }) : null,
@@ -3517,9 +3558,32 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onDelete, onFlash }) {
+    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onDelete, onFlash }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
+      const [editing, setEditing] = useState(false)
+      const [draft, setDraft] = useState(() => ({ name: bot.name, job: bot.job, instructions: bot.instructions }))
+      const [editError, setEditError] = useState('')
+      const [editBusy, setEditBusy] = useState(false)
+      useEffect(() => {
+        setEditing(false)
+        setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions })
+        setEditError('')
+        setEditBusy(false)
+      }, [bot.id])
+      const saveEdit = async () => {
+        if (editBusy) return
+        setEditBusy(true)
+        setEditError('')
+        try {
+          await onSaveBot(bot, draft)
+          setEditing(false)
+        } catch (error) {
+          setEditError(t('details.editFailed', { message: String(error?.message ?? error).slice(0, 300) }))
+        } finally {
+          setEditBusy(false)
+        }
+      }
       const [routineOpen, setRoutineOpen] = useState(false)
       const [routineTitle, setRoutineTitle] = useState('')
       const [routinePrompt, setRoutinePrompt] = useState('')
@@ -3583,7 +3647,48 @@ window.__ModuleLoader__.load({
           h('h3', null, t('details.createdBy', { name: createdByName || bot.createdBy })),
           bot.reason ? h('div', { className: 'rb-s', style: { whiteSpace: 'pre-wrap' } }, bot.reason) : null,
         ) : null,
-        bot.source === 'real' ? h(
+        bot.source === 'real' && !bot.primary ? h(
+          'section',
+          { className: 'rb-sec' },
+          editing ? h(
+            'div',
+            null,
+            h(BotFields, {
+              t,
+              name: draft.name,
+              job: draft.job,
+              instructions: draft.instructions,
+              onName: (value) => setDraft((current) => ({ ...current, name: value })),
+              onJob: (value) => setDraft((current) => ({ ...current, job: value })),
+              onInstructions: (value) => setDraft((current) => ({ ...current, instructions: value })),
+            }),
+            editError ? h('div', { className: 'rb-s', role: 'alert', style: { color: '#b45309' } }, editError) : null,
+            h(
+              'div',
+              { className: 'rb-line' },
+              h('button', {
+                type: 'button',
+                className: 'rb-btn rb-primary',
+                disabled: editBusy || !draft.name.trim() || !draft.job.trim(),
+                onClick: saveEdit,
+              }, t('details.save')),
+              h('button', {
+                type: 'button',
+                className: 'rb-btn rb-ghost',
+                onClick: () => {
+                  setEditing(false)
+                  setEditError('')
+                  setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions })
+                },
+              }, t('details.cancel')),
+            ),
+          ) : h(
+            'button',
+            { type: 'button', className: 'rb-btn rb-ghost', onClick: () => setEditing(true) },
+            t('details.edit'),
+          ),
+        ) : null,
+        bot.source === 'real' && !editing ? h(
           'section',
           { className: 'rb-sec' },
           h('h3', null, t('details.instructions')),

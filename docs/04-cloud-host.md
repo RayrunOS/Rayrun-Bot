@@ -150,7 +150,10 @@ host 决定/执行（ADR-019），云端凭据动作仍等待平台隔离（ADR-
 ### 3.4 Routine 调度（dev live；生产 E2E 已通过）
 
 cloudHost runtime 启用时，本地 DSH host 停用本地 scheduler，把每 bot 的
-`routines.json` 和 `bot.json` 镜像到 `/workspace/.rayrun/bots/<id>/`。云 host：
+`routines.json` 和 `bot.json` 镜像到 `/workspace/.rayrun/bots/<id>/`。这是**单向
+镜像**：本地 `$DSH_HOME/state/rayrun-bot/bots/<id>/bot.json` 是权威，云端副本只
+用于 routine prompt；直接编辑云端副本不会回写 roster/UI，下一次 sync 会覆盖
+（issue #8；重命名用 Bots 详情的 Edit teammate）。云 host：
 
 - 读取并重新校验镜像定义；损坏或未知字段只记录，不阻塞其他 bot；
 - 在 `bots/<id>/host/routines-state.json` 保存 `updatedAt`、`lastRunAt`、

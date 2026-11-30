@@ -315,10 +315,13 @@ tombstone，action hash 的 canonicalization 未定义；见 ADR-011/012。
 ### 6.1 创建 bot
 
 1. 用户在客户端填写名字、职责、指令；client 发同源 RPC。
-2. 本地控制面校验 `bot.json`（B1）、写本地 outbox，向 bot runtime 提交创建意图。
-3. bot runtime 在 `/workspace/.rayrun/bots/<id>/` 落目录与 `bot.json`，返回 revision。
-4. 本地镜像记录；机器不可用时，意图留在本地 outbox，等机器可用再应用。
-5. 谁是定义的唯一写者、创建失败如何回滚：ADR-002，尚未定。
+2. 本地控制面校验并写入权威定义 `$DSH_HOME/state/rayrun-bot/bots/<id>/bot.json`
+   （B1）；`bots.list/get/update`、roster 和 UI 都读它。
+3. cloudHost routine sync 把 `bot.json` 作为**单向镜像**上传到
+   `/workspace/.rayrun/bots/<id>/`，供云端 routine prompt；直接改云端副本不会
+   回写（issue #8）。
+4. 重命名/改指令用 Bots 详情 → Edit teammate 或 `bots.update`；primary 用 Setup。
+5. 创建失败如何回滚：ADR-002，尚未定。
 
 ### 6.2 发任务 / 对话
 

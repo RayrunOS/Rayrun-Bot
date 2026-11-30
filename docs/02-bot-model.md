@@ -89,9 +89,20 @@ secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026
 ### 2.3 `id` 与显示名
 
 - `id` 由用户输入或从 `name` 推导；冲突时要求用户换一个，不静默加随机后缀。
-- `name` 是显示名，可在后续版本修改；`id` 不变，避免 session/审批/目录迁移。
+- `name` 是显示名，可在 Bots 详情 → Edit teammate 或 `bots.update` 修改；`id`
+  不变，避免 session/审批/目录迁移。
 - 删除后用同一个 `id` 重建会与旧 session/审批混淆；建议 tombstone + 新 id，而不是
   复用（ADR-012）。
+
+### 2.3.1 源与镜像（2026-11-30）
+
+- **权威定义**：本地 `$DSH_HOME/state/rayrun-bot/bots/<id>/bot.json`；
+  `bots.list/get/update`、teammate roster 和 UI 都读它。
+- `/workspace/.rayrun/bots/<id>/bot.json` 是 cloudHost routine sync 上传的**单向
+  镜像**，只用于云端 routine prompt；不是第二份可编辑配置。直接改云端文件不会
+  回写 roster/UI，下一次 sync 会覆盖（issue #8）。
+- 重命名/改职责/改指令：Bots 详情 → **Edit teammate**（`bots.update`）；primary
+  用 Setup。云端镜像由保存后的 `routines.sync` 刷新。
 
 ### 2.4 `routines.json`
 

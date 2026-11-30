@@ -106,9 +106,13 @@
 
 - **P0 worker 控制面/上限**：已实现并验证。`bots.create` 第 9 个 worker 返回 409
   `E_BOT_LIMIT`；已有 >8 worker 的账户降级为“禁用委派、primary 直接回答”，不再整
-  回合失败；worker 详情显示 instructions 并提供 Delete bot（primary 不可删除）。
-  本地 DSH smoke 覆盖 8 worker、第 9 个被拒、删除与回退；截图
+  回合失败；worker 详情显示 instructions、Edit teammate 和 Delete bot（primary
+  不可删除）。本地 DSH smoke 覆盖 8 worker、第 9 个被拒、删除与回退；截图
   `/tmp/bot/worker-management.png`、`/tmp/bot/worker-management-after.png`。
+- **Teammate 重命名（2026-11-30，issue #8）**：worker 详情新增 Edit teammate
+  （name/label/instructions，`bots.update`）；本地 `bot.json` 是权威，云端
+  `/workspace/.rayrun/bots/<id>/bot.json` 是 routine 单向镜像。页面 smoke 见
+  [`../12-status.md`](../12-status.md) §3.1。
 - **P0 文档/ADR**：新增 ADR-023（primary 单层串行委派、自动创建边界）；同步
   `00-product-direction.md`、`02-bot-model.md`、`plans/roadmap.md` 与 ADR 登记册。
 - **P0 UI 设计文档**：`design/ui-design.md` §3 从“照搬参考截图”改为

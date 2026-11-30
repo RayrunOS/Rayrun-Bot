@@ -469,10 +469,12 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
   路由/成本设计。
 - **live（2026-11-29）**：空 roster 创建 `api-docs-maintainer`（自动生成 instructions），
   下一轮委派并收到 `DOCS_READY`；测试机 `rayrun-bot-superagent-create-20261129` destroy。
-- **worker 管理（2026-11-29）**：`bots.create` 统一执行 8 worker 上限并返回 409
-  `E_BOT_LIMIT`；已有 >8 worker 的账户降级为“禁用委派、primary 直接回答”；详情页
-  显示 instructions 与 Delete bot（确认后删除，primary 受保护）。本地页面 smoke
-  覆盖 8 worker、第 9 个被拒、删除与回退；见 [`../12-status.md`](../12-status.md)。
+- **worker 管理（2026-11-29 / 2026-11-30）**：`bots.create` 统一执行 8 worker
+  上限并返回 409 `E_BOT_LIMIT`；已有 >8 worker 的账户降级为“禁用委派、primary
+  直接回答”；详情页显示 instructions、Edit teammate（name/label/instructions，
+  `bots.update`）与 Delete bot（确认后删除，primary 受保护）。本地页面 smoke
+  覆盖 8 worker、第 9 个被拒、删除与回退、改名；见
+  [`../12-status.md`](../12-status.md)。
 
 ## v1.2 — Superagent↔worker 聊天镜像（2026-11-29）
 
@@ -514,6 +516,16 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 保留“用户明确要求”和“无匹配 worker”两种触发（beta 决定）。prompt 是软约束；
   host 校验定义、数量和保留名，不校验用户意图。
 - 测试/页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+
+## v1.5 — Teammate 重命名与定义的权威源（2026-11-30，issue #8）
+
+- worker 详情新增 **Edit teammate**（name/label/instructions，走 `bots.update`）；
+  primary 仍用 Setup。
+- 本地 `$DSH_HOME/state/rayrun-bot/bots/<id>/bot.json` 是权威定义；云端
+  `/workspace/.rayrun/bots/<id>/bot.json` 是 cloudHost routine sync 的单向镜像，
+  只用于 routine prompt；直接编辑不会回写 roster/UI，下一次 sync 会覆盖。
+- 保存后触发 `routines.sync` 刷新云端镜像；页面 smoke 见
+  [`../12-status.md`](../12-status.md) §3.1。
 
 ## 风险与开放问题
 
