@@ -39,7 +39,7 @@ function expectCode(fn, code) {
   })
 }
 
-async function until(fn, message, { tries = 100, delay = 10 } = {}) {
+async function until(fn, message, { tries = 300, delay = 10 } = {}) {
   for (let index = 0; index < tries; index += 1) {
     const value = await fn()
     if (value) return value

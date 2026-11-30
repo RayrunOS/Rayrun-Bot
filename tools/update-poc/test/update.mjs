@@ -286,7 +286,10 @@ test('rejects extra files and symlinks in the artifact', () => {
     try {
       symlinkSync(join(linked.artifactDir, 'app/main.js'), join(linked.artifactDir, 'app/link.js'))
     } catch (error) {
-      if (error?.code === 'EPERM') return
+      if (error?.code === 'EPERM') {
+        console.log('skip symlink rejection: symlinks are not permitted on this filesystem')
+        return
+      }
       throw error
     }
     expectCode(

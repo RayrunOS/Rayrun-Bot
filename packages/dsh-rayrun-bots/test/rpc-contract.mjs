@@ -392,11 +392,11 @@ const FAKE_RUNTIME = {
 
 /** Poll the same host until the session satisfies the predicate. */
 async function waitForSession(handler, botId, predicate) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
     const reply = await request(handler, post('session.history', { botId }))
     assert.equal(reply.status, 200)
     if (predicate(reply.json)) return reply
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await new Promise((resolve) => setTimeout(resolve, 10))
   }
   throw new Error(`session ${botId} did not settle`)
 }
@@ -645,6 +645,12 @@ check('a cross-origin roster write is refused before it touches state', () => wi
   assert.equal(reply.status, 403)
   assert.equal(reply.json.error.code, 'E_INTERNAL')
   assert.equal(existsSync(path.join(home, 'state', 'rayrun-bot', 'bots', 'weekly-watch')), false)
+  const malformed = await request(handler, post('bots.create', {
+    name: 'Weekly Watch', label: 'Watches', instructions: 'Watch.',
+  }, { origin: 'not a url', host: '127.0.0.1:53109' }))
+  assert.equal(malformed.status, 403)
+  assert.equal(malformed.json.error.code, 'E_INTERNAL')
+  assert.equal(existsSync(path.join(home, 'state', 'rayrun-bot', 'bots', 'weekly-watch')), false)
   const dismissed = await request(handler, post('bots.dismissPrimaryIntro', {}, {
     origin: 'http://evil.example', host: '127.0.0.1:53109',
   }))
@@ -668,6 +674,21 @@ check('roster replies expose no credential shape', () => withState(async () => {
     assert.doesNotMatch(reply.text, /Bearer\s|RAYRUN_TOKEN|sk-[A-Za-z0-9]{16,}|api[_-]?key\s*[:=]/i)
   }
 }))
+
+check('an injected runtime with a broken contract is refused at startup', () => {
+  assert.throws(
+    () => hostFor({ runtime: { name: 'broken', available: true } }),
+    /runtime\.run must be a function/,
+  )
+  assert.throws(
+    () => hostFor({ runtime: { name: '', available: true, run() {} } }),
+    /runtime\.name must be a non-empty string/,
+  )
+  assert.throws(
+    () => hostFor({ runtime: { name: 'broken', available: true, contract: 2, run() {} } }),
+    /Unsupported runtime contract/,
+  )
+})
 
 check('session.send fails closed without a wired runtime and writes no session', () => withState(async (home) => {
   const { handler } = hostFor()
@@ -788,8 +809,6 @@ check('cloud bot creation records createdBy/reason and rejects reserved or secre
   for (const [index, text] of ['one', 'two', 'three'].entries()) {
     const sent = await request(handler, post('session.send', { botId: senderId, text }))
     assert.equal(sent.status, 200)
-    // The real runner polls detached tasks once per second.
-    await new Promise((resolve) => setTimeout(resolve, 1100))
     const settled = await waitForSession(
       handler,
       senderId,
@@ -848,7 +867,6 @@ check('cloud teammate updates are applied and invalid ones fail closed', () => w
   for (const [index, text] of ['one', 'two', 'three'].entries()) {
     const sent = await request(handler, post('session.send', { botId: senderId, text }))
     assert.equal(sent.status, 200)
-    await new Promise((resolve) => setTimeout(resolve, 1100))
     await waitForSession(
       handler,
       senderId,
@@ -1003,6 +1021,19 @@ check('approvals RPC lists, gets and refuses an unsupported local action', () =>
   assert.equal(replay.status, 409)
   assert.equal(replay.json.error.code, 'E_APPROVAL_REPLAY')
 
+  const denyMe = store.createRequest({
+    botId,
+    actionId: 'act-deny',
+    action: { kind: 'rayrun.machine.stop', machine: 'box' },
+    risk: ['outside'],
+    origin: 'chat',
+  })
+  const denied = await request(handler, post('approvals.decide', { botId, id: denyMe.id, decision: 'deny' }))
+  assert.equal(denied.status, 200)
+  assert.equal(denied.json.approval.state, 'denied')
+  assert.equal(denied.json.execution.state, 'not_executed')
+  assert.equal(denied.json.execution.reason, 'denied')
+
   const unknown = await request(handler, post('approvals.get', { botId, id: 'missing' }))
   assert.equal(unknown.status, 404)
   assert.equal(unknown.json.error.code, 'E_APPROVAL_UNKNOWN')
@@ -1030,6 +1061,94 @@ check('approvals RPC lists, gets and refuses an unsupported local action', () =>
   assert.doesNotMatch(audit, /send-message|#weekly|publish/)
   for (const reply of [listed, got, decided, again]) {
     assert.doesNotMatch(reply.text, /Bearer\s|RAYRUN_TOKEN|sk-[A-Za-z0-9]{16,}|api[_-]?key\s*[:=]/i)
+  }
+}))
+
+check('approvals.sync imports proposals through the default cloudHost wiring', () => withState(async () => {
+  const profileDir = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-cloud-wiring-'))
+  const packageDir = path.join(profileDir, 'node_modules', 'dsh-rayrun-computer')
+  mkdirSync(packageDir, { recursive: true })
+  writeFileSync(path.join(packageDir, 'package.json'), JSON.stringify({ name: 'dsh-rayrun-computer', version: '1.2.2' }))
+  const files = new Map()
+  const tool = {
+    async execute(args) {
+      if (args.action === 'list') {
+        const prefix = `${args.path}/`
+        const entries = [...files.keys()].filter((key) => key.startsWith(prefix))
+        if (entries.length === 0) return `${args.path}: empty`
+        return entries.map((key) => `- ${key.slice(prefix.length)}`).join('\n')
+      }
+      if (args.action === 'download') {
+        if (!files.has(args.path)) {
+          const error = new Error('file not found')
+          error.status = 404
+          throw error
+        }
+        return files.get(args.path)
+      }
+      if (args.action === 'upload') {
+        files.set(args.path, args.text)
+        return 'Uploaded'
+      }
+      throw new Error(`unexpected file action: ${args.action}`)
+    },
+  }
+  const tools = { get: (name) => (name === 'rayrun_files' ? tool : undefined) }
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    async json() {
+      return {
+        ok: true,
+        connection: { configured: true },
+        machines: [{ id: 'box-id', name: 'box', status: 'Running' }],
+      }
+    },
+  })
+  try {
+    const { handler } = hostFor({ profileDir, tools, options: { cloudHost: {} } })
+    const created = await request(handler, post('bots.create', {
+      name: 'Cloud Bot', label: 'Asks first', instructions: 'Ask first.',
+    }))
+    const botId = created.json.bot.id
+    files.set(`.rayrun/bots/${botId}/proposals/p1.json`, JSON.stringify({
+      schema: 1,
+      id: 'p1',
+      botId,
+      actionId: 'act-1',
+      action: { kind: 'rayrun.machine.stop', machine: 'box' },
+      origin: 'chat',
+    }))
+    const synced = await request(handler, post('approvals.sync', { botId }))
+    assert.equal(synced.status, 200)
+    assert.equal(synced.json.ok, true)
+    assert.deepEqual(synced.json.imported, ['p1'])
+    assert.equal(synced.json.rejected, 0)
+    const listed = await request(handler, post('approvals.list', { botId }))
+    assert.equal(listed.json.approvals[0].state, 'pending')
+
+    const decided = await request(handler, post('approvals.decide', { botId, id: 'p1', decision: 'approve' }))
+    assert.equal(decided.status, 200)
+    assert.equal(decided.json.approval.state, 'approved')
+    assert.equal(decided.json.execution.state, 'failed')
+    const uploadedPath = `.rayrun/bots/${botId}/approval-results/p1.json`
+    let uploaded = null
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      if (files.has(uploadedPath)) {
+        uploaded = JSON.parse(files.get(uploadedPath))
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.ok(uploaded, 'the decision result was not written back to the cloud')
+    assert.equal(uploaded.state, 'approved')
+    assert.equal(uploaded.execution.state, 'failed')
+    assert.equal(uploaded.execution.code, 'E_APPROVAL_EXECUTION')
+    assert.doesNotMatch(files.get(uploadedPath), /Bearer|sk-[A-Za-z0-9]|token/i)
+  } finally {
+    globalThis.fetch = originalFetch
+    rmSync(profileDir, { recursive: true, force: true })
   }
 }))
 

@@ -1,7 +1,7 @@
 /**
  * Cloud host DSH agent checks (plain Node, fake dsh executable).
  *
- *   node tools/cloud-host-poc/test/dsh-agent.mjs
+ *   node test/cloud-host-dsh-agent.mjs
  */
 import assert from 'node:assert/strict'
 import {

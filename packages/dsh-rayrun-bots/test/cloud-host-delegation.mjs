@@ -141,6 +141,8 @@ check('writes delegation progress to the primary outbox before the worker finish
   })
   inbox(host, PRIMARY, '0001.json', TASK)
   const running = host.processNext()
+  // Keep a rejection from crashing the run before the assertion below.
+  running.catch(() => {})
   const outboxPath = path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`)
   let progress = null
   for (let attempt = 0; attempt < 200; attempt += 1) {
@@ -150,6 +152,7 @@ check('writes delegation progress to the primary outbox before the worker finish
     }
     await new Promise((resolve) => setTimeout(resolve, 10))
   }
+  assert.ok(progress, 'delegation progress was not written')
   assert.equal(progress.running, true)
   assert.deepEqual(progress.progress, { phase: 'worker', targetBotId: WORKER, targetBotName: 'Weekly Watch' })
   assert.equal(Object.hasOwn(progress, 'reply'), false)

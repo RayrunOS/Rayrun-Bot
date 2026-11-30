@@ -400,6 +400,15 @@ assert.doesNotMatch(client, /Authorization|Bearer\s/)
 assert.equal(client.includes('localStorage'), false)
 assert.equal(client.includes('sessionStorage'), false)
 assert.equal(/console\.(log|debug|info|warn|error)\(/.test(client), false)
+// The page may only talk to its own host: no other transport, no absolute URL,
+// and no HTML-injection sink for bot- or cloud-supplied text.
+for (const forbidden of [
+  'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon',
+  'dangerouslySetInnerHTML', 'innerHTML', 'outerHTML', 'insertAdjacentHTML',
+]) {
+  assert.equal(client.includes(forbidden), false, `client must not use ${forbidden}`)
+}
+assert.doesNotMatch(client, /https?:\/\//, 'client must not embed an absolute URL')
 for (const screen of ['chat', 'newbot', 'setup', 'settings']) {
   assert.match(client, new RegExp(`data-screen': '${screen}'`))
 }

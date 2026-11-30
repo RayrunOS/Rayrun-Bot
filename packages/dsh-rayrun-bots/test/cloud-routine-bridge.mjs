@@ -137,7 +137,14 @@ check('serializes concurrent definition syncs so the latest upload wins', async 
     uploadDelay: (index) => delays[index - 1] ?? 0,
   })
   const first = bridge.sync(bot.id)
-  while (uploads.length < 1) await new Promise((resolve) => setTimeout(resolve, 1))
+  // Keep a rejection from crashing the run before Promise.all observes it.
+  first.catch(() => {})
+  let waits = 0
+  while (uploads.length < 1) {
+    waits += 1
+    assert.ok(waits < 2000, 'the first upload did not start')
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
   const current = routines.list(bot.id)[0]
   routines.update(bot.id, current.id, { everyMinutes: 30 }, { now: T0 + 60_000 })
   const second = bridge.sync(bot.id)

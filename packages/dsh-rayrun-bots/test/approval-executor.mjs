@@ -164,7 +164,7 @@ check('refuses an unsupported action without touching Rayrun', async () => {
   assert.equal(rpc.calls.length, 0)
 })
 
-check('records a missing target or RPC failure as failed and never retries it', async () => {
+check('records a missing, ambiguous or terminated target and an RPC failure as failed and never retries it', async () => {
   const missing = setup()
   const missingRequest = request(missing.store, missing.bot)
   missing.store.decide(missing.bot.id, missingRequest.id, 'approve')
@@ -177,6 +177,35 @@ check('records a missing target or RPC failure as failed and never retries it', 
   assert.equal(failedTarget.state, 'failed')
   assert.equal(failedTarget.code, ERROR_CODES.machineStopped)
   assert.equal(missingRpc.calls.length, 1)
+
+  const ambiguous = setup()
+  const ambiguousRequest = request(ambiguous.store, ambiguous.bot)
+  ambiguous.store.decide(ambiguous.bot.id, ambiguousRequest.id, 'approve')
+  const ambiguousRpc = fakeRpc({ machines: [
+    { id: 'box-a', name: 'box', status: 'Running' },
+    { id: 'box-b', name: 'box', status: 'Running' },
+  ] })
+  const ambiguousExecutor = openApprovalExecutor({
+    stateRoot: ambiguous.root,
+    execute: createApprovalActionExecutor({ rpc: ambiguousRpc }),
+  })
+  const ambiguousResult = await ambiguousExecutor.run(ambiguous.bot.id, ambiguousRequest.id)
+  assert.equal(ambiguousResult.state, 'failed')
+  assert.equal(ambiguousResult.code, ERROR_CODES.approvalInvalid)
+  assert.equal(ambiguousRpc.calls.some((call) => call.action === 'machine.action'), false)
+
+  const terminated = setup()
+  const terminatedRequest = request(terminated.store, terminated.bot)
+  terminated.store.decide(terminated.bot.id, terminatedRequest.id, 'approve')
+  const terminatedRpc = fakeRpc({ machines: [{ id: 'box-id', name: 'box', status: 'Terminated' }] })
+  const terminatedExecutor = openApprovalExecutor({
+    stateRoot: terminated.root,
+    execute: createApprovalActionExecutor({ rpc: terminatedRpc }),
+  })
+  const terminatedResult = await terminatedExecutor.run(terminated.bot.id, terminatedRequest.id)
+  assert.equal(terminatedResult.state, 'failed')
+  assert.equal(terminatedResult.code, ERROR_CODES.machineStopped)
+  assert.equal(terminatedRpc.calls.some((call) => call.action === 'machine.action'), false)
 
   const broken = setup()
   const brokenRequest = request(broken.store, broken.bot)
