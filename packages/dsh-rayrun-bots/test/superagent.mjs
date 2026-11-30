@@ -66,6 +66,22 @@ check('ensure is idempotent', () => {
   assert.deepEqual(readdirSync(path.join(path.dirname(superagent.file), 'bots')), ['superagent'])
 })
 
+check('markIntroSeen persists the first-run dismissal', () => {
+  const { bots, superagent } = stores()
+  superagent.ensure(bots)
+  const first = superagent.markIntroSeen('2026-12-01T00:00:00.000Z')
+  assert.equal(first.introSeenAt, '2026-12-01T00:00:00.000Z')
+  const second = superagent.markIntroSeen('2026-12-02T00:00:00.000Z')
+  assert.equal(second.introSeenAt, first.introSeenAt)
+  assert.equal(superagent.read().introSeenAt, first.introSeenAt)
+  assert.equal(superagent.ensure(bots).record.introSeenAt, first.introSeenAt)
+})
+
+check('markIntroSeen fails closed without a record', () => {
+  const { superagent } = stores()
+  expectCode(() => superagent.markIntroSeen(), ERROR_CODES.superagentInvalid)
+})
+
 check('an existing worker is untouched', () => {
   const { bots, superagent } = stores()
   const worker = bots.create({ name: 'Existing Worker', label: 'Exists', instructions: 'Work.' })
@@ -110,6 +126,7 @@ check('corrupt records fail closed', () => {
     JSON.stringify({ schema: 1, botId: 'superagent', createdAt: new Date().toISOString(), extra: true }),
     JSON.stringify({ schema: 1, botId: '../etc/passwd', createdAt: new Date().toISOString() }),
     JSON.stringify({ schema: 1, botId: 'superagent', createdAt: 'not-a-date' }),
+    JSON.stringify({ schema: 1, botId: 'superagent', createdAt: new Date().toISOString(), introSeenAt: 'not-a-date' }),
   ]
   for (const text of cases) {
     const { root, superagent } = stores()

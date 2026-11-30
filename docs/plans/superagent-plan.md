@@ -550,6 +550,17 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - live（2026-11-30）：primary 将 `docs` 改为“小溪”，8.0s 内本地更新，下一轮
   `delegation.roster` 带新名；见 [`../12-status.md`](../12-status.md) §3.1。
 
+## v1.8 — Primary 首启与 setup 引导（2026-12-01）
+
+- 真实 primary 首次打开时，对话顶部显示一次性主 Bot 说明：其他 bot 是 teammate，
+  可在 Setup 修改。
+- 未连接 Rayrun 或没有云电脑时，primary 对话显示 setup 横幅和 `Open setup`；
+  已有超过 8 个 worker 时显示委派关闭说明。
+- `bots.dismissPrimaryIntro` 把 `introSeenAt` 原子写入 `superagent.json`，刷新后
+  不复现；`bots.list` 返回 `primaryCreatedAt` / `primaryIntroSeen`。
+- 限制：DSH 自己的 `Get started` 弹窗仍可能盖住横幅；没有“重置引导”入口。
+- 页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免

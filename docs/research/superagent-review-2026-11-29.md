@@ -141,5 +141,10 @@
   `rayrun-update-bot` 更新 worker 的 name/label/instructions；cloud host 校验
   目标/保留名/secret，本地 host 再校验并应用；下一轮 roster 使用新名。live 见
   [`../12-status.md`](../12-status.md) §3.1。
+- **P1 升级/首启心智（2026-12-01）**：已实现。primary 首次打开显示一次性说明；
+  未连接/无电脑显示 setup 横幅；>8 worker 显示委派关闭。`Got it` 经
+  `bots.dismissPrimaryIntro` 把 `introSeenAt` 写进 `superagent.json`，刷新后不
+  复现。页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1；DSH 自身的
+  `Get started` 弹窗仍可能盖住横幅，是 Harness 引导层。
 - 仍未完成：presence 六态、其他结构化 transcript event、beta 发布。多 worker
   并行、group chat 仍不做。

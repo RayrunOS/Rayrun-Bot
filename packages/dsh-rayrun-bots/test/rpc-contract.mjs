@@ -406,9 +406,27 @@ check('the roster starts with the primary and persists a created worker', () => 
   const empty = await request(handler, { action: 'bots.list' })
   assert.equal(empty.status, 200)
   assert.equal(empty.json.primaryBotId, 'superagent')
+  assert.equal(
+    empty.json.primaryCreatedAt,
+    JSON.parse(readFileSync(path.join(home, 'state', 'rayrun-bot', 'superagent.json'), 'utf8')).createdAt,
+  )
+  assert.equal(empty.json.primaryIntroSeen, false)
   assert.deepEqual(empty.json.bots.map((bot) => bot.id), ['superagent'])
   assert.deepEqual(empty.json.routines, { superagent: [] })
   assert.deepEqual(empty.json.computers, { superagent: null })
+
+  const dismissed = await request(handler, post('bots.dismissPrimaryIntro'))
+  assert.equal(dismissed.status, 200)
+  assert.equal(dismissed.json.primaryIntroSeen, true)
+  assert.equal(typeof dismissed.json.primaryIntroSeenAt, 'string')
+  assert.equal(
+    (await request(handler, { action: 'bots.list' })).json.primaryIntroSeen,
+    true,
+  )
+  assert.equal(
+    (await request(handler, post('bots.dismissPrimaryIntro'))).json.primaryIntroSeenAt,
+    dismissed.json.primaryIntroSeenAt,
+  )
 
   const created = await request(handler, post('bots.create', {
     name: 'Weekly Watch',
@@ -627,7 +645,12 @@ check('a cross-origin roster write is refused before it touches state', () => wi
   assert.equal(reply.status, 403)
   assert.equal(reply.json.error.code, 'E_INTERNAL')
   assert.equal(existsSync(path.join(home, 'state', 'rayrun-bot', 'bots', 'weekly-watch')), false)
+  const dismissed = await request(handler, post('bots.dismissPrimaryIntro', {}, {
+    origin: 'http://evil.example', host: '127.0.0.1:53109',
+  }))
+  assert.equal(dismissed.status, 403)
   const roster = await request(handler, { action: 'bots.list' })
+  assert.equal(roster.json.primaryIntroSeen, false)
   assert.deepEqual(roster.json.bots.map((bot) => bot.id), ['superagent'])
 }))
 

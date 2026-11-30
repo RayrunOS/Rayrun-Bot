@@ -1,6 +1,6 @@
 # 06 — 本地文件与状态
 
-> 状态：2026-11-23。本文定义插件包、本地状态目录与云电脑镜像的文件布局、原子写、
+> 状态：2026-12-01。本文定义插件包、本地状态目录与云电脑镜像的文件布局、原子写、
 > 权限与保留规则。技术基线见 [`01-system-architecture.md`](01-system-architecture.md)；
 > 云端 bot runtime 见 [`04-cloud-host.md`](04-cloud-host.md)；审批文件见
 > [`05-approvals.md`](05-approvals.md)；未决决策见
@@ -109,6 +109,7 @@ packages/dsh-rayrun-bots/
 ```
 $DSH_HOME/state/rayrun-bot/
 ├── schema.json              # { schema: 1, pluginVersion, createdAt }
+├── superagent.json          # { schema: 1, botId, createdAt, introSeenAt? }
 ├── bots/<botId>/
 │   ├── bot.json             # v0.1 本地意图源；runtime 落地后同步到机器
 │   ├── session.json         # 本地 session 状态与队列；已知时含云电脑镜像名 `image`
@@ -142,6 +143,7 @@ $DSH_HOME/state/rayrun-bot/
 | 路径 | 写者 | 读者 | 密钥 | 保留 | 可重建 |
 | --- | --- | --- | --- | --- | --- |
 | `schema.json` | host | host | 否 | 永久 | 否（重建） |
+| `superagent.json` | host | client、host | 否 | 永久 | 否；记录 primary 身份和首启说明的 dismiss 时间 |
 | `bots/<id>/bot.json` | host | client、host | 否 | 永久 | runtime 落地前否；之后是机器副本 |
 | `bots/<id>/session.json` | host | client、host | 否 | 永久 | session 镜像落地前否；之后可从机器重建 |
 | `bots/<id>/transcript.jsonl` | host | client、host | 否 | 永久 | session 镜像落地前否（本地对话历史）；之后可从机器重建 |

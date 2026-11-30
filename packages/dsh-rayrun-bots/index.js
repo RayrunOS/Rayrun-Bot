@@ -108,6 +108,8 @@ async function botAction(action, payload, ctx, {
         ok: true,
         bots,
         primaryBotId: primary?.record.botId ?? null,
+        primaryCreatedAt: primary?.record.createdAt ?? null,
+        primaryIntroSeen: primary?.record.introSeenAt !== undefined,
         workspaceBinding: registry !== undefined,
         routines: Object.fromEntries(bots.map((bot) => [bot.id, routines.list(bot.id)])),
         computers: Object.fromEntries(bots.map((bot) => [bot.id, computerFor(bot.id)])),
@@ -169,6 +171,16 @@ async function botAction(action, payload, ctx, {
         throw error
       }
       return { ok: true, deleted: store.remove(payload.id) }
+    }
+    case 'bots.dismissPrimaryIntro': {
+      const primary = ensurePrimary(store)
+      if (primary === null) {
+        const error = new Error('The primary bot is unavailable.')
+        error.code = ERROR_CODES.superagentInvalid
+        throw error
+      }
+      const record = openSuperagentStore(stateRoot).markIntroSeen()
+      return { ok: true, primaryIntroSeen: true, primaryIntroSeenAt: record.introSeenAt }
     }
     default: {
       const error = new Error(`Unknown action: ${action}`)

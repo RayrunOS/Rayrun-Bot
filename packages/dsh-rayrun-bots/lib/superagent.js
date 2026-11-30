@@ -3,7 +3,9 @@
  *
  * One DSH profile (one Rayrun account) has one primary bot. The reference
  * lives outside `bot.json` so a bot definition stays unchanged when its role
- * changes: `<state>/superagent.json` is `{ schema: 1, botId, createdAt }`.
+ * changes: `<state>/superagent.json` is
+ * `{ schema: 1, botId, createdAt, introSeenAt? }`. `introSeenAt` is set when
+ * the user dismisses the first-run introduction.
  *
  * The store is idempotent and fails closed: a corrupt reference is an error,
  * not a reason to invent a second primary. A reference to a deleted bot is
@@ -41,7 +43,7 @@ function isObject(value) {
 export function openSuperagentStore(stateRoot) {
   const file = path.join(path.resolve(stateRoot), 'superagent.json')
 
-  /** @returns {{ schema: number, botId: string, createdAt: string } | null} */
+  /** @returns {{ schema: number, botId: string, createdAt: string, introSeenAt?: string } | null} */
   function read() {
     let text
     try {
@@ -58,7 +60,10 @@ export function openSuperagentStore(stateRoot) {
     }
     if (!isObject(value)) throw invalid(`The primary bot record must be an object: ${file}.`)
     const keys = Object.keys(value).sort()
-    if (keys.join(',') !== 'botId,createdAt,schema') {
+    const expected = value.introSeenAt === undefined
+      ? 'botId,createdAt,schema'
+      : 'botId,createdAt,introSeenAt,schema'
+    if (keys.join(',') !== expected) {
       throw invalid(`The primary bot record has unexpected fields: ${file}.`)
     }
     if (value.schema !== SUPERAGENT_SCHEMA_VERSION) {
@@ -72,7 +77,16 @@ export function openSuperagentStore(stateRoot) {
     if (typeof value.createdAt !== 'string' || Number.isNaN(Date.parse(value.createdAt))) {
       throw invalid(`The primary bot record has an invalid createdAt: ${file}.`)
     }
-    return { schema: SUPERAGENT_SCHEMA_VERSION, botId: value.botId, createdAt: value.createdAt }
+    if (value.introSeenAt !== undefined
+      && (typeof value.introSeenAt !== 'string' || Number.isNaN(Date.parse(value.introSeenAt)))) {
+      throw invalid(`The primary bot record has an invalid introSeenAt: ${file}.`)
+    }
+    return {
+      schema: SUPERAGENT_SCHEMA_VERSION,
+      botId: value.botId,
+      createdAt: value.createdAt,
+      ...(value.introSeenAt === undefined ? {} : { introSeenAt: value.introSeenAt }),
+    }
   }
 
   /** Read-only primary id; never creates or repairs. */
@@ -124,5 +138,18 @@ export function openSuperagentStore(stateRoot) {
     return { record, bot, created: true }
   }
 
-  return { file, read, ensure, primaryBotId }
+  /** Record that the user dismissed the first-run introduction. */
+  function markIntroSeen(now = new Date().toISOString()) {
+    const existing = read()
+    if (existing === null) throw invalid(`The primary bot record is missing: ${file}.`)
+    if (existing.introSeenAt !== undefined) return existing
+    if (typeof now !== 'string' || Number.isNaN(Date.parse(now))) {
+      throw invalid(`The primary bot record has an invalid introSeenAt: ${file}.`)
+    }
+    const record = { ...existing, introSeenAt: now }
+    writeJsonAtomic(file, record)
+    return record
+  }
+
+  return { file, read, ensure, markIntroSeen, primaryBotId }
 }

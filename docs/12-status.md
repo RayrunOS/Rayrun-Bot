@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-11-30。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-01。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -13,7 +13,9 @@ dist-tag 指向它；`latest` 仍是手动发布的 `0.1.0-alpha.0`，没有稳�
 workspace 绑定、primary/worker 委派、cloud host 自动刷新、cloud host 计时和并行
 projection，以及 primary 自动创建 worker、worker 聊天镜像、worker 管理/8 人上限/
 重命名、多 worker 路由、审批来源、委派进度、roster 加载/失败态、自动扩编治理、
-委派作者身份、结构化通知和 agent 侧 teammate 更新（2026-11-29/30 live）。本项目依赖的
+委派作者身份、结构化通知和 agent 侧 teammate 更新（2026-11-29/30 live）；工作区
+checkout 还包含未发布的 primary 首启说明、setup 横幅和超限委派提示（2026-12-01）。
+本项目依赖的
 云电脑插件
 [`RayrunOS/dsh-rayrun-computer`](https://github.com/RayrunOS/dsh-rayrun-computer)
 是独立、可用的项目；本仓库的 bot 层已有可加载的插件壳、持久化本地名册、本地
@@ -86,9 +88,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 区域 | 状态 |
 | --- | --- |
 | 插件加载 | `packages/dsh-rayrun-bots` 作为 DSH bundle 加载；host half 提供同源 health 动作、`bots.*` 和 `session.*` RPC；health 报告 runtime 名称与可用性。 |
-| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。worker 详情提供 Edit teammate（name/label/instructions，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。 |
+| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。worker 详情提供 Edit teammate（name/label/instructions，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。primary 首启显示一次性主 Bot 说明；未连接 Rayrun 或没有云电脑时显示 setup 横幅，已有超过 8 个 worker 时显示“委派已关闭”；dismiss 经 `bots.dismissPrimaryIntro` 写回 host（2026-12-01）。 |
 | 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。示例 bot 卡片和设置仍是页内预览。 |
-| 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。自动创建的 worker 在 `bot.json` 带 host 生成的 `createdBy` / `reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like 定义；worker 详情显示 `Created by <primary>` 与 reason。primary 可用 `rayrun-update-bot` 更新 worker 的 name/label/instructions；cloud host 校验、本地应用，下一轮 roster 使用新名（2026-11-30，issue #9）。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
+| 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`、`primaryCreatedAt` 和 `primaryIntroSeen`；`bots.dismissPrimaryIntro` 把 `introSeenAt` 原子写入该记录；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。自动创建的 worker 在 `bot.json` 带 host 生成的 `createdBy` / `reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like 定义；worker 详情显示 `Created by <primary>` 与 reason。primary 可用 `rayrun-update-bot` 更新 worker 的 name/label/instructions；cloud host 校验、本地应用，下一轮 roster 使用新名（2026-11-30，issue #9）。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
 | Session 与 transcript | Host half 持久化每 bot 的 `session.json` + `transcript.jsonl`，提供 `session.send/history/status`；队列单飞、失败脱敏、host 重启后普通 running turn 标为 interrupted。依赖 1.2.2+ 默认使用常驻 `cloudHost`：本地 host 在用户的 Rayrun 机器上注册并复用 `bot-host`，每个 turn 上传一条 task，云 host 执行后从 outbox 收取；委派开始时云 host 先向 primary outbox 写 `running+progress`，本地 status/collect 解析并以 `session.progress` 暴露，客户端 working 行显示 `Working with <worker>…`（2026-11-30），终态覆盖该文件；`cloudHost:false` 保留 detached 回退。依赖 1.1 使用 detached `dsh.start/status/result`：每 turn 一个 task id、每 bot 一个本地 git checkout、`reply.md` 收取，task id 持久化，host 重启后恢复 poll；页面关闭 + 本地 DSH 重启后继续，以及机器 stop/start 后的第二轮续接（A8），已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；1.0.x 回退单轮 `rayrun_agent`。cloudHost 的 dev、hosted 单 bot 聊天和 routine E2E 已通过；旧镜像以 `E_GUESTD_OUTDATED` 失败并提示更新电脑。`session.send` 在 bot 空闲且 detached 时等云端 task attach 后才返回；收到响应后 kill 本地 DSH 的 dev 验收已通过（见 §3.1）。队列中排在运行回合后面的消息仍只在本机排队，不等待云端接受。单轮真实一轮已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；示例 bot 仍是预览。 |
 | Routines | 每 bot 的 `routines.json` 由 host half 原子持久化；`routines.list/create/update/remove/sync` 校验标题、prompt、间隔、开关和上限。非 cloudHost 模式使用本地 `routine-scheduler`：每 30 秒检查到期项，入队普通 prompt；每 tick 每 bot 最多一条，busy 时跳过，runtime 不可用时保留 due，错过多个间隔只补一次；运行前先写 lastRunAt/nextAt claim，入队失败不重放。cloudHost 模式停用本地 scheduler，由云 host 读取镜像定义，在 `host/routines-state.json` claim nextAt 后入队 `origin: routine` task；结果写 `routine-results/`，本地 `routines.sync` 导入并被 `session.history` 合并；失败任务显示为 `E_ROUTINE_FAILED` system error。dev/test 环境的 cloudHost live E2E 已通过（2026-11-24，本地 DSH 关闭后云端执行）；生产 R-G008 已部署，hosted routine E2E 已通过（`CLOUD_ROUTINE_PROD_OK`，2026-11-24）。同一 bot 的定义 sync 串行执行，较慢的旧上传不会覆盖新定义；scheduler 在机器停止时不运行，机器停止期间改定义仍可能在上传前让旧定义先跑一次（MVP 不承诺该场景强一致）。结果文件有保留上限。cron 和事件触发未实现。客户端详情面板对真实 bot 可创建、启停、删除和显示 interval，示例 bot 仍用页内数据。 |
 | setup | Rayrun 步骤经云电脑插件的同源 RPC 接收粘贴的 token；云电脑步骤采用已有机器或经同一 RPC 创建第一台机器。cloudHost 默认时新机器使用 `dsh-bot@1`；detached 模式使用 `deepseek-harness@1`，并避开已知 shell oneshot。 |
@@ -1005,6 +1007,17 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `小溪`，bot 消息带 `teammate-updated` notice，`bots.list` 返回新名；下一轮
   委派 **8.8s** 回复 `OK`。测试机 destroy（HTTP 204），证据
   `/tmp/alpha5-evidence/{result.json,result-next.json}`（临时文件，不入库）。
+- Primary 首启与 setup 引导（2026-12-01，代码/测试 + 页面 smoke）：
+  `bots.list` 增加 `primaryCreatedAt` / `primaryIntroSeen`；新增同源
+  `bots.dismissPrimaryIntro`，把 host 生成的 `introSeenAt` 原子写入
+  `superagent.json`。真实 primary 首次打开显示一次主 Bot 说明；未连接 Rayrun 或
+  没有云电脑时显示 setup 横幅；已有超过 8 个 worker 时显示“委派已关闭、primary
+  直接回答”。测试：`superagent` 11/11、`rpc-contract` 45/45、`client-contract`、
+  `locale-audit`（425 keys），全量 `test/*.mjs` 通过。页面 smoke（临时 profile，
+  无 token）：首启双横幅、`Got it` 后刷新不复现、`Open setup` 进入向导、已有
+  roster 仍显示说明、>8 worker 显示委派关闭；截图
+  `/tmp/bot/onboarding-{first-run,after-dismiss,persisted,setup,existing-roster,roster-full}.png`
+  （临时文件，不入库）。DSH 自己的 `Get started` 弹窗仍可能盖住横幅，未在本任务修。
 - 具体组合、环境和缺口以 [`10-rayrun-verification.md`](10-rayrun-verification.md)
   和 [`version-matrix.md`](version-matrix.md) 为准；未测试的组合不作承诺。
 

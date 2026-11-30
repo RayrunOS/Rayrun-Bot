@@ -1,6 +1,6 @@
 # 03 — 客户端设计
 
-> 状态：2026-11-23。本文定义 DSH 客户端半区的表面、交互、RPC 分组与失败状态。
+> 状态：2026-12-01。本文定义 DSH 客户端半区的表面、交互、RPC 分组与失败状态。
 > 产品方向见 [`00-product-direction.md`](00-product-direction.md)；技术基线见
 > [`01-system-architecture.md`](01-system-architecture.md)；视觉规范见
 > [`design/ui-design.md`](design/ui-design.md)；交付计划见
@@ -161,6 +161,14 @@ host 从 bot 的 session 提供实际机器名（`bots.list.computers`），客�
 
 每一步显示内联状态和“去修复”的链接；全部就绪时可跳过；依赖缺失或版本不匹配要给一句
 可执行的安装提示，不崩溃。
+
+**Primary 首启与 setup 横幅**：primary 对话顶部在首次打开时显示一次说明，解释它是
+主 Bot、其他 bot 是 teammate、可在 Setup 修改；`Got it` 经同源 RPC
+`bots.dismissPrimaryIntro` 把 `introSeenAt` 写进 `superagent.json`，刷新后不再出现。
+未连接 Rayrun 或没有云电脑时，primary 对话持续显示 setup 横幅和 `Open setup`；
+已连接且没有机器时提示创建或采用电脑。已有超过 8 个 worker 的账户显示
+“委派已关闭、primary 直接回答”的说明。DSH 自己的 `Get started` 弹窗仍可能盖住
+这些横幅，这是 Harness 的引导层，不是 Bots 的组件。
 
 **打开云电脑**：详情面板的 `Open` 调云电脑插件的 `overview`、
 `machine.action`（start/resume）、`machine.get` 轮询、`machine.desktopRepair` 和

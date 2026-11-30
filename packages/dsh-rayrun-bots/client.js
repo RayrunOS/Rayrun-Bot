@@ -491,7 +491,17 @@ window.__ModuleLoader__.load({
     "badge": "Primary",
     "defaultName": "Superagent",
     "defaultLabel": "Coordinates your bots",
-    "setupHint": "This is your account's primary bot. It is pinned first and cannot be deleted."
+    "setupHint": "This is your account's primary bot. It is pinned first and cannot be deleted.",
+    "introTitle": "This is your primary bot.",
+    "introBody": "It can answer directly or hand a task to one of your teammates. Your other bots are teammates; edit this one in Setup.",
+    "introDismiss": "Got it",
+    "introDismissFailed": "Could not save. Try again.",
+    "setupTitle": "Finish setup to run bots",
+    "setupConnect": "Connect Rayrun so bots can run on your cloud computer.",
+    "setupComputer": "Create or adopt a cloud computer in Setup.",
+    "setupAction": "Open setup",
+    "rosterFullTitle": "Delegation is off",
+    "rosterFullBody": "This profile has more than 8 teammates. The primary answers directly; delete teammates to restore delegation."
   },
   "workspace": {
     "none": "No workspace",
@@ -974,7 +984,17 @@ window.__ModuleLoader__.load({
     "badge": "主 Bot",
     "defaultName": "Superagent",
     "defaultLabel": "协调你的 Bot",
-    "setupHint": "这是你账户的主 Bot；它置顶显示且不能删除。"
+    "setupHint": "这是你账户的主 Bot；它置顶显示且不能删除。",
+    "introTitle": "这是你的主 Bot。",
+    "introBody": "它可以直接回答，也可以把任务交给某个 teammate。其他 Bot 都是 teammate；可以在首次设置里修改它。",
+    "introDismiss": "知道了",
+    "introDismissFailed": "保存失败，请重试。",
+    "setupTitle": "完成设置后才能运行 Bot",
+    "setupConnect": "连接 Rayrun，Bot 才能在你的云电脑上运行。",
+    "setupComputer": "在首次设置里创建或采用一台云电脑。",
+    "setupAction": "打开设置",
+    "rosterFullTitle": "委派已关闭",
+    "rosterFullBody": "这个 profile 有超过 8 个 teammate。主 Bot 会直接回答；删除 teammate 后可恢复委派。"
   },
   "workspace": {
     "none": "不绑定工作区",
@@ -1258,6 +1278,11 @@ window.__ModuleLoader__.load({
 .rb-thread-welcome-title { font-size: 15px; font-weight: 650; }
 .rb-thread-welcome-job { color: #8a93a3; font-size: 12px; }
 .rb-thread-welcome .rb-thread-empty { padding: 0; }
+.rb-primary-banners { width: 100%; max-width: 760px; align-self: center; display: grid; gap: 8px; margin: 2px 0 10px; }
+.rb-primary-banner { display: grid; gap: 6px; padding: 11px 13px; border: 1px solid #dbe4f0; border-radius: 10px; background: #f7faff; }
+.rb-primary-banner h3 { margin: 0; color: #0e2050; font-size: 12.5px; font-weight: 650; }
+.rb-primary-banner p { margin: 0; color: #5b6472; font-size: 11.5px; line-height: 1.5; }
+.rb-primary-banner-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .rb-working-row { display: flex; align-items: center; gap: 8px; color: #5b6472; font-size: 13px; }
 .rb-error-row { max-width: 760px; width: 100%; align-self: center; display: grid; gap: 3px; margin: 2px 0; padding: 9px 12px; border: 1px solid #f3d1d1; border-radius: 10px; background: #fff5f5; color: #9b1c1c; font-size: 12.5px; }
 .rb-error-detail { font-size: 11px; opacity: .85; overflow-wrap: anywhere; }
@@ -1423,8 +1448,10 @@ window.__ModuleLoader__.load({
      */
     function rosterState(current, body) {
       const bots = Array.isArray(body?.bots) ? body.bots : []
+      const primaryCreatedAt = typeof body?.primaryCreatedAt === 'string' ? body.primaryCreatedAt : null
+      const primaryIntroSeen = body?.primaryIntroSeen === true
       if (bots.length === 0) {
-        return { bots: [], selectedId: null, demo: false, workspaceBinding: body?.workspaceBinding === true }
+        return { bots: [], selectedId: null, demo: false, primaryCreatedAt, primaryIntroSeen, workspaceBinding: body?.workspaceBinding === true }
       }
       const primaryBotId = typeof body?.primaryBotId === 'string' ? body.primaryBotId : null
       const existing = new Map(current.bots.map((bot) => [bot.id, bot]))
@@ -1456,6 +1483,8 @@ window.__ModuleLoader__.load({
       return {
         bots: roster,
         selectedId,
+        primaryCreatedAt,
+        primaryIntroSeen,
         workspaceBinding: body?.workspaceBinding === true,
         demo: false,
       }
@@ -1922,6 +1951,8 @@ window.__ModuleLoader__.load({
         realMachine: null,
         realError: '',
         workspaceBinding: false,
+        primaryCreatedAt: null,
+        primaryIntroSeen: false,
         rosterLoading: !DEMO_PREVIEW,
         rosterLoaded: DEMO_PREVIEW,
         rosterError: null,
@@ -2358,6 +2389,28 @@ window.__ModuleLoader__.load({
       const realConfigured = state.realOverview?.connection?.configured === true
       const realBalanceCents = Number(state.realOverview?.balance?.balance_cents)
       const realBalance = Number.isFinite(realBalanceCents) ? realBalanceCents / 100 : NaN
+      const dismissPrimaryIntro = async () => {
+        try {
+          await hostRpc('bots.dismissPrimaryIntro')
+          setState((current) => ({ ...current, primaryIntroSeen: true }))
+        } catch {
+          flash(t('primary.introDismissFailed'))
+        }
+      }
+      const machineCount = Array.isArray(state.realOverview?.machines)
+        ? state.realOverview.machines.filter((machine) => machine?.status !== 'Terminated').length
+        : 0
+      const setupChecked = state.realOverview !== null || state.realError !== ''
+      const primaryIntro = selected?.primary === true
+        && selected.source === 'real'
+        && state.primaryCreatedAt !== null
+        && state.primaryIntroSeen !== true
+      const setupMessageKey = selected?.primary === true && setupChecked
+        ? (!realConfigured ? 'primary.setupConnect' : machineCount === 0 ? 'primary.setupComputer' : '')
+        : ''
+      const rosterFull = selected?.primary === true
+        && selected.source === 'real'
+        && state.bots.filter((bot) => !bot.primary).length > 8
 
       const openScreen = (screen) => patch({ screen, flash: null, searchOpen: false })
 
@@ -2995,6 +3048,10 @@ window.__ModuleLoader__.load({
         t,
         lang,
         selected,
+        primaryIntro,
+        setupMessageKey,
+        rosterFull,
+        onDismissPrimaryIntro: dismissPrimaryIntro,
         low,
         onComposer: (composer) => patch({ composer }),
         onSend: send,
@@ -3404,7 +3461,49 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onAttach, machine, onStop, showListButton, showDetailButton, onToggleList, onToggleDetail }) {
+    function PrimaryBanners({ t, intro, setupMessage, rosterFull, onDismissIntro, onSetup }) {
+      if (!intro && !setupMessage && !rosterFull) return null
+      return h(
+        'div',
+        { className: 'rb-primary-banners' },
+        intro
+          ? h(
+            'div',
+            { className: 'rb-primary-banner', role: 'status' },
+            h('h3', null, t('primary.introTitle')),
+            h('p', null, t('primary.introBody')),
+            h(
+              'div',
+              { className: 'rb-primary-banner-actions' },
+              h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: onDismissIntro }, t('primary.introDismiss')),
+            ),
+          )
+          : null,
+        setupMessage
+          ? h(
+            'div',
+            { className: 'rb-primary-banner', role: 'status' },
+            h('h3', null, t('primary.setupTitle')),
+            h('p', null, setupMessage),
+            h(
+              'div',
+              { className: 'rb-primary-banner-actions' },
+              h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: onSetup }, t('primary.setupAction')),
+            ),
+          )
+          : null,
+        rosterFull
+          ? h(
+            'div',
+            { className: 'rb-primary-banner', role: 'status' },
+            h('h3', null, t('primary.rosterFullTitle')),
+            h('p', null, t('primary.rosterFullBody')),
+          )
+          : null,
+      )
+    }
+
+    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onAttach, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const threadRef = useRef(null)
@@ -3424,6 +3523,14 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-thread', ref: threadRef },
+          h(PrimaryBanners, {
+            t,
+            intro: primaryIntro,
+            setupMessage,
+            rosterFull,
+            onDismissIntro: onDismissPrimaryIntro,
+            onSetup,
+          }),
           bot.messages.length ? bot.messages.map((entry) => {
             if (entry.kind === 'working') {
               const teammate = typeof bot.session?.progress?.targetBotName === 'string'
@@ -4196,6 +4303,14 @@ window.__ModuleLoader__.load({
         onStop: ctx.onStop,
         showListButton: width < 900,
         showDetailButton: width < 1120,
+        primaryIntro: ctx.primaryIntro === true,
+        setupMessage: ctx.setupMessageKey ? t(ctx.setupMessageKey) : '',
+        rosterFull: ctx.rosterFull === true,
+        onDismissPrimaryIntro: ctx.onDismissPrimaryIntro,
+        onSetup: () => {
+          ctx.onSetupStep(0)
+          ctx.onScreen('setup')
+        },
         onToggleList: ctx.onToggleList,
         onToggleDetail: ctx.onToggleDetail,
       })

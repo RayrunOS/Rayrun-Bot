@@ -463,7 +463,17 @@
     "badge": "主 Bot",
     "defaultName": "Superagent",
     "defaultLabel": "协调你的 Bot",
-    "setupHint": "这是你账户的主 Bot；它置顶显示且不能删除。"
+    "setupHint": "这是你账户的主 Bot；它置顶显示且不能删除。",
+    "introTitle": "这是你的主 Bot。",
+    "introBody": "它可以直接回答，也可以把任务交给某个 teammate。其他 Bot 都是 teammate；可以在首次设置里修改它。",
+    "introDismiss": "知道了",
+    "introDismissFailed": "保存失败，请重试。",
+    "setupTitle": "完成设置后才能运行 Bot",
+    "setupConnect": "连接 Rayrun，Bot 才能在你的云电脑上运行。",
+    "setupComputer": "在首次设置里创建或采用一台云电脑。",
+    "setupAction": "打开设置",
+    "rosterFullTitle": "委派已关闭",
+    "rosterFullBody": "这个 profile 有超过 8 个 teammate。主 Bot 会直接回答；删除 teammate 后可恢复委派。"
   },
   "workspace": {
     "none": "不绑定工作区",

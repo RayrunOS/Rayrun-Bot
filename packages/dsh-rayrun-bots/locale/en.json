@@ -463,7 +463,17 @@
     "badge": "Primary",
     "defaultName": "Superagent",
     "defaultLabel": "Coordinates your bots",
-    "setupHint": "This is your account's primary bot. It is pinned first and cannot be deleted."
+    "setupHint": "This is your account's primary bot. It is pinned first and cannot be deleted.",
+    "introTitle": "This is your primary bot.",
+    "introBody": "It can answer directly or hand a task to one of your teammates. Your other bots are teammates; edit this one in Setup.",
+    "introDismiss": "Got it",
+    "introDismissFailed": "Could not save. Try again.",
+    "setupTitle": "Finish setup to run bots",
+    "setupConnect": "Connect Rayrun so bots can run on your cloud computer.",
+    "setupComputer": "Create or adopt a cloud computer in Setup.",
+    "setupAction": "Open setup",
+    "rosterFullTitle": "Delegation is off",
+    "rosterFullBody": "This profile has more than 8 teammates. The primary answers directly; delete teammates to restore delegation."
   },
   "workspace": {
     "none": "No workspace",
