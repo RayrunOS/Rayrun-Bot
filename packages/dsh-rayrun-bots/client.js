@@ -77,6 +77,10 @@ window.__ModuleLoader__.load({
     "search": "Search",
     "searchPlaceholder": "Search bots",
     "newBot": "New bot",
+    "loading": "Loading bots…",
+    "rosterFailed": "Couldn't load your bots.",
+    "rosterFailedHint": "Check the Bots host and try again.",
+    "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
     "backToHarness": "Back to DeepSeek Harness"
@@ -542,6 +546,10 @@ window.__ModuleLoader__.load({
     "search": "搜索",
     "searchPlaceholder": "搜索 Bot",
     "newBot": "新建 Bot",
+    "loading": "正在加载 Bot…",
+    "rosterFailed": "无法加载 Bot 列表。",
+    "rosterFailedHint": "检查 Bots host 后重试。",
+    "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
     "backToHarness": "回到 DeepSeek Harness"
@@ -1064,6 +1072,9 @@ window.__ModuleLoader__.load({
 .rb-textbtn .rb-dot { margin-right: 4px; vertical-align: middle; }
 .rb-empty-list { color: #8a93a3; font-size: 12px; padding: 8px 10px; }
 .rb-firstrun { padding: 10px; display: grid; gap: 8px; }
+.rb-roster-loading { color: #8a93a3; font-size: 12px; padding: 8px 10px; }
+.rb-roster-error { display: grid; gap: 6px; margin: 6px 10px; padding: 8px 10px; border: 1px solid #f1d5c7; border-radius: 10px; background: #fff8f4; color: #8a3b12; font-size: 12px; }
+.rb-roster-error .rb-retry { justify-self: start; }
 .rb-main { background: #fff; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .rb-thread { flex: 1; overflow: auto; padding: 26px 34px 12px; display: flex; flex-direction: column; gap: 20px; }
 .rb-thread > * { max-width: 760px; width: 100%; align-self: center; }
@@ -1842,6 +1853,9 @@ window.__ModuleLoader__.load({
         realMachine: null,
         realError: '',
         workspaceBinding: false,
+        rosterLoading: !DEMO_PREVIEW,
+        rosterLoaded: DEMO_PREVIEW,
+        rosterError: null,
         searchOpen: false,
         search: '',
         composer: '',
@@ -2119,6 +2133,7 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState(createState)
       const [host, setHost] = useState({ status: 'checking' })
       const [hostAttempt, setHostAttempt] = useState(0)
+      const [rosterAttempt, setRosterAttempt] = useState(0)
       const [desktop, setDesktop] = useState(null)
       const dshLang = useDshLang(ctx)
       const lang = resolveLang(dshLang, state.settings.lang)
@@ -2212,24 +2227,39 @@ window.__ModuleLoader__.load({
       }, [hostAttempt])
 
       useEffect(() => {
-        if (host.status !== 'loaded') return undefined
+        if (host.status !== 'loaded' || DEMO_PREVIEW) return undefined
         let cancelled = false
+        setState((current) => ({ ...current, rosterLoading: true, rosterError: null }))
         void (async () => {
           try {
             const body = await hostRpc('bots.list')
             if (cancelled) return
-            setState((current) => {
-              if (DEMO_PREVIEW) return current
-              return { ...current, ...rosterState(current, body) }
-            })
-          } catch {
-            // Keep the preview; the Settings host row reports the failure.
+            setState((current) => ({
+              ...current,
+              ...rosterState(current, body),
+              rosterLoading: false,
+              rosterLoaded: true,
+              rosterError: null,
+            }))
+          } catch (error) {
+            if (cancelled) return
+            setState((current) => ({
+              ...current,
+              rosterLoading: false,
+              rosterError: typeof error?.code === 'string' ? error.code : 'E_ROSTER_UNAVAILABLE',
+            }))
           }
         })()
         return () => { cancelled = true }
-      }, [host.status])
+      }, [host.status, rosterAttempt])
 
       const selected = state.bots.find((bot) => bot.id === state.selectedId) || state.bots[0] || null
+      const rosterLoading = state.rosterLoading || host.status === 'checking'
+      const rosterError = state.rosterError ?? (host.status === 'down' ? 'host_down' : null)
+      const retryRoster = () => {
+        if (host.status === 'down') setHostAttempt((n) => n + 1)
+        setRosterAttempt((n) => n + 1)
+      }
       const listOn = width >= 900 || state.forceList
       const detailOn = state.screen === 'chat' && (width >= 1120 || state.forceDetail)
       const columns = `${listOn ? '296px ' : ''}minmax(0,1fr)${detailOn ? ' 328px' : ''}`
@@ -2322,6 +2352,9 @@ window.__ModuleLoader__.load({
                 setState((current) => (DEMO_PREVIEW ? current : {
                   ...current,
                   ...rosterState(current, roster),
+                  rosterLoading: false,
+                  rosterLoaded: true,
+                  rosterError: null,
                 }))
               }
             } catch {
@@ -2414,6 +2447,9 @@ window.__ModuleLoader__.load({
                 setState((current) => (DEMO_PREVIEW ? current : {
                   ...current,
                   ...rosterState(current, roster),
+                  rosterLoading: false,
+                  rosterLoaded: true,
+                  rosterError: null,
                 }))
               }
             } catch {
@@ -2900,6 +2936,9 @@ window.__ModuleLoader__.load({
         width,
         composerRef,
         host,
+        rosterLoading,
+        rosterError,
+        onRetryRoster: retryRoster,
         onRetryHost: () => setHostAttempt((n) => n + 1),
         onToggleList: () => patch({ forceList: !state.forceList }),
         onToggleDetail: () => patch({ forceDetail: !state.forceDetail }),
@@ -2923,6 +2962,9 @@ window.__ModuleLoader__.load({
             low,
             connected: realConfigured,
             balance: realConfigured ? balanceText(state.realOverview?.balance) : null,
+            rosterLoading,
+            rosterError,
+            onRetryRoster: retryRoster,
             onSearchToggle: () => patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search }),
             onSearch: (search) => patch({ search }),
             onSelect: selectBot,
@@ -3002,7 +3044,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
@@ -3018,7 +3060,7 @@ window.__ModuleLoader__.load({
             { className: 'rb-tools' },
             h('button', { type: 'button', className: 'rb-icon', title: t('list.backToHarness'), 'aria-label': t('list.backToHarness'), onClick: onBackToHarness }, h(BackIcon)),
             h('button', { type: 'button', className: 'rb-icon', title: t('list.search'), 'aria-label': t('list.search'), 'aria-pressed': state.searchOpen ? 'true' : 'false', onClick: onSearchToggle }, h(SearchIcon)),
-            h('button', { type: 'button', className: 'rb-icon', title: t('list.newBot'), 'aria-label': t('list.newBot'), onClick: onNew }, '+'),
+            rosterLoading || rosterError ? null : h('button', { type: 'button', className: 'rb-icon', title: t('list.newBot'), 'aria-label': t('list.newBot'), onClick: onNew }, '+'),
           ),
         ),
         state.demo ? h('div', { className: 'rb-demo-banner', role: 'status' }, t('preview.demoBanner')) : null,
@@ -3042,12 +3084,18 @@ window.__ModuleLoader__.load({
         ) : h(
           'div',
           { className: 'rb-current' },
-          h('div', { className: 'rb-name' }, t('empty.heading')),
-          h('div', { className: 'rb-label' }, t('empty.body')),
+          h('div', { className: 'rb-name' }, rosterError ? t('list.rosterFailed') : rosterLoading || !state.rosterLoaded ? t('list.loading') : t('empty.heading')),
+          h('div', { className: 'rb-label' }, rosterError ? t('list.rosterFailedHint') : rosterLoading || !state.rosterLoaded ? '' : t('empty.body')),
         ),
         h(
           'div',
           { className: 'rb-chats' },
+          rosterError ? h(
+            'div',
+            { className: 'rb-roster-error', role: 'alert' },
+            h('span', null, rosterError === 'host_down' ? t('error.hostDown') : t('list.rosterFailed')),
+            h('button', { type: 'button', className: 'rb-btn rb-ghost rb-retry', onClick: onRetryRoster }, t('list.retry')),
+          ) : null,
           rows.length ? rows.map((bot) => {
             const name = botName(bot, t)
             const snippet = botSnippet(bot, t)
@@ -3077,16 +3125,20 @@ window.__ModuleLoader__.load({
               ),
               h('div', { className: 'rb-tm' }, botTime(bot, t)),
             )
-          }) : state.bots.length === 0
-            ? h(
-              'div',
-              { className: 'rb-firstrun' },
-              h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: onNew }, t('newBot.create')),
-              h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: onSetup }, t('setup.open')),
-            )
-            : state.search.trim()
-              ? h('div', { className: 'rb-empty-list' }, t('list.empty'))
-              : null,
+          }) : rosterError
+            ? null
+            : rosterLoading || !state.rosterLoaded
+              ? h('div', { className: 'rb-roster-loading', role: 'status' }, t('list.loading'))
+              : state.bots.length === 0
+                ? h(
+                  'div',
+                  { className: 'rb-firstrun' },
+                  h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: onNew }, t('newBot.create')),
+                  h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: onSetup }, t('setup.open')),
+                )
+                : state.search.trim()
+                  ? h('div', { className: 'rb-empty-list' }, t('list.empty'))
+                  : null,
         ),
         h(
           'div',
@@ -3914,6 +3966,25 @@ window.__ModuleLoader__.load({
         })
       }
       if (!selected) {
+        const rosterLoading = ctx.rosterLoading === true || ctx.host?.status === 'checking'
+        const rosterError = ctx.rosterError ?? (ctx.host?.status === 'down' ? 'host_down' : null)
+        if (rosterError || rosterLoading) {
+          return h(
+            'main',
+            { className: 'rb-main', 'data-screen': 'chat' },
+            h(
+              'div',
+              { className: 'rb-center-empty', role: rosterError ? 'alert' : 'status' },
+              h('h2', null, rosterError
+                ? (rosterError === 'host_down' ? t('error.hostDown') : t('list.rosterFailed'))
+                : t('list.loading')),
+              rosterError ? h('p', null, t('list.rosterFailedHint')) : null,
+              rosterError && ctx.onRetryRoster
+                ? h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: ctx.onRetryRoster }, t('list.retry'))
+                : null,
+            ),
+          )
+        }
         return h(
           'main',
           { className: 'rb-main', 'data-screen': 'chat' },

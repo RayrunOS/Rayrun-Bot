@@ -12,8 +12,9 @@ Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.4` 已通过 `publish.yml` 发布到 np
 dist-tag 指向它；`latest` 仍是手动发布的 `0.1.0-alpha.0`，没有稳定版。该版本包含
 workspace 绑定、primary/worker 委派、cloud host 自动刷新，以及 cloud host 计时和
 并行 projection。工作区当前 checkout 还包含未发布的 primary 自动创建 worker、worker
-聊天镜像、worker 管理/8 人上限、多 worker 路由、审批来源和委派进度（v1.1/v1.2/v1.3，
-2026-11-29/30 live）；发布前需 bump 版本。本项目依赖的
+聊天镜像、worker 管理/8 人上限、多 worker 路由、审批来源、委派进度和 roster
+加载/失败态（v1.1/v1.2/v1.3 及 roster 状态，2026-11-29/30 live）；发布前需 bump
+版本。本项目依赖的
 云电脑插件
 [`RayrunOS/dsh-rayrun-computer`](https://github.com/RayrunOS/dsh-rayrun-computer)
 是独立、可用的项目；本仓库的 bot 层已有可加载的插件壳、持久化本地名册、本地
@@ -86,7 +87,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 区域 | 状态 |
 | --- | --- |
 | 插件加载 | `packages/dsh-rayrun-bots` 作为 DSH bundle 加载；host half 提供同源 health 动作、`bots.*` 和 `session.*` RPC；health 报告 runtime 名称与可用性。 |
-| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。 |
+| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create（2026-11-30）。 |
 | 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。示例 bot 卡片和设置仍是页内预览。 |
 | 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
 | Session 与 transcript | Host half 持久化每 bot 的 `session.json` + `transcript.jsonl`，提供 `session.send/history/status`；队列单飞、失败脱敏、host 重启后普通 running turn 标为 interrupted。依赖 1.2.2+ 默认使用常驻 `cloudHost`：本地 host 在用户的 Rayrun 机器上注册并复用 `bot-host`，每个 turn 上传一条 task，云 host 执行后从 outbox 收取；委派开始时云 host 先向 primary outbox 写 `running+progress`，本地 status/collect 解析并以 `session.progress` 暴露，客户端 working 行显示 `Working with <worker>…`（2026-11-30），终态覆盖该文件；`cloudHost:false` 保留 detached 回退。依赖 1.1 使用 detached `dsh.start/status/result`：每 turn 一个 task id、每 bot 一个本地 git checkout、`reply.md` 收取，task id 持久化，host 重启后恢复 poll；页面关闭 + 本地 DSH 重启后继续，以及机器 stop/start 后的第二轮续接（A8），已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；1.0.x 回退单轮 `rayrun_agent`。cloudHost 的 dev、hosted 单 bot 聊天和 routine E2E 已通过；旧镜像以 `E_GUESTD_OUTDATED` 失败并提示更新电脑。`session.send` 在 bot 空闲且 detached 时等云端 task attach 后才返回；收到响应后 kill 本地 DSH 的 dev 验收已通过（见 §3.1）。队列中排在运行回合后面的消息仍只在本机排队，不等待云端接受。单轮真实一轮已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；示例 bot 仍是预览。 |
@@ -855,6 +856,14 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `/tmp/bot/delegation-progress-done.png`（临时文件，不入库）。测试机 destroy。
   限制：UI 5s 轮询，进度/完成最多滞后一个轮询周期；没有取消/排队，worker 行
   不标记 working。
+- roster 加载/失败态（2026-11-30，代码/测试 + 页面 smoke）：客户端把 roster 加载
+  分成 loading/loaded/error；`bots.list` 失败时保留已有 roster、显示错误与 Retry，
+  不再落到 `No bots yet` + Create；host 未完成/不可用时也不渲染 New bot，中心空态
+  同样显示 loading/error。`client-contract`、`locale-audit` 通过，全量
+  `test/*.mjs` 通过。页面 smoke（临时 profile，损坏 `superagent.json` 使
+  `bots.list` 返回 `E_SUPERAGENT_INVALID`）：列表显示 “Couldn't load your bots.”
+  + Retry，New bot 按钮缺失；修复记录后点 Retry 恢复 primary Superagent；截图
+  `/tmp/bot/roster-error.png`、`/tmp/bot/roster-retry.png`（临时文件，不入库）。
 - cloud host 自动刷新（2026-11-28，代码/测试）：host projection 返回整个
   manifest 的 SHA-256；runtime spec 增加 `DSH_BOT_HOST_DIGEST`。`ensureHost()`
   每回合比较运行中 runtime 的脚本路径、env、credentials 和 digest；不一致时，

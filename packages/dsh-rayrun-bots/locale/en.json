@@ -49,6 +49,10 @@
     "search": "Search",
     "searchPlaceholder": "Search bots",
     "newBot": "New bot",
+    "loading": "Loading bots…",
+    "rosterFailed": "Couldn't load your bots.",
+    "rosterFailedHint": "Check the Bots host and try again.",
+    "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
     "backToHarness": "Back to DeepSeek Harness"

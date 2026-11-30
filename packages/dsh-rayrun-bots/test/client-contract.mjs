@@ -67,6 +67,10 @@ const keys = new Set(flatten(en))
 const required = [
   'list.search',
   'list.newBot',
+  'list.loading',
+  'list.rosterFailed',
+  'list.rosterFailedHint',
+  'list.retry',
   'attention.needs',
   'attention.unread',
   'attention.working',

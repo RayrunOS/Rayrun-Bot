@@ -49,6 +49,10 @@
     "search": "搜索",
     "searchPlaceholder": "搜索 Bot",
     "newBot": "新建 Bot",
+    "loading": "正在加载 Bot…",
+    "rosterFailed": "无法加载 Bot 列表。",
+    "rosterFailedHint": "检查 Bots host 后重试。",
+    "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
     "backToHarness": "回到 DeepSeek Harness"

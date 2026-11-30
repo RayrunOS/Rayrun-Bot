@@ -121,5 +121,9 @@
   写 `running+progress`，本地 session 暴露 `progress`，working 行显示
   `Working with <worker>…`；live 页面见 [`../12-status.md`](../12-status.md) §3.1。
   UI 5s 轮询、取消/排队和 worker 行 presence 仍未做。
-- 仍未完成：加载失败态（P1）、presence 六态、结构化 transcript event、beta
-  发布。多 worker 并行、group chat 仍不做。
+- **P1 加载/失败态（2026-11-30）**：已实现。roster 有 loading/loaded/error；
+  `bots.list` 失败时保留已有 roster、显示错误与 Retry，不落到 `No bots yet` +
+  Create；host 未就绪时也不渲染 New bot。页面 smoke 见
+  [`../12-status.md`](../12-status.md) §3.1。
+- 仍未完成：presence 六态、结构化 transcript event、beta 发布。多 worker 并行、
+  group chat 仍不做。
