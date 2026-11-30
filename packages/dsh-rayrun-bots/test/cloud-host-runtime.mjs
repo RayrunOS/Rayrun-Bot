@@ -375,6 +375,21 @@ check('status stays running until the outbox exists, then collect returns the re
   assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply' })
 })
 
+check('status and collect carry delegation progress from a running outbox', async () => {
+  const { root, runtime, files } = setup()
+  const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const outbox = `.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`
+  const progress = { phase: 'worker', targetBotId: 'writer', targetBotName: 'Writer' }
+  files.set(outbox, JSON.stringify({
+    schema: 1, botId: bot.id, taskId: started.taskId, running: true, progress, at: '2026-11-30T00:00:00.000Z',
+  }))
+  assert.deepEqual(await runtime.status({ detached: started }), { running: true, progress })
+  assert.deepEqual(await runtime.collect({ detached: started }), { running: true, progress })
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'done' }))
+  assert.deepEqual(await runtime.status({ detached: started }), { running: false })
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'done' })
+})
+
 check('collect carries one bot creation request from the outbox', async () => {
   const { root, runtime, files } = setup()
   const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })

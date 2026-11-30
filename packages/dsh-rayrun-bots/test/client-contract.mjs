@@ -95,6 +95,7 @@ const required = [
   'approval.stopConfirmAction',
   'approval.cancel',
   'chat.working',
+  'chat.workingWith',
   'chat.simulatedReply',
   'chat.simulatedSnippet',
   'chat.simulatedApprovalTitle',

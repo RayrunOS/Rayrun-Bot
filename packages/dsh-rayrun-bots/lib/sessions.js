@@ -749,7 +749,20 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
   const active = new Map()
   const detachedPolls = new Map()
   const acceptances = new Map()
+  const progressByBot = new Map()
   const pollDelay = Number.isInteger(detachedPollMs) && detachedPollMs > 0 ? detachedPollMs : DEFAULT_DETACHED_POLL_MS
+
+  /** Attach in-memory delegation progress to a public session, if any. */
+  function withProgress(session) {
+    if (session === null) return session
+    const progress = progressByBot.get(session.botId)
+    return progress === undefined ? session : { ...session, progress }
+  }
+
+  function setProgress(botId, progress) {
+    if (progress === undefined) return
+    progressByBot.set(botId, progress)
+  }
 
   function detachedCapable() {
     return runtime.available === true
@@ -857,12 +870,14 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
     const done = new Promise((resolve) => { resolveDone = resolve })
     const record = { taskId, cancelled: false, timer: null, failures: 0, done, resolveDone }
     detachedPolls.set(botId, record)
+    progressByBot.delete(botId)
 
     const stop = () => {
       if (record.cancelled) return
       record.cancelled = true
       if (record.timer) clearTimeout(record.timer)
       detachedPolls.delete(botId)
+      progressByBot.delete(botId)
       resolveDone()
     }
     const schedule = (delay = pollDelay) => {
@@ -888,6 +903,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
         if (record.cancelled) return
         if (state?.running === true) {
           record.failures = 0
+          setProgress(botId, state.progress)
           schedule()
           return
         }
@@ -900,6 +916,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
         if (record.cancelled) return
         if (collected?.running === true) {
           record.failures = 0
+          setProgress(botId, collected.progress)
           schedule()
           return
         }
@@ -1041,6 +1058,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
       record.resolveDone()
     }
     detachedPolls.clear()
+    progressByBot.clear()
   }
 
   resumeDetached()
@@ -1048,8 +1066,11 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
   return {
     send,
     sendAccepted,
-    status: (botId) => store.status(botId),
-    history: (botId, options) => store.history(botId, options),
+    status: (botId) => withProgress(store.status(botId)),
+    history: (botId, options) => {
+      const body = store.history(botId, options)
+      return body.session === null ? body : { ...body, session: withProgress(body.session) }
+    },
     computer: (botId) => store.computer(botId),
     settled,
     close,

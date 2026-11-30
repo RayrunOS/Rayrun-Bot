@@ -38,6 +38,25 @@ const DELEGATION_MAX_WORKERS = 8
 const DELEGATION_MAX_BYTES = 64 * 1024
 const BOT_CREATE_MAX_BYTES = 16 * 1024
 const DELEGATION_MIRROR_MAX_BYTES = 32 * 1024
+const PROGRESS_NAME_MAX = 80
+const PROGRESS_ID_MAX = 80
+
+/** Display-only delegation progress from a non-final outbox record. */
+function progressOf(value) {
+  const progress = value?.progress
+  if (progress === null || typeof progress !== 'object' || Array.isArray(progress)) return undefined
+  const targetBotName = typeof progress.targetBotName === 'string' ? progress.targetBotName.trim() : ''
+  if (targetBotName === '' || targetBotName.length > PROGRESS_NAME_MAX
+    || /[\u0000-\u001f\u007f]/.test(targetBotName)) return undefined
+  const targetBotId = typeof progress.targetBotId === 'string'
+    ? progress.targetBotId.trim().slice(0, PROGRESS_ID_MAX)
+    : ''
+  return {
+    phase: progress.phase === 'summary' ? 'summary' : 'worker',
+    targetBotId,
+    targetBotName,
+  }
+}
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** One host process serves every bot on the machine. */
@@ -554,7 +573,18 @@ export function createCloudHostRuntime({
       const botId = botIdFromDetached(detached)
       const paths = filePaths(botId, detached.taskId)
       const outbox = await readFile(detached.sandbox, paths.outbox)
-      return { running: outbox === null }
+      if (outbox === null) return { running: true }
+      let value
+      try {
+        value = JSON.parse(outbox)
+      } catch {
+        throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host wrote an invalid outbox file.')
+      }
+      if (typeof value?.reply === 'string' && value.reply.trim() !== '') return { running: false }
+      if (typeof value?.error === 'string' && value.error.trim() !== '') return { running: false }
+      const progress = progressOf(value)
+      if (progress !== undefined) return { running: true, progress }
+      return { running: false }
     },
     async collect({ detached } = {}) {
       const botId = botIdFromDetached(detached)
@@ -571,6 +601,8 @@ export function createCloudHostRuntime({
         throw rayrunFailure(ERROR_CODES.workerNoReply, `The cloud bot host failed the turn: ${value.error.slice(0, 500)}`)
       }
       if (typeof value?.reply !== 'string' || value.reply.trim() === '') {
+        const progress = progressOf(value)
+        if (progress !== undefined) return { running: true, progress }
         throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned no reply.')
       }
       if (value.bots !== undefined) {

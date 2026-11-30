@@ -125,6 +125,41 @@ check('a primary delegation runs the worker and writes only the final summary', 
   assert.equal(calls[1].sourceBotName, 'Weekly Watch')
 })
 
+check('writes delegation progress to the primary outbox before the worker finishes', async () => {
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  const { host } = makeHost({
+    agent: async (input) => {
+      if (input.botId === WORKER) {
+        await gate
+        return 'Worker done.'
+      }
+      if (input.text.includes('You asked teammate')) return 'Final summary.'
+      return 'Delegating.\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
+    },
+  })
+  inbox(host, PRIMARY, '0001.json', TASK)
+  const running = host.processNext()
+  const outboxPath = path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`)
+  let progress = null
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    if (existsSync(outboxPath)) {
+      progress = readJson(outboxPath)
+      if (progress?.running === true) break
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.equal(progress.running, true)
+  assert.deepEqual(progress.progress, { phase: 'worker', targetBotId: WORKER, targetBotName: 'Weekly Watch' })
+  assert.equal(Object.hasOwn(progress, 'reply'), false)
+  release()
+  const result = await running
+  assert.equal(result.reply, 'Final summary.')
+  const finalOutbox = readJson(outboxPath)
+  assert.equal(finalOutbox.reply, 'Final summary.')
+  assert.equal(Object.hasOwn(finalOutbox, 'running'), false)
+})
+
 check('an over-limit roster runs the primary without delegation', async () => {
   const calls = []
   const { host } = makeHost({ agent: async (input) => { calls.push(input); return 'Direct answer.' } })

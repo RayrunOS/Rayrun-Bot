@@ -515,6 +515,18 @@ export function createCloudHost(options = {}) {
     }
   }
 
+  /**
+   * Write a non-final progress record to the bot's outbox. The local host
+   * already polls this file, so no extra file RTT is added; the final result
+   * overwrites it. It is display-only and never grants anything.
+   */
+  function writeProgress(botId, task, progress) {
+    const paths = pathsFor(botId)
+    atomicJson(path.join(paths.outbox, `${task.id}.json`), {
+      schema: 1, botId, taskId: task.id, running: true, progress, at: now(),
+    })
+  }
+
   function writeResult(botId, task, reply, bots = [], delegations = []) {
     const paths = pathsFor(botId)
     const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
@@ -756,6 +768,11 @@ export function createCloudHost(options = {}) {
       updatedAt: now(),
     }
     writeDelegation(record)
+    writeProgress(botId, task, {
+      phase: 'worker',
+      targetBotId: worker.id,
+      targetBotName: worker.name,
+    })
     log('delegation-start', { botId, taskId: task.id, delegationId: record.id, targetBotId: worker.id })
 
     const workerTask = { id: record.id, origin: 'chat', text: parsed.task }

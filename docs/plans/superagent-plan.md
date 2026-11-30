@@ -487,6 +487,22 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 限制：只镜像 task 和最终 reply，不镜像 worker 的完整中间 transcript；worker
   本地忙时这次镜像会跳过。
 
+## v1.3 — 委派进度（2026-11-30）
+
+- cloud host 在委派开始时向 primary outbox 写非终态 `running+progress`
+  （`phase:worker`、`targetBotId`、`targetBotName`），复用本地已有的 outbox
+  轮询，不增加文件 RTT；终态结果覆盖该文件。
+- 本地 `cloud-host-runtime.status/collect` 解析并校验进度，session runner 以
+  内存 `session.progress` 暴露（不写入 `session.json`）；客户端 working 行显示
+  `Working with <worker>…`，没有进度时保持 `Working…`。
+- live（2026-11-30，一次性 `rayrun-bot-progress-20261130` + `slow-writer`
+  执行 `sleep 30`）：host `session.history` 从 queued 起携带 progress，页面
+  8s 时显示 `Working with Slow Writer…`，idle 后下一轮轮询移除；测试机
+  destroy。截图 `/tmp/bot/delegation-progress.png`、
+  `/tmp/bot/delegation-progress-done.png`。
+- 限制：UI 5s 轮询，进度/完成最多滞后一个轮询周期；没有取消/排队；worker 行
+  不标 working；`phase:summary` 字段已保留但 UI 暂不区分。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免

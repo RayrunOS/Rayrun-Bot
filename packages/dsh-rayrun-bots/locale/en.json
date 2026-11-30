@@ -16,6 +16,7 @@
   },
   "chat": {
     "working": "Working…",
+    "workingWith": "Working with {name}…",
     "fromSuperagent": "Superagent",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
     "simulatedSnippet": "Needs approval: simulated result",

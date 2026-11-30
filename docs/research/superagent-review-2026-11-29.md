@@ -117,5 +117,9 @@
   host 生成的 `source: {botId,name}`；本地 schema 校验并把 source 绑定进 action
   hash；卡片显示 `via Writer`，不再显示误导性的 `From this chat`。测试与页面
   smoke 见 [`../12-status.md`](../12-status.md) §3.1。
-- 仍未完成：委派进度/加载失败态（P1）、presence 六态、结构化 transcript
-  event、beta 发布。多 worker 并行、group chat 仍不做。
+- **P1 委派进度（2026-11-30）**：已实现。cloud host 在委派开始时向 primary outbox
+  写 `running+progress`，本地 session 暴露 `progress`，working 行显示
+  `Working with <worker>…`；live 页面见 [`../12-status.md`](../12-status.md) §3.1。
+  UI 5s 轮询、取消/排队和 worker 行 presence 仍未做。
+- 仍未完成：加载失败态（P1）、presence 六态、结构化 transcript event、beta
+  发布。多 worker 并行、group chat 仍不做。

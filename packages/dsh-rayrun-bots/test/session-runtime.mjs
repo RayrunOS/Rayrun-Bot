@@ -227,6 +227,41 @@ check('a detached turn survives a runner restart and is collected later', async 
   second.close()
 })
 
+check('delegation progress is visible while a detached turn runs and clears after', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const bot = bots.create({ name: 'Progress Bot', label: 'Shows progress' })
+  const localDir = path.join(root, 'bots', bot.id, 'workspace')
+  let running = true
+  const runner = openSessionRunner({
+    stateRoot: root,
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-progress',
+      available: true,
+      detached: true,
+      async start() { return { taskId: 'task-progress', sandbox: 'box', localDir, timeoutSeconds: 900 } },
+      async status() {
+        return running
+          ? { running: true, progress: { phase: 'worker', targetBotId: 'writer', targetBotName: 'Writer' } }
+          : { running: false }
+      },
+      async collect() { return { text: 'done' } },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  void runner.send(bot.id, 'delegate please')
+  await until(() => runner.status(bot.id)?.progress?.targetBotName === 'Writer', 'progress did not appear')
+  assert.equal(runner.history(bot.id).session.progress.targetBotName, 'Writer')
+  running = false
+  await runner.settled(bot.id)
+  assert.equal(runner.status(bot.id).progress, undefined)
+  assert.equal(runner.history(bot.id).session.progress, undefined)
+  runner.close()
+})
+
 check('a delegation conversation is mirrored into the worker session once', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

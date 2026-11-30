@@ -44,6 +44,7 @@ window.__ModuleLoader__.load({
   },
   "chat": {
     "working": "Working…",
+    "workingWith": "Working with {name}…",
     "fromSuperagent": "Superagent",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
     "simulatedSnippet": "Needs approval: simulated result",
@@ -508,6 +509,7 @@ window.__ModuleLoader__.load({
   },
   "chat": {
     "working": "正在处理…",
+    "workingWith": "正在和 {name} 一起处理…",
     "fromSuperagent": "Superagent",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
     "simulatedSnippet": "待审批：模拟结果",
@@ -2385,8 +2387,23 @@ window.__ModuleLoader__.load({
             ])
             if (cancelled) return
             updateBot(selected.id, (bot) => {
-              if (bot.working || sessionWorking(history.session)) {
-                return applyApprovals(bot, body.approvals, t)
+              const stillWorking = sessionWorking(history.session)
+              if (bot.working || stillWorking) {
+                const next = applyApprovals(bot, body.approvals, t)
+                if (!history.session) return next
+                // Keep local optimistic messages while a turn runs, but still
+                // refresh the session so delegation progress reaches the UI.
+                const workingId = `working-${next.id}`
+                const withoutWorking = next.messages.filter((entry) => entry.id !== workingId)
+                return {
+                  ...next,
+                  session: history.session,
+                  working: stillWorking,
+                  attention: stillWorking ? 'working' : next.attention,
+                  messages: stillWorking
+                    ? [...withoutWorking, { id: workingId, kind: 'working' }]
+                    : withoutWorking,
+                }
               }
               const next = applySession(bot, history, t, { append: true })
               return applyApprovals(next, body.approvals, t)
@@ -3256,7 +3273,17 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'rb-thread', ref: threadRef },
           bot.messages.length ? bot.messages.map((entry) => {
-            if (entry.kind === 'working') return h('div', { key: entry.id, className: 'rb-working-row', role: 'status' }, h('span', { className: 'rb-dot rb-working', 'aria-hidden': 'true' }), t('chat.working'))
+            if (entry.kind === 'working') {
+              const teammate = typeof bot.session?.progress?.targetBotName === 'string'
+                ? bot.session.progress.targetBotName
+                : ''
+              return h(
+                'div',
+                { key: entry.id, className: 'rb-working-row', role: 'status' },
+                h('span', { className: 'rb-dot rb-working', 'aria-hidden': 'true' }),
+                teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working'),
+              )
+            }
             if (entry.kind === 'error') {
               return h(
                 'div',

@@ -16,6 +16,7 @@
   },
   "chat": {
     "working": "正在处理…",
+    "workingWith": "正在和 {name} 一起处理…",
     "fromSuperagent": "Superagent",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
     "simulatedSnippet": "待审批：模拟结果",
