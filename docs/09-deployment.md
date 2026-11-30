@@ -235,8 +235,10 @@ credential 创建新机，复制
 
 第 2 步的 Rayrun 登录和云电脑创建经云电脑插件的同源 RPC 真正到达 Rayrun；本地
 routine 已能在 host 存活时入队普通 turn，详情面板的创建/暂停/删除已在本地 DSH
-页面验证，但本地 mode 尚未等待一次自动触发；cloudHost 模式的云端 routine 调度
-已在 dev/test 环境 live E2E 通过（2026-11-24），生产 R-G008 已部署且 hosted
+页面验证；本地 mode 的真实 scheduler 自动触发已于 2026-11-29 验证（无 token 时
+失败关闭，见 [`10-rayrun-verification.md`](10-rayrun-verification.md)）。cloudHost
+模式的云端 routine 调度已在 dev/test 环境 live E2E 通过（2026-11-24），生产 R-G008
+已部署且 hosted
 routine E2E 已通过（`CLOUD_ROUTINE_PROD_OK`，2026-11-24）。云 bot 自主
 审批提案和更多受控动作已部分打通。
 host 的 `session.*` 已可执行一轮；真实 bot 的审批卡和本地 typed
@@ -374,7 +376,10 @@ Release），不在本 workflow 里；`alpha` 当前是 `0.1.1-alpha.4`，`lates
 ### 7.1 自动部署到 Rayrun 沙盒（可选，暂时停用）
 
 `.github/workflows/checks.yml` 的 `deploy` job 目前是 `if: false`，不会触发
-sandbox 部署；下面的流程保留为脚本和恢复参考。它恢复后在 push 到 main（且
+sandbox 部署；下面的流程保留为脚本和恢复参考。2026-11-29 恢复预演确认 create 时
+egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持
+`--public-url` 且拒绝公网绑定；job 继续停用，详见
+[`10-rayrun-verification.md`](10-rayrun-verification.md)。它恢复后在 push 到 main（且
 `packages/dsh-rayrun-bots/**` 有变更）或手动 `workflow_dispatch` 时运行，必须等
 `checks` 和 `dsh-plugin` 两个矩阵通过。它：
 

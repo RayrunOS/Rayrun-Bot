@@ -368,6 +368,13 @@
   一次本地 scheduler 自动触发（触发路径由 fake runtime 集成测试覆盖）。截图
   `/tmp/bot/routines-ui.png`（临时文件，不入库）。详见
   [`12-status.md`](12-status.md) §3.1。
+- 本地 routine scheduler 真实触发（2026-11-29，本机 DSH `0.2.2-rc.5`，临时
+  `cloudHost:false` profile，无 Rayrun token）：1 分钟 routine 于 15:38:50.016Z
+  被真实 scheduler 触发（`lastRunAt` 写入，`nextAt` 推进到 15:39:50.016Z）；
+  transcript 写入 `origin: routine` 的用户消息；因未连接 Rayrun，session 以
+  `E_TOKEN_REQUIRED` 失败关闭，未接触任何机器。该测试验证触发和失败关闭，
+  不验证成功回合；成功回合的 cloudHost routine E2E 见上。证据
+  `/tmp/local-routine-live/evidence.json`（临时文件，不入库）。
 - v0.1 失败/续接/恢复 live（2026-11-24，同一 dev daemon / 机器 / scoped token，
   token_id `cd0f5810…`）：无 token 发送时 session `failed`、`E_TOKEN_REQUIRED`，
   无 bot 回复；保存 token 后下一轮 `RECOVERED_OK`。同轮修复
@@ -685,6 +692,20 @@
   创建带 `egress_allow: ['registry.npmjs.org']` 的 `dsh-ci-deploy-2`，pnpm 下载仍
   `ENOTFOUND`。两次 sandbox 均 Stopped、未 destroy。deploy job 随后改为
   `if: false` 暂时停用；run `45629800138` 的 checks 全绿、deploy skipped。
+- CI deploy 恢复预演（2026-11-29，本机 + localhost 代理，生产 API）：用
+  `0.1.1-alpha.4` tarball 新建 `dsh-deploy-rhearsal-20261129`
+  （`deepseek-harness@1`，2 vCPU / 4 GB，create 时
+  `egress: { allow: ['registry.npmjs.org'] }`）。create-time egress 生效：
+  pnpm bootstrap、tarball 上传和 `dsh plugin add` 均成功，无 `ENOTFOUND`。
+  重启 `dsh web` 失败：镜像 DSH `0.2.0-rc.2` 不识别 `--public-url`；
+  `--host 0.0.0.0` 被 DSH 以安全理由拒绝；`--host 10.42.0.166` 被 webserver
+  配置拒绝（只接受 `127.0.0.1`/`0.0.0.0`）；`--host 127.0.0.1` 无法被公网
+  ingress 访问。沙盒内手动升级 DSH 也不可行：`npm install -g
+  @deepseek-ai/dsh@0.2.2-rc.5` 在 egress 只放行 npm registry 的沙盒里运行 8+
+  分钟、约 1.1 GB 仍未完成（日志只有一条 deprecation 警告），`dsh --version`
+  仍为 `0.2.0-rc.2`；已终止。脚本按契约 stop、未 destroy；预演 sandbox 记录后
+  destroy。deploy job 仍为 `if: false`；恢复需平台镜像升级到支持 `--public-url`
+  的 DSH（本机 `0.2.2-rc.5` 支持）或重新设计 job。真实 CI run 未执行。
 - 打包产物安装（2026-11-22，本机 DSH `0.2.2-rc.5`；本地打包检查）：`npm pack` 生成
   15 个文件的 tarball（host/client、locale、`lib/*.js`、bundle patch、icon、README、
   LICENSE；54.6 kB），`test/`、`docs/`、`tools/` 未进入；`dsh plugin --profile
@@ -929,7 +950,9 @@
   approval 的 Deny+Continue、approve+本地执行，以及总结阶段 kill host 后只补
   总结（2026-11-28，见 [`12-status.md`](12-status.md) §3.1）；仍缺总结轮再次
   输出 approval block 的 live 模型抑制（`proposal-agent` wrapper 确定性测试
-  已覆盖）；合盖后重新委派、primary 自动创建 worker 和 worker 聊天镜像已 live；仍缺多 worker；
+  已覆盖）；合盖后重新委派、primary 自动创建 worker 和 worker 聊天镜像已 live；
+  多 worker 路由已 live（两个 worker 分别委派，2026-11-29，见
+  [`12-status.md`](12-status.md) §3.1）；并行/同轮多委派仍未验证；
 - 零余额宽限/force-destroy 行为（R-G009，不做破坏性验证）；
 - 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）。
 

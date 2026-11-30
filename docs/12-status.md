@@ -95,7 +95,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 用量 | 详情面板的电脑块和用量块，以及 Settings 的用量行，读取真实机器状态、余额与机时。 |
 | 更新提示 | Settings → 更新 通过同源 RPC `update.check` 读取官方 npm dist-tags；显示当前/最新版本与可复制命令，不下载、不安装、不改 profile、不发送 token。只读，用户点击触发，没有自动检查或遥测。 |
 | 电脑更新 | Settings → Bot 的电脑 显示共用电脑与当前镜像；确认后通过 host `computer.update` 换镜像：旧机改名、新机用原名称/cloudHost 时 `dsh-bot@1`（否则 `deepseek-harness@1`）/自动选中的 DeepSeek credential 创建，复制 workspace 和登录配置路径；迁移成功后销毁旧机（用户确认更新即明确请求），失败回滚；最后销毁失败时保留新机、停止旧机并报告。每次更新创建计费机器，必须显式确认。 |
-| 测试 | Host/client 名册接线、session/transcript、`rayrun_agent`/detached adapter、per-bot workspace 与审批协议由普通 Node 契约测试覆盖；客户端 session 失败路径、单轮真实一轮、页面关闭 + host 重启后的 detached 收取，以及机器 stop/start 后的第二轮续接另有本机页面 smoke。包清单、locale、RPC、客户端、名册、session、runtime、workspace、审批和 tarball 内容都有检查；cloud host 11 项、cloud host delegation 18 项、cloud host routines 8 项、DSH agent 5 项、host projection 6 项、runtime.* client 5 项、detached runtime 18 项、cloud host runtime adapter 27 项、session 26 项、dependency 14 项、computer update 9 项、RPC 契约 43 项、cloud host proposal 11 项、approval executor 7 项、cloud approval bridge 6 项、routines 16 项、cloud routine bridge 7 项、cloud routine E2E 1 项、routine results 6 项纯 Node 检查，runtime.* client 与 cloud host 另有 dev live 联调，cloudHost adapter 另有页面 E2E（手动、自动 projection 与多 bot 单 host），审批卡另有拒绝/失败关闭与 Continue 按钮的页面 E2E。Routine 页面另做本地 DSH + Firefox smoke：真实表单创建、暂停、删除并写入 routines.json（2026-11-23，无 Rayrun token），截图 `/tmp/bot/routines-ui.png`（临时文件，不入库）；本地 mode 尚未等待一次 scheduler 自动触发；cloudHost mode 的 dev live E2E 已通过（2026-11-24，见 §3.1）。2026-11-25 clean alpha.1 安装另做生产两 bot 单 host 与 headless Firefox golden/审批 Deny/Allow E2E（见 §3.1）。 |
+| 测试 | Host/client 名册接线、session/transcript、`rayrun_agent`/detached adapter、per-bot workspace 与审批协议由普通 Node 契约测试覆盖；客户端 session 失败路径、单轮真实一轮、页面关闭 + host 重启后的 detached 收取，以及机器 stop/start 后的第二轮续接另有本机页面 smoke。包清单、locale、RPC、客户端、名册、session、runtime、workspace、审批和 tarball 内容都有检查；cloud host 11 项、cloud host delegation 18 项、cloud host routines 8 项、DSH agent 5 项、host projection 6 项、runtime.* client 5 项、detached runtime 18 项、cloud host runtime adapter 27 项、session 26 项、dependency 14 项、computer update 9 项、RPC 契约 43 项、cloud host proposal 11 项、approval executor 7 项、cloud approval bridge 6 项、routines 16 项、cloud routine bridge 7 项、cloud routine E2E 1 项、routine results 6 项纯 Node 检查，runtime.* client 与 cloud host 另有 dev live 联调，cloudHost adapter 另有页面 E2E（手动、自动 projection 与多 bot 单 host），审批卡另有拒绝/失败关闭与 Continue 按钮的页面 E2E。Routine 页面另做本地 DSH + Firefox smoke：真实表单创建、暂停、删除并写入 routines.json（2026-11-23，无 Rayrun token），截图 `/tmp/bot/routines-ui.png`（临时文件，不入库）；本地 mode 的 scheduler 真实自动触发已于 2026-11-29 验证（无 token 时以 `E_TOKEN_REQUIRED` 失败关闭，见 §3.1）；cloudHost mode 的 dev live E2E 已通过（2026-11-24，见 §3.1）。2026-11-25 clean alpha.1 安装另做生产两 bot 单 host 与 headless Firefox golden/审批 Deny/Allow E2E（见 §3.1）。 |
 | 审批执行 | 协议后端（request/decision schema、canonical actionHash、TTL、幂等/重放/错 bot 负向测试、审计、`approvals.list/get/decide/propose/sync`）已实现。ADR-019（2026-11-23）把本地 DSH host 定为本地 typed 动作的审批权威与执行方：`approvals.decide` 批准后由本地 executor 执行 `rayrun.machine.start/stop/pause/resume`，先写 `executing` claim，拒绝/过期/重放/崩溃 claim 失败关闭；客户端真实卡片已接。云端 proposal bridge 已接并 live 验证：云 bot 在回复末尾输出结构化 `rayrun-approval` block，cloud host 解析后写 proposal（`propose.mjs` 保留为可选 shell 路径），本地用 `rayrun_files` 导入并去重，结果写回 `approval-results/`；机器停机时结果先落本地 outbox，下次 Running 补传。start/stop/pause/resume、denial、Continue 均真机通过。下一轮 prompt 会带最近审批结果，bot 无工具直接回答 approved/done/Running 或 denied/not_executed。本地 routine 轮次会把 `origin: routine` 传到 cloud task，云端提案标为 background 并沿用 30 分钟 TTL。其他动作和云端凭据动作仍未完成；平台隔离仍用于云端凭据（ADR-001）。云端 agent 在容器内 `danger-full-access` 是设计（ADR-020），审批不是 containment。`rayrun_agent` adapter 不拦截外部动作，prompt 指引不是安全边界。 |
 | 发布 | `dsh-rayrun-bots@0.1.1-alpha.4` 已通过 `publish.yml` 从 `v0.1.1-alpha.4` GitHub Prerelease 发布（OIDC，run `46136892767`，`_npmUser=GitHub Actions`；tag `3d72033`）；npm `alpha` tag 指向 0.1.1-alpha.4，`latest` 仍是手动发布的 0.1.0-alpha.0（prerelease 不移动 latest，符合 workflow 契约）。`0.1.1-alpha.3` 是上一版，包含 workspace 绑定、superagent 委派和 cloud host 自动刷新；alpha.4 增加 cloud host 计时和并行 projection。依赖 `dsh-rayrun-computer` 最新为 `1.3.2`（`1.2.2` 起返回 machine.credentials，`1.3.0` 起有 credentials.save，`1.3.2` 起缓存文件/runtime 调用的机器状态；`1.2.1` 不含 RC-017）。一条 `dsh plugin add` 安装两个包的路径已用官方 registry 验证：两个 bundle 都被选中、两个插件都加载、health `ok`。只安装 bots 包即使声明依赖也不会启用依赖 bundle。alpha.4 在干净 `HOME` 安装后 health 与 pinned live 计时通过（见 §3.1）。 |
 
@@ -190,8 +190,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   bot、scheduler 入队后成为普通持久 session turn、`origin: routine` 进入 session
   和 cloud task 并被 proposal parser 映射为 `background`、timer unref。本地 DSH +
   Firefox 页面 smoke（2026-11-23，无 Rayrun token）已通过真实详情面板创建、暂停、
-  删除一条 routine，并确认 `routines.json`；未等待一次本地 scheduler 自动触发
-  （触发路径由 fake runtime 集成测试覆盖）。cron 和事件触发未实现。
+  删除一条 routine，并确认 `routines.json`；当时未等待一次本地 scheduler 自动触发
+  （触发路径由 fake runtime 集成测试覆盖；真实触发已于 2026-11-29 补验，见本文
+  2026-11-29 的 routine 触发记录）。cron 和事件触发未实现。
 - 云端 routines 实现与 fake 覆盖（2026-11-23）：`cloud-host/lib/routines.mjs`
   校验镜像定义，`enqueueDueRoutines` 先写 `routines-state.json` claim 再写
   inbox task；任务带 `origin: routine` 和 `routineId`；执行前用镜像的 `bot.json`
@@ -814,6 +815,21 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
     worker、第 9 个 409、删除 Temp Worker 并回退到 Superagent。截图
     `/tmp/bot/worker-management.png`、`/tmp/bot/worker-management-after.png`，
     证据 `/tmp/cap-ui/evidence.json`（临时文件，不入库）。
+- 多 worker 委派路由 live（2026-11-29，本地 `0.1.1-alpha.4` checkout + 依赖
+  `1.3.2`，一次性 `rayrun-bot-multiworker-20261129`，测试后 destroy）：roster 含
+  `writer-a` / `writer-b`；两轮分别显式点名 Writer A / Writer B，delegation record
+  的 `targetBotId` 分别为 `writer-a` / `writer-b`，worker transcript 各 2 行
+  （user + bot），primary task 的 roster 同时包含两个 worker；本地两个 worker 会话
+  各自收到一条 `from: superagent` 的委派消息和对应回复，未选中 worker 无记录；
+  attach 1827ms / 637ms，总时长 11.9s / 9.7s。证据
+  `/tmp/multiworker-live/evidence.json`（临时文件，不入库）。
+- 本地 routine scheduler 真实自动触发（2026-11-29，本机 DSH `0.2.2-rc.5`，临时
+  `cloudHost:false` profile，无 Rayrun token）：创建 1 分钟 routine 后，真实
+  scheduler 于 15:38:50.016Z 触发（`lastRunAt` 写入，`nextAt` 推进到
+  15:39:50.016Z）；transcript 写入 `origin: routine` 的用户消息；因未连接 Rayrun，
+  session 以 `E_TOKEN_REQUIRED` 失败关闭，未接触任何机器。该测试验证真实触发和
+  失败关闭，不验证成功回合；成功回合由 cloudHost routine E2E 覆盖。证据
+  `/tmp/local-routine-live/evidence.json`（临时文件，不入库）。
 - cloud host 自动刷新（2026-11-28，代码/测试）：host projection 返回整个
   manifest 的 SHA-256；runtime spec 增加 `DSH_BOT_HOST_DIGEST`。`ensureHost()`
   每回合比较运行中 runtime 的脚本路径、env、credentials 和 digest；不一致时，
@@ -916,14 +932,13 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   Ticket/Report/Thread Subscription。delegated approval 的 Deny+Continue 和
   approve+本地执行均已 live；总结轮再输出 block 的 live 抑制未强制复现
   （模型按 summary prompt 省略，wrapper 级确定性测试覆盖）；总结阶段 kill host
-  的恢复已 live；合盖后重新委派已 live；多 worker 仍待补。
+  的恢复已 live；合盖后重新委派已 live；多 worker 路由已 live（两个 worker 分别
+  委派，2026-11-29）；同轮多委派/并行仍不在范围内。
 - Rayrun 账号存储配额：2026-11-27 查询已用 504/512 GiB，创建新沙箱返回 409
   `resource_exhausted`；A6 改用已有的 `dsh-bot@1` 测试机。同日按用户明确清理授权
   destroy 13 台旧测试机。2026-11-28 又按用户授权 destroy `rayrun-bot-prod-e2e`；
   账号 live machines=0，期间两次创建 `dsh-bot@1` 测试机均成功（未再报 409），
   但配额读数仍未重新查询。
-- 本地 routine scheduler 的真实自动触发：fake 集成测试覆盖了到期入队，但尚未等待
-  一次真实本地 scheduler 自动触发；页面创建/启停/删除已 smoke。
 - 能拦住 worker 的远程审批执行：ADR-019 已让本地 host 对 typed 机器
   start/stop/pause/resume 做审批/执行，真实 cloud proposal、denial/Continue 和下一轮
   context live E2E 已通过；其他动作和云端凭据动作仍未完成。云端 agent 在云电脑容器
@@ -951,7 +966,14 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `dsh-ci-deploy-2` 在 2026-11-25 查询时为 Running，2026-11-26 查询为 Stopped、
   未 destroy。停用后的 checks
   run `45629800138` 全绿，deploy job 显示 skipped；npm 发布、普通测试和 checks
-  不受影响。
+  不受影响。2026-11-29 恢复预演（本机 + localhost 代理，生产 API）确认 create 时
+  `egress: { allow: ['registry.npmjs.org'] }` 生效：pnpm bootstrap、tarball 上传和
+  `dsh plugin add` 均成功，无 ENOTFOUND。但镜像 `deepseek-harness@1` 的 DSH
+  `0.2.0-rc.2` 不支持 `dsh web --public-url`，拒绝 `--host 0.0.0.0`（安全设计），
+  webserver 又只接受 `127.0.0.1`/`0.0.0.0`，因此无法在公网 6080 暴露 web UI；
+  沙盒内升级 DSH 8+ 分钟/约 1.1 GB 仍未完成，也未作为恢复路径。预演 sandbox 已
+  stop、随后 destroy。恢复需平台镜像升级到支持 `--public-url` 的 DSH（本机
+  `0.2.2-rc.5` 支持），或重新设计该 job；job 仍为 `if: false`，未执行真实 CI run。
 ## 5. 平台缺口
 
 以下能力依赖 Rayrun 平台，不是本仓库能单独补上的：
