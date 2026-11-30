@@ -17,7 +17,7 @@ const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const CONTROL = /[\u0000-\u001f\u007f]/
 const FIELDS = new Set([
   'schema', 'id', 'name', 'label', 'avatar', 'instructions', 'skills',
-  'model', 'workspace', 'createdAt', 'updatedAt', 'revision', 'deletedAt',
+  'model', 'workspace', 'createdBy', 'reason', 'createdAt', 'updatedAt', 'revision', 'deletedAt',
 ])
 const CREATE_FIELDS = new Set(['id', 'name', 'label', 'avatar', 'instructions', 'skills', 'model'])
 
@@ -183,10 +183,24 @@ export function validateBot(value) {
   const updatedAt = timestampOf(value.updatedAt, 'updatedAt')
   const revision = value.revision === undefined ? 1 : value.revision
   if (!Number.isInteger(revision) || revision < 0) fail('revision', 'revision must be a non-negative integer.')
+  if ((value.createdBy === undefined) !== (value.reason === undefined)) {
+    fail('createdBy', 'createdBy and reason must appear together.')
+  }
+  let createdBy
+  let reason
+  if (value.createdBy !== undefined) {
+    createdBy = assertBotId(value.createdBy)
+    if (createdBy === id) fail('createdBy', 'createdBy must differ from the bot id.')
+    reason = text(value.reason, 'reason', { max: 200, oneLine: true })
+  }
 
   const bot = {
     schema: BOT_SCHEMA_VERSION, id, name, label, avatar, instructions, skills,
     model, createdAt, updatedAt, revision,
+  }
+  if (createdBy !== undefined) {
+    bot.createdBy = createdBy
+    bot.reason = reason
   }
   if (value.workspace !== undefined) bot.workspace = workspaceOf(value.workspace)
   if (value.deletedAt !== undefined) bot.deletedAt = timestampOf(value.deletedAt, 'deletedAt')
@@ -197,11 +211,11 @@ export function validateBot(value) {
  * Build a new bot. The host supplies timestamps and the initial revision; a
  * localized `template` fills instructions when the user leaves them empty.
  * @param {object} input User-supplied fields: id, name, label, avatar, instructions, skills, model.
- * @param {{ now?: string | number | Date, template?: string, workspace?: object }} [options]
+ * @param {{ now?: string | number | Date, template?: string, workspace?: object, createdBy?: string, reason?: string }} [options]
  * @returns {object} A validated bot definition.
  * @throws {BotValidationError} For invalid input or host-only fields.
  */
-export function createBot(input, { now = Date.now(), template, workspace } = {}) {
+export function createBot(input, { now = Date.now(), template, workspace, createdBy, reason } = {}) {
   if (!isObject(input)) fail('bot', 'A bot definition must be a JSON object.')
   for (const key of Object.keys(input)) {
     if (!CREATE_FIELDS.has(key)) fail(key, `${key} is set by the host, not by the client.`)
@@ -223,5 +237,7 @@ export function createBot(input, { now = Date.now(), template, workspace } = {})
     model, createdAt, updatedAt: createdAt, revision: 1,
   }
   if (workspace !== undefined && workspace !== null) bot.workspace = workspace
+  if (createdBy !== undefined) bot.createdBy = createdBy
+  if (reason !== undefined) bot.reason = reason
   return validateBot(bot)
 }

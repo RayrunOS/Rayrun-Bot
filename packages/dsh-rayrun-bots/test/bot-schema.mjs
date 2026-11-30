@@ -104,6 +104,18 @@ check('skills are unique non-empty names', () => {
   assert.deepEqual(validateBot(valid({ skills: [' git ', 'docs'] })).skills, ['git', 'docs'])
 })
 
+check('createdBy and reason are paired and bounded', () => {
+  const bot = validateBot(valid({ createdBy: 'superagent', reason: 'The docs need an owner.' }))
+  assert.equal(bot.createdBy, 'superagent')
+  assert.equal(bot.reason, 'The docs need an owner.')
+  expectInvalid(() => validateBot(valid({ createdBy: 'superagent' })), 'createdBy')
+  expectInvalid(() => validateBot(valid({ reason: 'The docs need an owner.' })), 'createdBy')
+  expectInvalid(() => validateBot(valid({ createdBy: 'weekly-watch', reason: 'Same id.' })), 'createdBy')
+  expectInvalid(() => validateBot(valid({ createdBy: 'Superagent', reason: 'Bad id.' })))
+  expectInvalid(() => validateBot(valid({ createdBy: 'superagent', reason: 'A\nB' })), 'reason')
+  expectInvalid(() => validateBot(valid({ createdBy: 'superagent', reason: 'a'.repeat(201) })), 'reason')
+})
+
 check('only the DeepSeek model is accepted', () => {
   expectInvalid(() => validateBot(valid({ model: 'openai' })), 'model')
 })

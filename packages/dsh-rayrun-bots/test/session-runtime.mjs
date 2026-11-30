@@ -340,7 +340,10 @@ check('a detached bot creation is applied and announced', async () => {
     stateRoot: root,
     createBot: (input) => {
       created.push(input)
-      return bots.create(input)
+      return bots.create(
+        { id: input.id, name: input.name, label: input.label, instructions: input.instructions },
+        { createdBy: bot.id, reason: input.reason },
+      )
     },
     runtime: {
       contract: 1,
@@ -352,7 +355,7 @@ check('a detached bot creation is applied and announced', async () => {
       async collect() {
         return {
           text: 'I created a teammate.',
-          bots: [{ id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.' }],
+          bots: [{ id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.', reason: 'The docs need a persistent owner.' }],
         }
       },
     },
@@ -362,7 +365,10 @@ check('a detached bot creation is applied and announced', async () => {
   runner.send(bot.id, 'create a docs teammate')
   await until(() => runner.status(bot.id)?.state === 'idle', 'bot creation turn did not finish')
   assert.equal(created.length, 1)
+  assert.equal(created[0].reason, 'The docs need a persistent owner.')
   assert.equal(bots.get('docs-refresh').name, 'Docs Refresh')
+  assert.equal(bots.get('docs-refresh').createdBy, bot.id)
+  assert.equal(bots.get('docs-refresh').reason, 'The docs need a persistent owner.')
   const messages = runner.history(bot.id).messages
   assert.match(messages.at(-1).text, /Created teammate \"Docs Refresh\" \(docs-refresh\) — Updates documentation\./)
   runner.close()

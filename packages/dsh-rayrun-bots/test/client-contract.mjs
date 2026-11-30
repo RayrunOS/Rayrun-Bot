@@ -123,6 +123,7 @@ const required = [
   'details.upcoming',
   'details.computer',
   'details.usage',
+  'details.createdBy',
   'routine.emptyHint',
   'routine.paused',
   'routine.every',

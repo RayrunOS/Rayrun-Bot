@@ -128,6 +128,7 @@
     "workspace": "Workspace",
     "instructions": "Instructions",
     "noInstructions": "No extra instructions.",
+    "createdBy": "Created by {name}",
     "delete": "Delete bot",
     "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
     "deleted": "Deleted {name}.",

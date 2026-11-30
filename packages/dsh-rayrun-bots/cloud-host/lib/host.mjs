@@ -34,8 +34,16 @@ const ROSTER_FIELDS = new Set(['id', 'name', 'label', 'instructions'])
 const INSTRUCTIONS_MAX_BYTES = 8 * 1024
 const DELEGATION_DEADLINE_MS = 10 * 60 * 1000
 const DELEGATE_TASK_MAX_BYTES = 8 * 1024
-const CREATE_BOT_FIELDS = new Set(['id', 'name', 'label', 'instructions'])
+const CREATE_BOT_FIELDS = new Set(['id', 'name', 'label', 'instructions', 'reason'])
 const CREATE_BOT_MAX_BYTES = 16 * 1024
+const CREATE_BOT_RESERVED_ID = /^superagent(?:-|$)/
+const CREATE_BOT_RESERVED_NAME = /^(?:superagent|system|admin|rayrun)(?:\b|$)/i
+const CREATE_BOT_SECRET = [
+  /sk-[A-Za-z0-9_-]{8,}/,
+  /Bearer\s+\S+/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /(?:RAYRUN_TOKEN|DEEPSEEK_API_KEY|DEEPSEEK_KEY|token|api[_-]?key)\s*[=:]\s*\S+/i,
+]
 const DELEGATION_KEEP = 200
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const SECRET = /(Bearer\s+)\S+|(sk-)[A-Za-z0-9_-]{8,}|((?:RAYRUN_TOKEN|DEEPSEEK_API_KEY|DEEPSEEK_KEY)\s*[=:]\s*)\S+/gi
@@ -139,7 +147,7 @@ function parseCreateBot(reply, roster, botId) {
   if (!isObject(value)) return { text: cleaned, bot: null, error: 'the create-bot block must be an object' }
   const keys = Object.keys(value)
   if (keys.length !== CREATE_BOT_FIELDS.size || keys.some((key) => !CREATE_BOT_FIELDS.has(key))) {
-    return { text: cleaned, bot: null, error: 'the create-bot block must contain only id, name, label and instructions' }
+    return { text: cleaned, bot: null, error: 'the create-bot block must contain only id, name, label, instructions and reason' }
   }
   if (keys.some((key) => typeof value[key] !== 'string')) {
     return { text: cleaned, bot: null, error: 'the create-bot fields must be strings' }
@@ -148,30 +156,42 @@ function parseCreateBot(reply, roster, botId) {
   const name = value.name.trim()
   const label = value.label.trim()
   const instructions = value.instructions
+  const reason = value.reason.trim()
   if (id === '' || !BOT_ID.test(id) || id.length > 64) {
     return { text: cleaned, bot: null, error: 'the new teammate id is invalid' }
   }
   if (id === botId) return { text: cleaned, bot: null, error: 'the new teammate id must not be the primary bot' }
+  if (CREATE_BOT_RESERVED_ID.test(id)) {
+    return { text: cleaned, bot: null, error: 'the new teammate id is reserved' }
+  }
   if (roster.some((worker) => worker.id === id)) {
     return { text: cleaned, bot: null, error: 'the new teammate id already exists' }
   }
   if (roster.length >= DELEGATION_MAX_WORKERS) {
     return { text: cleaned, bot: null, error: 'the teammate roster is full' }
   }
-  if (name === '' || [...name].length > 80 || CONTROL.test(name)) {
-    return { text: cleaned, bot: null, error: 'the new teammate name is invalid' }
+  if (name === '' || [...name].length > 80 || CONTROL.test(name)
+    || CREATE_BOT_RESERVED_NAME.test(name)) {
+    return { text: cleaned, bot: null, error: 'the new teammate name is invalid or reserved' }
   }
-  if (label === '' || [...label].length > 120 || CONTROL.test(label)) {
-    return { text: cleaned, bot: null, error: 'the new teammate label is invalid' }
+  if (label === '' || [...label].length > 120 || CONTROL.test(label)
+    || CREATE_BOT_RESERVED_NAME.test(label)) {
+    return { text: cleaned, bot: null, error: 'the new teammate label is invalid or reserved' }
+  }
+  if (reason === '' || [...reason].length > 200 || CONTROL.test(reason)) {
+    return { text: cleaned, bot: null, error: 'the new teammate reason is invalid' }
   }
   if (instructions.trim() === '' || Buffer.byteLength(instructions, 'utf8') > INSTRUCTIONS_MAX_BYTES
     || CONTROL.test(instructions)) {
     return { text: cleaned, bot: null, error: 'the new teammate instructions are invalid' }
   }
-  if (Buffer.byteLength(JSON.stringify({ id, name, label, instructions }), 'utf8') > CREATE_BOT_MAX_BYTES) {
+  if (CREATE_BOT_SECRET.some((pattern) => pattern.test(instructions) || pattern.test(reason))) {
+    return { text: cleaned, bot: null, error: 'the new teammate definition contains secret-like content' }
+  }
+  if (Buffer.byteLength(JSON.stringify({ id, name, label, instructions, reason }), 'utf8') > CREATE_BOT_MAX_BYTES) {
     return { text: cleaned, bot: null, error: 'the new teammate definition is too large' }
   }
-  return { text: cleaned, bot: { id, name, label, instructions }, error: null }
+  return { text: cleaned, bot: { id, name, label, instructions, reason }, error: null }
 }
 
 /**

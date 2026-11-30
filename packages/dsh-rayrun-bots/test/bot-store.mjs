@@ -76,6 +76,22 @@ check('unknown and malformed ids are refused before any path is touched', () => 
   expectCode(() => bots.remove('Missing_Id'), ERROR_CODES.botInvalid)
 })
 
+check('create persists host-only createdBy and reason and update keeps them', () => {
+  const { bots } = store()
+  const created = bots.create(
+    { name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.' },
+    { createdBy: 'superagent', reason: 'The docs need a persistent owner.' },
+  )
+  assert.equal(created.createdBy, 'superagent')
+  assert.equal(created.reason, 'The docs need a persistent owner.')
+  const updated = bots.update(created.id, { label: 'Updates docs' })
+  assert.equal(updated.createdBy, 'superagent')
+  assert.equal(updated.reason, 'The docs need a persistent owner.')
+  expectCode(() => bots.create({
+    name: 'Other', label: 'Other.', createdBy: 'superagent', reason: 'Nope.',
+  }), ERROR_CODES.botInvalid)
+})
+
 check('update bumps the revision and refuses non-editable fields', () => {
   const { bots } = store()
   const created = bots.create({ name: 'Weekly Watch', label: 'Watches' }, { now: '2026-11-21T10:00:00.000Z' })

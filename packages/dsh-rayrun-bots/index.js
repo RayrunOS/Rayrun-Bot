@@ -45,6 +45,14 @@ export const name = 'rayrun-bots'
 const ROUTE = '/plugins/rayrun-bots'
 const MAX_WORKERS = 8
 const MAX_BODY = 64 * 1024
+const RESERVED_BOT_ID = /^superagent(?:-|$)/
+const RESERVED_BOT_NAME = /^(?:superagent|system|admin|rayrun)(?:\b|$)/i
+const SECRET_LIKE = [
+  /sk-[A-Za-z0-9_-]{8,}/,
+  /Bearer\s+\S+/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /(?:RAYRUN_TOKEN|DEEPSEEK_API_KEY|DEEPSEEK_KEY|token|api[_-]?key)\s*[=:]\s*\S+/i,
+]
 
 /** This build's version, read once from the package manifest. */
 const VERSION = (() => {
@@ -471,17 +479,37 @@ export function apply(ctx, options = {}) {
           getBot: bots.get,
           logger: ctx.logger,
           createBot: (input) => {
-            const fields = ['id', 'name', 'label', 'instructions']
+            const required = ['id', 'name', 'label', 'instructions']
+            const allowed = [...required, 'reason']
             if (input === null || typeof input !== 'object' || Array.isArray(input)
-              || Object.keys(input).some((key) => !fields.includes(key))
-              || fields.some((key) => typeof input[key] !== 'string')) {
+              || Object.keys(input).some((key) => !allowed.includes(key))
+              || required.some((key) => typeof input[key] !== 'string')
+              || (input.reason !== undefined && typeof input.reason !== 'string')) {
               const error = new Error('The cloud host requested an invalid bot definition.')
               error.code = ERROR_CODES.botInvalid
               throw error
             }
+            const reason = (input.reason ?? '').trim() || 'Created by the primary teammate.'
             const primary = ensurePrimary(bots)?.record.botId ?? null
+            if (typeof primary !== 'string' || primary === '') {
+              const error = new Error('The cloud host requested a teammate without a primary bot.')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
             if (input.id === primary) {
               const error = new Error('The cloud host requested the primary bot id.')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            if (RESERVED_BOT_ID.test(input.id)
+              || RESERVED_BOT_NAME.test(input.name)
+              || RESERVED_BOT_NAME.test(input.label)) {
+              const error = new Error('The cloud host requested a reserved teammate name.')
+              error.code = ERROR_CODES.botInvalid
+              throw error
+            }
+            if (SECRET_LIKE.some((pattern) => pattern.test(input.instructions) || pattern.test(reason))) {
+              const error = new Error('The cloud host requested secret-like teammate content.')
               error.code = ERROR_CODES.botInvalid
               throw error
             }
@@ -499,7 +527,12 @@ export function apply(ctx, options = {}) {
               error.code = ERROR_CODES.botInvalid
               throw error
             }
-            return bots.create(input)
+            return bots.create({
+              id: input.id,
+              name: input.name,
+              label: input.label,
+              instructions: input.instructions,
+            }, { createdBy: primary, reason })
           },
         }),
       }

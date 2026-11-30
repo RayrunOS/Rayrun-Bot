@@ -55,6 +55,8 @@ Bot 的定义是**用户意图**，运行态（session、memory、queue）在云
   "instructions": "You are Weekly Watch, a teammate on the user's team.\n...",
   "skills": [],
   "model": "deepseek",
+  "createdBy": "superagent",
+  "reason": "The docs need a persistent owner.",
   "createdAt": "2026-11-18T12:00:00.000Z",
   "updatedAt": "2026-11-18T12:00:00.000Z"
 }
@@ -72,6 +74,7 @@ Bot 的定义是**用户意图**，运行态（session、memory、queue）在云
 | `instructions` | string | 纯 markdown；上限 8 KB；新建时填入默认模板 |
 | `skills` | string[] | DSH skills 引用；v0.1 只存名字，不提供市场 |
 | `model` | string? | 缺省为 `deepseek`；v0.1 不接其他 provider |
+| `createdBy` / `reason` | string? | 只由 primary 自动创建时成对写入；`createdBy` 是 primary id，`reason` 一行、上限 200 字符；手动创建不带 |
 | `createdAt` / `updatedAt` | ISO 8601 string | host 生成；客户端不提交 |
 | `revision` | number? | **建议**加入，用于乐观并发；见 ADR-002 |
 | `deletedAt` | ISO string? | **建议**用 tombstone 表达删除；见 ADR-012 |
@@ -80,6 +83,8 @@ Bot 的定义是**用户意图**，运行态（session、memory、queue）在云
 稳定错误码和一句可执行提示。`E_BOT_INVALID` 已在
 [`lib/errors.js`](../packages/dsh-rayrun-bots/lib/errors.js) 与
 [`lib/bot-schema.js`](../packages/dsh-rayrun-bots/lib/bot-schema.js) 落地。
+自动创建另拒绝保留 id/name（`superagent` 前缀、`system`、`admin`、`rayrun`）和
+secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026-11-30）。
 
 ### 2.3 `id` 与显示名
 

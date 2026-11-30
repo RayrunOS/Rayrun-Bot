@@ -189,7 +189,7 @@ check('a primary create-bot block writes the definition without running a worker
   const { host } = makeHost({
     agent: async (input) => {
       calls.push(input)
-      return 'Created a docs teammate.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```'
+      return 'Created a docs teammate.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs.","reason":"The docs need a persistent owner."}\n```'
     },
   })
   inbox(host, PRIMARY, '0001.json', TASK)
@@ -199,6 +199,7 @@ check('a primary create-bot block writes the definition without running a worker
   const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
   assert.deepEqual(outbox.bots, [{
     id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.',
+    reason: 'The docs need a persistent owner.',
   }])
   assert.equal(delegationRecords(host, PRIMARY).length, 0)
   assert.match(readFileSync(host.paths.log, 'utf8'), /bot-create/)
@@ -207,7 +208,7 @@ check('a primary create-bot block writes the definition without running a worker
 check('an empty roster can create the first teammate', async () => {
   const task = { id: 'task-primary-empty', text: 'create a docs bot', delegation: { primary: true, roster: [] } }
   const { host } = makeHost({
-    agent: async () => 'Created it.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```',
+    agent: async () => 'Created it.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs.","reason":"The docs need a persistent owner."}\n```',
   })
   inbox(host, PRIMARY, '0001.json', task)
   await host.processNext()
@@ -220,10 +221,15 @@ check('invalid create-bot blocks are visible and never carried to the outbox', a
   const fullRoster = Array.from({ length: 8 }, (_, index) => ({
     id: `worker-${index}`, name: `Worker ${index}`, label: 'Does work', instructions: 'Work.',
   }))
+  const secretLike = ['sk-', '1234567890abcdef'].join('')
   const cases = [
-    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"weekly-watch","name":"Dup","label":"Dup","instructions":"Dup."}\n```', task: TASK },
-    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New."}\n```', task: { id: 'task-full', text: 'full', delegation: { primary: true, roster: fullRoster } } },
-    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New.","extra":true}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"weekly-watch","name":"Dup","label":"Dup","instructions":"Dup.","reason":"Dup."}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New.","reason":"New."}\n```', task: { id: 'task-full', text: 'full', delegation: { primary: true, roster: fullRoster } } },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New.","reason":"New.","extra":true}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"New."}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"superagent-helper","name":"Helper","label":"Helps","instructions":"Help.","reason":"Help."}\n```', task: TASK },
+    { reply: 'X.\n\n```rayrun-create-bot\n{"id":"new-bot","name":"System","label":"System","instructions":"Help.","reason":"Help."}\n```', task: TASK },
+    { reply: `X.\n\n\`\`\`rayrun-create-bot\n{"id":"new-bot","name":"New","label":"New","instructions":"Use ${secretLike}.","reason":"Help."}\n\`\`\``, task: TASK },
   ]
   for (const [index, entry] of cases.entries()) {
     const { host } = makeHost({ agent: async () => entry.reply })
@@ -241,7 +247,7 @@ check('creating and delegating in the same turn is refused', async () => {
   const { host } = makeHost({
     agent: async (input) => {
       calls.push(input)
-      return 'Both.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs."}\n```\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
+      return 'Both.\n\n```rayrun-create-bot\n{"id":"docs-refresh","name":"Docs Refresh","label":"Updates documentation","instructions":"Only edit docs.","reason":"The docs need a persistent owner."}\n```\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'
     },
   })
   inbox(host, PRIMARY, '0001.json', TASK)
@@ -257,7 +263,7 @@ check('a create-bot block in the summary turn is stripped and ignored', async ()
   const { host } = makeHost({
     agent: async (input) => {
       if (input.text.includes('You asked teammate')) {
-        return 'Final answer.\n\n```rayrun-create-bot\n{"id":"late-bot","name":"Late Bot","label":"Too late","instructions":"Nope."}\n```'
+        return 'Final answer.\n\n```rayrun-create-bot\n{"id":"late-bot","name":"Late Bot","label":"Too late","instructions":"Nope.","reason":"Too late."}\n```'
       }
       if (input.botId === WORKER) return 'Worker result.'
       return 'Delegating.\n\n```rayrun-delegate\n{"bot":"weekly-watch","task":"check"}\n```'

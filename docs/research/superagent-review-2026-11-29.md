@@ -125,5 +125,9 @@
   `bots.list` 失败时保留已有 roster、显示错误与 Retry，不落到 `No bots yet` +
   Create；host 未就绪时也不渲染 New bot。页面 smoke 见
   [`../12-status.md`](../12-status.md) §3.1。
+- **P1 自动扩编治理（2026-11-30）**：已实现。自动创建的 worker 记录
+  `createdBy`/`reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like
+  定义；详情显示 Created by + reason。保留“用户明确要求”和“无匹配 worker”两种
+  触发（产品决定）；页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
 - 仍未完成：presence 六态、结构化 transcript event、beta 发布。多 worker 并行、
   group chat 仍不做。

@@ -733,6 +733,57 @@ check('session.send queues a turn and history returns the fake reply', () => wit
   assert.deepEqual(tail.json.messages.map((message) => message.text), ['echo:hello'])
 }))
 
+check('cloud bot creation records createdBy/reason and rejects reserved or secret definitions', () => withState(async (home) => {
+  let senderId = ''
+  let turn = 0
+  const secretLike = ['sk-', '1234567890abcdef'].join('')
+  const creations = [
+    { id: 'docs-refresh', name: 'Docs Refresh', label: 'Updates documentation', instructions: 'Only edit docs.', reason: 'The docs need a persistent owner.' },
+    { id: 'superagent-helper', name: 'Helper', label: 'Helps', instructions: 'Help.', reason: 'Help.' },
+    { id: 'secret-bot', name: 'Secret Bot', label: 'Secrets', instructions: `Use ${secretLike}.`, reason: 'Help.' },
+  ]
+  const runtime = {
+    contract: 1,
+    name: 'fake-detached-create',
+    available: true,
+    detached: true,
+    async start() {
+      turn += 1
+      return { taskId: `task-create-${turn}`, sandbox: 'box', localDir: path.join(home, 'bots', senderId, 'workspace'), timeoutSeconds: 900 }
+    },
+    async status() { return { running: false } },
+    async collect() {
+      return { text: `turn-${turn}`, bots: [creations.shift()] }
+    },
+  }
+  const { handler } = hostFor({ runtime })
+  const sender = await request(handler, post('bots.create', {
+    name: 'Creator', label: 'Creates bots', instructions: 'Create.',
+  }))
+  senderId = sender.json.bot.id
+  for (const [index, text] of ['one', 'two', 'three'].entries()) {
+    const sent = await request(handler, post('session.send', { botId: senderId, text }))
+    assert.equal(sent.status, 200)
+    // The real runner polls detached tasks once per second.
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    const settled = await waitForSession(
+      handler,
+      senderId,
+      (json) => json.session?.state === 'idle' && json.messages.some((message) => message.text.includes(`turn-${index + 1}`)),
+    )
+    assert.ok(settled.json.messages.some((message) => message.text.includes(`turn-${index + 1}`)))
+  }
+  const bots = openBotStore(path.join(home, 'state', 'rayrun-bot'))
+  const docs = bots.get('docs-refresh')
+  assert.equal(docs.createdBy, 'superagent')
+  assert.equal(docs.reason, 'The docs need a persistent owner.')
+  assert.throws(() => bots.get('superagent-helper'), (error) => error.code === 'E_BOT_UNKNOWN')
+  assert.throws(() => bots.get('secret-bot'), (error) => error.code === 'E_BOT_UNKNOWN')
+  const history = await request(handler, post('session.history', { botId: senderId, tail: true }))
+  const failed = history.json.messages.filter((message) => message.role === 'bot' && message.text.includes('Could not create the requested teammate'))
+  assert.equal(failed.length, 2)
+}))
+
 check('session errors carry stable codes and a cross-origin send writes nothing', () => withState(async () => {
   const { handler } = hostFor({ runtime: FAKE_RUNTIME })
   const unknown = await request(handler, post('session.send', { botId: 'missing', text: 'x' }))

@@ -91,9 +91,9 @@ export function buildPrompt({
           '',
           'To create a new teammate, end your reply with exactly:',
           '```rayrun-create-bot',
-          '{"id":"<kebab-case id>","name":"<name>","label":"<short job>","instructions":"<persistent instructions>"}',
+          '{"id":"<kebab-case id>","name":"<name>","label":"<short job>","instructions":"<persistent instructions>","reason":"<why this teammate is needed>"}',
           '```',
-          'Create a teammate only when the user explicitly asks for one, or when no existing teammate clearly matches and the work needs a persistent specialist. Determine the role, name, label and instructions yourself. One new teammate per turn; never use the primary id or an existing teammate id; at most 8 teammates total. Do not delegate in the same turn. The new teammate is available from the next user message. Do not put secrets or credentials in its instructions.',
+          'Create a teammate only when the user explicitly asks for one, or when no existing teammate clearly matches and the work needs a persistent specialist. Determine the role, name, label, instructions and a one-line reason yourself. One new teammate per turn; never use the primary id or an existing teammate id; at most 8 teammates total. Do not delegate in the same turn. The new teammate is available from the next user message. Do not put secrets or credentials in its instructions or reason. Do not use reserved names such as Superagent, System, Admin or Rayrun.',
         ] : [
           'The teammate roster is full (8 workers); do not create another teammate.',
         ]),

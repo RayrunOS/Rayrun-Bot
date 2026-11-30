@@ -156,6 +156,7 @@ window.__ModuleLoader__.load({
     "workspace": "Workspace",
     "instructions": "Instructions",
     "noInstructions": "No extra instructions.",
+    "createdBy": "Created by {name}",
     "delete": "Delete bot",
     "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
     "deleted": "Deleted {name}.",
@@ -625,6 +626,7 @@ window.__ModuleLoader__.load({
     "workspace": "工作区",
     "instructions": "指令",
     "noInstructions": "没有额外指令。",
+    "createdBy": "由 {name} 创建",
     "delete": "删除 Bot",
     "deleteConfirm": "删除 {name}？这会同时删除它的本地 session 和 transcript。",
     "deleted": "已删除 {name}。",
@@ -1361,6 +1363,8 @@ window.__ModuleLoader__.load({
         name: bot.name,
         job: bot.label,
         instructions: typeof bot.instructions === 'string' ? bot.instructions : '',
+        createdBy: typeof bot.createdBy === 'string' ? bot.createdBy : null,
+        reason: typeof bot.reason === 'string' ? bot.reason : '',
         primary,
         primaryDefault: primary && bot.name === 'Superagent' && bot.label === 'Coordinates your bots',
         workspace: bot.workspace ?? null,
@@ -1404,6 +1408,8 @@ window.__ModuleLoader__.load({
             name: mapped.name,
             job: mapped.job,
             instructions: mapped.instructions,
+            createdBy: mapped.createdBy,
+            reason: mapped.reason,
             primary: mapped.primary,
             primaryDefault: mapped.primaryDefault,
             workspace: mapped.workspace,
@@ -2254,6 +2260,7 @@ window.__ModuleLoader__.load({
       }, [host.status, rosterAttempt])
 
       const selected = state.bots.find((bot) => bot.id === state.selectedId) || state.bots[0] || null
+      const createdByName = state.bots.find((bot) => bot.primary)?.name ?? ''
       const rosterLoading = state.rosterLoading || host.status === 'checking'
       const rosterError = state.rosterError ?? (host.status === 'down' ? 'host_down' : null)
       const retryRoster = () => {
@@ -2987,6 +2994,7 @@ window.__ModuleLoader__.load({
             t,
             catalog,
             bot: selected,
+            createdByName,
             tab: state.tab,
             onTab: (tab) => patch({ tab }),
             computer: state.computer,
@@ -3509,7 +3517,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Details({ t, catalog, bot, tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onDelete, onFlash }) {
+    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onDelete, onFlash }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const [routineOpen, setRoutineOpen] = useState(false)
@@ -3569,6 +3577,12 @@ window.__ModuleLoader__.load({
           onBindWorkspace,
           onFlash,
         }) : null,
+        bot.source === 'real' && bot.createdBy ? h(
+          'section',
+          { className: 'rb-sec' },
+          h('h3', null, t('details.createdBy', { name: createdByName || bot.createdBy })),
+          bot.reason ? h('div', { className: 'rb-s', style: { whiteSpace: 'pre-wrap' } }, bot.reason) : null,
+        ) : null,
         bot.source === 'real' ? h(
           'section',
           { className: 'rb-sec' },

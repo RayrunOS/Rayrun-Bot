@@ -503,6 +503,18 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
 - 限制：UI 5s 轮询，进度/完成最多滞后一个轮询周期；没有取消/排队；worker 行
   不标 working；`phase:summary` 字段已保留但 UI 暂不区分。
 
+## v1.4 — 自动扩编治理（2026-11-30）
+
+- 自动创建的 worker 记录 host 生成的 `createdBy`（primary id）和 `reason`
+  （一行、≤200 字符）；手动创建的 bot 不带这两个字段。
+- cloud host 的 create-bot block 增加必填 `reason`；拒绝保留 id/name
+  （`superagent` 前缀、`system`、`admin`、`rayrun`）和 secret-like 的
+  instructions/reason；本地 host 再次校验并写入 `bot.json`。
+- worker 详情显示 `Created by <primary>` 和 reason；Delete bot 仍是撤销入口。
+- 保留“用户明确要求”和“无匹配 worker”两种触发（beta 决定）。prompt 是软约束；
+  host 校验定义、数量和保留名，不校验用户意图。
+- 测试/页面 smoke 见 [`../12-status.md`](../12-status.md) §3.1。
+
 ## 风险与开放问题
 
 - **链的恢复/幂等**：cloud host 在 primary 初始回复后、worker 完成前崩溃，必须避免
