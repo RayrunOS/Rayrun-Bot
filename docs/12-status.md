@@ -1003,9 +1003,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `alpha` 指向 `0.1.1-alpha.6`，`latest` 仍为 `0.1.0-alpha.0`。干净
   `DSH_HOME` 从官方 registry 安装 `dsh-rayrun-bots@0.1.1-alpha.6` +
   `dsh-rayrun-computer@1.3.2`，安装 **2.6s**；两个 bundle 合成，health 报
-  `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`。alpha.6 包含本日 UI/
-  可访问性收口（inert、焦点归还、键盘菜单、审批 live、窄屏互斥、settings tabs、
-  详情折叠、错误文案、demo/空名册/置顶标记）。真实 Rayrun Usage/Setup 成功态
+  `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`。又从同一干净安装打开 Bots
+  页面：Workspace/Instructions summary、Computer 置顶、textarea composer、
+  Settings tabs 与「已就绪 · v0.1.1-alpha.6」均来自 npm 产物；截图
+  `/tmp/bot/alpha6-ui.png`、`alpha6-settings.png`（临时文件，不入库）。alpha.6
+  包含本日 UI/可访问性收口（inert、焦点归还、键盘菜单、审批 live、窄屏互斥、
+  settings tabs、详情折叠、错误文案、demo/空名册/置顶标记）。真实 Rayrun Usage/Setup 成功态
   未重跑：本地 7090 未运行、生产 API 从本机超时；未创建或启动云电脑。临时 DSH
   与临时 `DSH_HOME` 已停止/移除。
 - 发布 `0.1.1-alpha.5`（2026-11-30）：GitHub prerelease `v0.1.1-alpha.5`
