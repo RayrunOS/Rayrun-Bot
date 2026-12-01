@@ -23,7 +23,7 @@ English | [简体中文](README.zh-CN.md)
 > been timed end to end, and this is not a production bot layer or a product for
 > a general audience. What works, what is missing, and which combinations were
 > actually checked is [docs/12-status.md](docs/12-status.md). If this page and
-> that doc disagree, the status doc wins. Summary below is as of 2026-11-25.
+> that doc disagree, the status doc wins. Summary below is as of 2026-12-01.
 
 <p align="center">
   <img src="docs/mockups/conversation.png" width="920" alt="Design preview of the Bots conversation">

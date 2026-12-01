@@ -77,6 +77,7 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.3`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | 依赖 1.3.2 干净安装：官方 registry 安装两包，profile 合成两个 bundle，health 报 `0.1.1-alpha.3` / 依赖 `1.3.2` ok；安装包包含 `MACHINE_STATUS_TTL_MS` / `pinOverview`。本地 alpha.4 + 1.3.2 live 计时：热轮 `start-total` 891ms（machine-list 433ms、ensure-host 114ms、host-ready 171ms、inbox 173ms）；冷轮 projection 4051ms（上传/网络受限）；测试机 destroy | [`12-status.md`](12-status.md) §3.1（2026-11-28） |
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.4`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | npm alpha.4 产物：官方 registry 安装两包、profile 合成两个 bundle，health 报 `0.1.1-alpha.4` / 依赖 `1.3.2` ok；pinned live 冷轮 projection 1892ms、ensure-host 761ms、`start-total` 3942ms；热轮 `start-total` 1825ms（machine-list 866ms、ensure-host 286ms、host-ready 461ms、inbox 211ms）；测试机 `rayrun-bot-alpha4-20261128` destroy | [`12-status.md`](12-status.md) §3.1（2026-11-28） |
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.5`（npm `alpha`） | 24.15.0 + Rayrun hosted `sys520084` | npm alpha.5 产物：官方 registry 安装两包 **5.4s**，profile 合成两个 bundle，health 报 `0.1.1-alpha.5` / 依赖 `1.3.2` ok、`rayrun-cloud-host` available；测试机建 primary + worker `docs`，primary 用 `rayrun-update-bot` 在 **7.7s** 内把 `docs` 更名为 `小溪` 并返回 `teammate-updated` notice；下一轮委派 **8.8s** 回复 `OK`，`bots.list` 显示 `docs=小溪`；测试机 `rayrun-bot-alpha5-20261130` destroy | [`12-status.md`](12-status.md) §3.1（2026-11-30） |
+| `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.6`（npm `alpha`） | 24.15.0 | npm alpha.6 产物：官方 registry 安装两包 **2.6s**，profile 合成两个 bundle，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`；未接 Rayrun（本地 7090 未运行、生产 API 不可达），未创建机器 | [`12-status.md`](12-status.md) §3.1（2026-12-01） |
 | `0.2.2-rc.5`（本机） | `1.3.2`（npm） | checkout（`0.1.1-alpha.5` + 未发布委派收尾） | 24.15.0 + Rayrun hosted `sys520084` | 4 worker 路由矩阵：writer-a / writer-b / researcher 明确路由全部命中（8.7–13.4s）；直答问题不委派（5.7s，`2 + 2 = 4`）；歧义请求委派 writer-a；未知目标 Ghost 不委派（5.9s）；Slow Writer `sleep 30` 期间页面显示 worker working，39.0s 完成 `SLOW_OK`；测试机 `rayrun-bot-matrix-20261201` destroy | [`12-status.md`](12-status.md) §3.1（2026-12-01） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
@@ -109,9 +110,10 @@ registry；页面 smoke 与契约测试见 [`12-status.md`](12-status.md) §3.1�
 并从 npm 干净安装 + primary→worker 委派 live 复验（§3.1）。
 
 “未安装”表示该 CI 矩阵只验证 Bots 包本身能安装和合成，不验证依赖或云端行为。
-表中“未发布 npm”是当次验证时的状态。当前包版本是 `0.1.1-alpha.5`，已通过
-`publish.yml` 发布到 npm `alpha` tag（run `46455017960`）；`latest` 仍是旧的
-`0.1.0-alpha.0`，稳定版尚未发布。
+表中“未发布 npm”是当次验证时的状态。当前包版本是 `0.1.1-alpha.6`，已通过
+`publish.yml` 发布到 npm `alpha` tag（run `46587343963`）；干净 `DSH_HOME`
+安装两包 **2.6s**，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`；
+`latest` 仍是旧的 `0.1.0-alpha.0`，稳定版尚未发布。
 表中“机器 stop”是当次测试收尾动作；devcheck 的 `rayrun-bot`、`rayrun-bot-idle`、
 `rayrun-bot-scoped`、`rayrun-bot-coldstart` 与 botclean 的 `rayrun-bot-clean` 已于
 2026-11-24 按用户明确授权 destroy；dev 侧现无 bot 测试机。botclean 租户保留。
@@ -140,7 +142,7 @@ S6（2026-11-24，本地 tarball）：`dsh plugin add` 一条命令安装两个�
 
 ## 3. 安装与打包检查
 
-`dsh-rayrun-bots@0.1.1-alpha.5` 已通过 `publish.yml` 发布到 npm（2026-11-30，`alpha` tag，run `46455017960`）；依赖
+`dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml` 发布到 npm（2026-12-01，`alpha` tag，run `46587343963`；上一版 alpha.5 为 run `46455017960`）；依赖
 `dsh-rayrun-computer@1.3.2` 也已发布（latest，`69c2dec`；`1.2.2` 起有
 machine.credentials，`1.3.0` 起有 credentials.save，`1.3.2` 起缓存文件/runtime
 调用的机器状态）。`1.2.1` 及更早没有
@@ -182,7 +184,7 @@ npm 归属与 OIDC trusted publishing 已配置；发布只走 `.github/workflow
 - 依赖 1.2.0 `runtime.*` 发布到 npm 后安装（今天从 main `fe965c1` checkout 验证）；
 - DSH `0.2.2-rc.5` 的 subprocess/terminal 完整安装路径（R-G005）；
 - 镜像 DSH `0.2.0-rc.2` 与本机/桌面 `0.2.2-rc.5` 的功能一致性（R-G007）；
-- 稳定版发布：`0.1.1-alpha.5` 已通过 `publish.yml` 从 `v0.1.1-alpha.5` Release
+- 稳定版发布：`0.1.1-alpha.6` 已通过 `publish.yml` 从 `v0.1.1-alpha.6` Release
   发布（npm `alpha` tag），并从 npm 干净安装签收；`latest` 仍是旧的
   `0.1.0-alpha.0`，稳定版尚未发布。
 

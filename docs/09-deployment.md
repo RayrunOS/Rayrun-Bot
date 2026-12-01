@@ -177,10 +177,13 @@ dsh plugin --profile web add <dsh-rayrun-computer 路径或 tarball> <dsh-rayrun
 `bundles` 仍只有 `dsh-rayrun-bots`，依赖 bundle **不会自动启用**。因此不要把它
 写成“单包安装”；真正的单包安装需要 DSH 支持传递 bundle 激活，或新增 meta-package。
 
-`dsh-rayrun-bots@0.1.1-alpha.5` 已通过 `publish.yml`（run `46455017960`）发到 npm 的 `alpha` tag；
-`latest` 仍是 `0.1.0-alpha.0`，没有稳定版。依赖 `dsh-rayrun-computer@1.3.2` 在
-npm `latest`。不带版本的安装不会选中 `0.1.1-alpha.6`。用户安装命令见上文和根
-README；发布事实以 [`12-status.md`](12-status.md) 为准。
+`dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml`（run `46587343963`）发到 npm 的 `alpha` tag；
+`latest` 仍是 `0.1.0-alpha.0`，没有稳定版。上一版 `0.1.1-alpha.5` 为 run
+`46455017960`。干净 `DSH_HOME` 安装 alpha.6 + `dsh-rayrun-computer@1.3.2`
+耗时 2.6s，health 报 bot `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`。
+依赖 `dsh-rayrun-computer@1.3.2` 在 npm `latest`。不带版本的安装不会选中
+`0.1.1-alpha.6`。用户安装命令见上文和根 README；发布事实以
+[`12-status.md`](12-status.md) 为准。
 
 **更新已有安装**：UI 和 host 在同一个 npm 包里，更新就是重新安装新版本并重启 DSH：
 
