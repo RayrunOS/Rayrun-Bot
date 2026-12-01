@@ -1,6 +1,6 @@
 # 10 — 验证、测试与 Rayrun 缺口
 
-> 状态：2026-11-30。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
+> 状态：2026-12-01。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
 > 所有需要计算资源的验证与测试都走 Rayrun（真实 token 页面例外见 §2.6）；Rayrun 不满足
 > 的项记在这里，不静默改用本地或其他云，也不把未验证写成已实现。平台能力需求本身仍以
 > [`08-integration.md`](08-integration.md) 为准。
@@ -108,6 +108,7 @@
 | R-G013 | 2026-11-21 | 用 Rayrun 镜像做 `FROM` 的自定义构建 | `POST /v1/builds` 不接受 `FROM <rayrun-ref>`（`unsupported_base`） | **有 workaround**：从公共 registry 构建；或从沙箱保存 | 自定义镜像需要从零构建，无法复用官方 rootfs |
 | R-G014 | 2026-11-22 | 可用于 `dsh.start` 的 DSH oneshot 测试镜像 | `dsh-bot-devcheck@1`（由 `dsh-bot@1` 复制）的 manifest 是 `prompt_via='argv'`、`argv=['/bin/sh','-c']`；`dsh.start` 把 delegation prompt 当 shell 命令执行，没有 DSH worker，`.dsh/results/<task>/reply.md` 不会产生。直接 `dsh --profile headless` 正常；`deepseek-harness@1` 是 DSH stdin/ndjson。 | **有 workaround**：`dsh.start` 测试用 `deepseek-harness@1`；runtimes/host 测试用 `dsh-bot-devcheck@1`；同时测两者时构建 guestd 0.6.0 + DSH stdin/ndjson 的组合镜像 | devcheck 镜像不能验证 `dsh.start` 的 `reply.md` 契约；host 直接 DSH 路径不受影响 |
 | R-G014 | 2026-11-21 | 在 Rayrun 内验证 Linux Electron 桌面开发版 | 无官方 Linux Desktop target；源码构建需要数 GB/较长时间，且仍不能验证官方安装器/更新器 | **未做/不建议**：不把源码开发版当成官方桌面验收 | 若必须做，先作为独立 spike 并记录成本；不替代 D-S1a |
+| R-G015 | 2026-12-01 | A12 生产干净安装复跑所需的可用 Rayrun token | 本机默认路由走 tun0，`api.rayrunos.com` 直连超时；绑定 `wlp4s0` 的本地转发代理已验证 `/v1/health` 200。保留的 `tmp/rayrun-dev.key` 与 DSH vault 的 `RAYRUN_TOKEN` 对 dev daemon（`192.168.3.75:8080`）和生产 API 均返回 401 `invalid credentials`；DSH `overview` 同样 401。用户随后提供了新的 token。 | **已满足（2026-12-01）**：新 token 对生产 `/v1/sandboxes` 返回 200；`wlp4s0` 绑定代理 + 干净安装完成 A12 复跑（见 §3.1）。 | 代理仍是本机访问生产所需的 workaround；A11 与稳定版仍未闭合。 |
 
 ### 3.1 已验证通过（含本机验证；待 Rayrun 复验项见 §4）
 
@@ -914,6 +915,19 @@
   `docs` 更名为 `小溪`，回复带 `teammate-updated` notice（`bots.list`
   `docs=小溪`）；下一轮委派 **8.8s** 回复 `OK`。机器 destroy（HTTP 204），
   证据 `/tmp/alpha5-evidence/{result.json,result-next.json}`（临时文件，不入库）。
+
+- A12 干净安装复跑（2026-12-01，Rayrun hosted `sys520084`，本机 DSH `0.2.2-rc.5`，
+  全新 `DSH_HOME`，当前 main tarball `0.1.1-alpha.5` + npm 依赖 `1.3.2`）：安装
+  **2.2s**，两个 bundle 行合成；临时 profile 将 `cloudHost.machine` 固定为一次性
+  测试机 `rayrun-bot-a12-20261201`（`dsh-bot@1`，2 vCPU/2048 MB/remote desktop，
+  credential `dsh-model-firstrun-20261127`），`machine.create` **4.2s** 到 Running；
+  health `ok:true`、依赖 `1.3.2` ok、`rayrun-cloud-host` available；首轮
+  `session.send` **1.9s** 返回 attach，**7.9s** 回复 `A12_FIRST_OK`；合盖（第二轮
+  **0.68s** 返回 attach 后 SIGKILL 本地 DSH，重启同一 `DSH_HOME`）**13.5s** 收到
+  `A12_LID_OK`；本地 `approvals.propose` + `decide` stop 执行 **0.78s**，机器
+  Stopped；测试机 `machine.action destroy`（Terminated），已有 `rayrun-bot` 未动。
+  偏差：host RPC + curl、`wlp4s0` 代理、token 经 `RAYRUN_TOKEN` env、非页面/
+  Browser。A11 与稳定版仍未闭合。
 
 - 委派可靠性 live（2026-12-01，Rayrun hosted `sys520084`，本地 `0.1.1-alpha.5`
   checkout + 未发布委派收尾，依赖 `1.3.2`）：一次性机器
