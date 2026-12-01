@@ -47,7 +47,7 @@ versions pinned. Do not install this package by itself.
 ```bash
 npm_config_registry=https://registry.npmjs.org \
   dsh plugin --profile web add \
-  dsh-rayrun-computer@1.2.1 dsh-rayrun-bots@0.1.1-alpha.1
+  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
 ```
 
 Restart DSH after that. The Bots page loads when the page starts.
@@ -59,20 +59,22 @@ Then, in Bots:
 3. If the computer does not already have a DeepSeek credential, the setup step can store your key as a Rayrun credential. The key is injected into the agent process. It does not go into the workspace or the chat.
 4. Create a bot and send a message. The sample bots shown before you create one are an in-memory preview. They do not run on a computer.
 
-`dsh-rayrun-bots@0.1.1-alpha.1` is the npm `alpha` dist-tag. `latest` is still
+`dsh-rayrun-bots@0.1.1-alpha.6` is the npm `alpha` dist-tag. `latest` is still
 `0.1.0-alpha.0`. There is no stable release. An untagged
 `npm install dsh-rayrun-bots`, or `dsh plugin add` without these versions, does
-not select `0.1.1-alpha.1`. Installing the bots package alone does not turn on
+not select `0.1.1-alpha.6`. Installing the bots package alone does not turn on
 the computer plugin: both packages have to be in the same `dsh plugin add`.
-Pin `dsh-rayrun-computer` at `1.2.1`. The `1.2.0` package on npm is an older
-build. A mirror can lag behind the official registry, which is why the command
-sets the registry.
+Pin `dsh-rayrun-computer` at `1.3.2`. Version `1.2.2` first returned machine
+credential binding names; `1.2.1` and older do not. `1.3.0` adds
+`credentials.save`; `1.3.1` keeps the default credential on an explicit save;
+`1.3.2` caches confirmed machine lookups for file and runtime calls. A mirror
+can lag behind the official registry, which is why the command sets the registry.
 
-On 2026-11-25 that command was checked against the official registry: both
-plugins loaded, and one turn sent to an existing stopped hosted machine came
-back. That check used the preview on-machine host (off unless you enable it)
-and a maintainer machine. The machine from that check is not a setup
-requirement, and the check is not a promise for every account or image.
+An earlier 2026-11-25 check used the official registry with the then-current
+pins: both plugins loaded, and one turn sent to an existing stopped hosted
+machine came back. That check used the preview on-machine host and a
+maintainer machine. The machine from that check is not a setup requirement,
+and the check is not a promise for every account or image.
 
 The on-machine host stays off until you enable `cloudHost`. The switch, and the
 longer operator notes, are in
