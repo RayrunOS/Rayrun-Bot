@@ -1398,8 +1398,12 @@ window.__ModuleLoader__.load({
 .rb-template { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid #e4e8f0; border-radius: 9px; background: #fff; cursor: pointer; }
 .rb-template b { font-size: 12px; }
 .rb-template span { color: #8a93a3; font-size: 11px; }
-.rb-chat-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #eef1f6; }
-.rb-chat-bar .rb-hint { font-size: 11.5px; color: #8a93a3; }
+.rb-chat-head { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #eef1f6; }
+.rb-chat-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
+.rb-chat-title b { font-size: 13px; }
+.rb-chat-title span { color: #8a93a3; font-size: 11.5px; }
+.rb-current-btn { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.rb-row-active { background: #f2f6ff; }
 .rb-new-teammate { padding: 4px 10px; font-size: 12px; }
 .rb-error-text { line-height: 1.5; }
 .rb-mini { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef1f6; }
@@ -2525,7 +2529,9 @@ window.__ModuleLoader__.load({
         return () => { cancelled = true }
       }, [host.status, rosterAttempt])
 
+      const primaryBot = state.bots.find((bot) => bot.primary) || null
       const selected = state.bots.find((bot) => bot.id === state.selectedId)
+        || primaryBot
         || state.bots.find((bot) => !bot.archived)
         || state.bots[0]
         || null
@@ -2586,7 +2592,6 @@ window.__ModuleLoader__.load({
       const rosterFull = selected?.primary === true
         && selected.source === 'real'
         && state.bots.filter((bot) => !bot.primary).length > 8
-      const primaryBot = state.bots.find((bot) => bot.primary)
       const workingBotId = typeof primaryBot?.session?.progress?.targetBotId === 'string'
         ? primaryBot.session.progress.targetBotId
         : null
@@ -3341,7 +3346,7 @@ window.__ModuleLoader__.load({
 
       const query = state.search.trim().toLowerCase()
       const rows = state.bots.filter((bot) => {
-        if (selected && bot.id === selected.id) return false
+        if (bot.primary) return false
         if (bot.archived && !state.showArchived) return false
         if (!query) return true
         const hay = `${botName(bot, t)} ${botJob(bot, t)} ${botSnippet(bot, t)}`.toLowerCase()
@@ -3420,6 +3425,8 @@ window.__ModuleLoader__.load({
             state,
             rows,
             selected,
+            primary: primaryBot,
+            activeId: selected?.id ?? null,
             searchRef,
             low,
             connected: realConfigured,
@@ -3514,13 +3521,14 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
-      const selectedAttention = selected?.id === workingBotId
+      const current = primary || selected
+      const currentAttention = current?.id === workingBotId
         ? t('attention.working')
-        : (selected ? attentionText(selected, t) : '')
+        : (current ? attentionText(current, t) : '')
       return h(
         'aside',
         { className: 'rb-list', 'aria-label': t('panel.label') },
@@ -3548,14 +3556,19 @@ window.__ModuleLoader__.load({
             onChange: (event) => onSearch(event.target.value),
           }),
         ) : null,
-        selected ? h(
-          'div',
-          { className: 'rb-current' },
-          h(Avatar, { size: 'big', name: botName(selected, t), avatar: selected.avatar }),
-          h('div', { className: 'rb-name' }, botName(selected, t), selected.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null, selected.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null, state.demo ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null),
-          h('div', { className: 'rb-label' }, selectedAttention
-            ? `${botJob(selected, t)} · ${selectedAttention}`
-            : botJob(selected, t)),
+        current ? h(
+          'button',
+          {
+            type: 'button',
+            className: 'rb-current rb-current-btn',
+            onClick: () => onSelect(current.id),
+            'aria-label': botName(current, t),
+          },
+          h(Avatar, { size: 'big', name: botName(current, t), avatar: current.avatar }),
+          h('div', { className: 'rb-name' }, botName(current, t), current.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null, current.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null, state.demo ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null),
+          h('div', { className: 'rb-label' }, currentAttention
+            ? `${botJob(current, t)} · ${currentAttention}`
+            : botJob(current, t)),
         ) : h(
           'div',
           { className: 'rb-current' },
@@ -3581,8 +3594,13 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 key: bot.id,
-                className: working ? 'rb-row rb-row-working' : bot.archived ? 'rb-row rb-row-archived' : 'rb-row',
+                className: working
+                  ? 'rb-row rb-row-working'
+                  : bot.archived
+                    ? 'rb-row rb-row-archived'
+                    : bot.id === activeId ? 'rb-row rb-row-active' : 'rb-row',
                 onClick: () => onSelect(bot.id),
+                'aria-current': bot.id === activeId ? 'true' : undefined,
                 'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
               },
               h(Avatar, { size: 'mid', name, avatar: bot.avatar }),
@@ -3852,12 +3870,24 @@ window.__ModuleLoader__.load({
           showListButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceList ? 'true' : 'false', onClick: onToggleList }, t('panel.label')) : null,
           showDetailButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceDetail ? 'true' : 'false', onClick: onToggleDetail }, name) : null,
         ) : null,
-        bot.primary ? h(
+        h(
           'div',
-          { className: 'rb-chat-bar' },
-          h('span', { className: 'rb-hint' }, t('newBot.teammateHint')),
-          h('button', { type: 'button', className: 'rb-btn rb-ghost rb-new-teammate', onClick: onNew }, t('newBot.createTeammate')),
-        ) : null,
+          { className: 'rb-chat-head' },
+          h(Avatar, { size: 'sm', name, avatar: bot.avatar }),
+          h(
+            'div',
+            { className: 'rb-chat-title' },
+            h('b', null, name),
+            h('span', null, job),
+            bot.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null,
+          ),
+          bot.primary ? h('button', {
+            type: 'button',
+            className: 'rb-btn rb-ghost rb-new-teammate',
+            title: t('newBot.teammateHint'),
+            onClick: onNew,
+          }, t('newBot.createTeammate')) : null,
+        ),
         h(
           'div',
           { className: 'rb-thread', ref: threadRef },

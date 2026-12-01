@@ -80,10 +80,12 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 ### 2.1 聊天列表
 
 - 顶行：Rayrun 标志和字标、`Preview` 胶囊、搜索、`+`（新建 bot）。
-- 当前 bot 块：52 px 头像、名字、`job · state`。
-- 行：34 px 头像、名字、一行最新摘要、时间；6 px 点标记需要关注（琥珀）、未读（蓝）
-  或工作中（绿）。打开一行即标为已读。已归档 bot 默认隐藏，列表底部用
-  `Show archived (n)` / `Hide archived` 切换；归档行带 `Archived` 胶囊并降透明度。
+- 当前 bot 块固定为 primary：52 px 头像、名字、`job · state`；点击可回到 primary
+  对话。worker 不会替换这个块。
+- 行：34 px 头像、名字、一行最新摘要、时间；worker（含当前选中项）都留在列表，
+  选中行高亮；6 px 点标记需要关注（琥珀）、未读（蓝）或工作中（绿）。打开一行即
+  标为已读。已归档 bot 默认隐藏，列表底部用 `Show archived (n)` / `Hide archived`
+  切换；归档行带 `Archived` 胶囊并降透明度。
 - 空名册：首次运行文案加 Create bot 按钮；搜索无结果时保留 `No matching bots`。在
   DSH 页面 URL 上加 `?first-run=1` 预览。
 - 页脚：用户头像、名字、`Rayrun connected · balance`、设置齿轮。余额低时该行变琥珀色，
@@ -91,6 +93,7 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 
 ### 2.2 对话
 
+- 对话顶部显示当前 bot 的头像、名字和职责；primary 右侧有 `Create teammate`。
 - 富文本消息，带 26 px 头像、名字和职责标签；用户消息是右对齐的短气泡。
 - 每个 session 以日期分隔（`Today 20:07`）开头。
 - 没有消息的新 bot 显示头像、名字、职责和 `No messages yet`；composer 仍可用。
