@@ -121,19 +121,14 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 详情提供 `Edit profile`：name、job、instructions、字母头像的 letter 和颜色（8 个预设
 hue）；primary 也可在聊天内编辑，保存后列表与详情立即更新。头像使用 host 保存的
 letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板提示 host 是权威副本。
+真实 bot 的 Workspace 和 Instructions 默认折叠为 summary（Workspace 的 summary 显示
+当前绑定或不可用状态），点击展开；这样电脑状态和 Activity 不会落到首屏之外。
 非 primary 的 bot 另有 `Archive`；归档后详情显示归档说明、`Restore` 和
 `Delete permanently`，归档时列表默认隐藏。
 
-**Activity** 分区：
+**Activity** 分区（Computer 在前，Recent/Upcoming/Usage 随后）：
 
-- **Recent** — receipt：任务标题、状态（`ready` / `waiting` / `done`）、时间、产物数量
-  和今日花费。Receipt 是“回来汇报”的表面。
-- **Upcoming** — routines：每行一个 routine，带标题、日程和开关。所有 routine 都关时，
-  行上方出现一行安静的 `All routines are paused`。真实 bot 可创建每 N 分钟重复的
-  routine、启停和删除；示例 bot 的行仍是示意形态。cloudHost 模式的云端调度已在
-  Rayrun dev/test 环境 live 验证，生产单 bot routine E2E 已通过，routine 结果会在
-  轮询后并入对话；cron/事件触发不在 v0.1。
-- **Computer** — 靠近底部的紧凑行，像参考一样：左边是名字和状态（`live` /
+- **Computer** — 分区顶部的紧凑行：左边是名字和状态（`live` /
   `reconnecting…` / `sleeping` / `unreachable`；Rayrun 未配置时 `Not connected`），
   带彩色点（绿 / 琥珀 / 灰 / 红），右边是 44×30 的小屏幕缩略图，下面右对齐
   `Open` / `Stop`，Running 时再显示当前费率与累计机时。Stop 只在机器 live 时出现。
@@ -143,6 +138,13 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
   流程不中止，用户用 toast 里的链接打开桌面。Stop 先做内联确认，调用 `machine.action`
   带 `stop`，永不 destroy。每种失败给一行：未连接、没有机器、启动超时、没有桌面、
   停止超时或停止失败。用 `?computer=live|reconnecting|sleeping|unreachable` 预览状态。
+- **Recent** — receipt：任务标题、状态（`ready` / `waiting` / `done`）、时间、产物数量
+  和今日花费。Receipt 是“回来汇报”的表面；真实 bot 暂不显示未接通的 Recent。
+- **Upcoming** — routines：每行一个 routine，带标题、日程和开关。所有 routine 都关时，
+  行上方出现一行安静的 `All routines are paused`。真实 bot 可创建每 N 分钟重复的
+  routine、启停和删除；示例 bot 的行仍是示意形态。cloudHost 模式的云端调度已在
+  Rayrun dev/test 环境 live 验证，生产单 bot routine E2E 已通过，routine 结果会在
+  轮询后并入对话；cron/事件触发不在 v0.1。
 - **Usage** — 余额、机时、本周花费。余额低于阈值时变琥珀色，下方出现低余额行；
   用 `?low-balance=1` 预览。Settings 中的低余额阈值仅本次会话生效，刷新后回到默认值；
   idle stop 与通知尚未持久化，不在 v0.1 设置里显示。

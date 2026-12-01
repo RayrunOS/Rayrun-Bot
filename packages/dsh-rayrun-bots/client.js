@@ -1336,6 +1336,12 @@ window.__ModuleLoader__.load({
 .rb-computer .rb-st.rb-st-unreachable { color: #b42318; }
 .rb-sections { padding: 14px 16px 24px; display: grid; gap: 20px; }
 .rb-sec h3 { margin: 0 0 8px; color: #667085; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rb-sec > summary.rb-summary { list-style: none; cursor: pointer; margin: 0 0 8px; color: #667085; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rb-sec > summary.rb-summary::-webkit-details-marker { display: none; }
+.rb-summary-state { color: #5b6472; font-size: 11.5px; font-weight: 400; letter-spacing: 0; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-summary-right { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
+.rb-chevron { display: inline-block; color: #667085; transition: transform .12s; }
+.rb-sec[open] > summary.rb-summary .rb-chevron { transform: rotate(90deg); }
 .rb-count { color: #667085; font-size: 10.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .rb-empty { background: #fff; border: 1px dashed #e4e8f0; border-radius: 10px; padding: 12px; display: grid; gap: 3px; }
 .rb-empty-title { color: #5b6472; font-size: 12px; font-weight: 500; }
@@ -1463,6 +1469,7 @@ window.__ModuleLoader__.load({
 .rb-mini { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef1f6; }
 @media (prefers-reduced-motion: reduce) {
   .rb-toggle::after { transition: none; }
+  .rb-chevron { transition: none; }
 }
 `
 
@@ -4508,10 +4515,23 @@ window.__ModuleLoader__.load({
           setPending(false)
         }
       }
+      const workspaceState = current
+        ? (stale ? `⚠ ${current.title || current.path}` : current.title || current.path)
+        : options === null || !workspaceBinding ? t('workspace.unavailable') : t('workspace.none')
       return h(
-        'section',
+        'details',
         { className: 'rb-sec rb-workspace-sec' },
-        h('h3', null, t('details.workspace')),
+        h(
+          'summary',
+          { className: 'rb-summary' },
+          h('span', null, t('details.workspace')),
+          h(
+            'span',
+            { className: 'rb-summary-right' },
+            h('span', { className: 'rb-summary-state' }, workspaceState),
+            h('span', { className: 'rb-chevron', 'aria-hidden': 'true' }, '›'),
+          ),
+        ),
         h(
           'div',
           { className: 'rb-workspace' },
@@ -4765,9 +4785,14 @@ window.__ModuleLoader__.load({
           ),
         ) : null,
         bot.source === 'real' && !editing ? h(
-          'section',
-          { className: 'rb-sec' },
-          h('h3', null, t('details.instructions')),
+          'details',
+          { className: 'rb-sec rb-instructions' },
+          h(
+            'summary',
+            { className: 'rb-summary' },
+            h('span', null, t('details.instructions')),
+            h('span', { className: 'rb-chevron', 'aria-hidden': 'true' }, '›'),
+          ),
           h('div', { className: 'rb-s', style: { whiteSpace: 'pre-wrap' } }, bot.instructions || t('details.noInstructions')),
         ) : null,
         bot.source === 'real' && !bot.primary ? h(
@@ -4804,6 +4829,19 @@ window.__ModuleLoader__.load({
         tab !== 'library' || !showLibrary ? h(
           'div',
           { className: 'rb-sections' },
+          h(ComputerBlock, {
+            t,
+            status: computerStatus,
+            name: computerName,
+            machine,
+            image: computerImageOf(machine, bot),
+            configured,
+            available: Boolean(machine),
+            managed: hostManaged,
+            cloudHost,
+            onComputer,
+            onStop,
+          }),
           showRecent ? h(
             'section',
             { className: 'rb-sec' },
@@ -4923,19 +4961,6 @@ window.__ModuleLoader__.load({
               ),
             ) : null,
           ),
-          h(ComputerBlock, {
-            t,
-            status: computerStatus,
-            name: computerName,
-            machine,
-            image: computerImageOf(machine, bot),
-            configured,
-            available: Boolean(machine),
-            managed: hostManaged,
-            cloudHost,
-            onComputer,
-            onStop,
-          }),
           h(UsageBlock, { t, catalog, low, overview, configured, error: usageError, preview: usagePreview }),
         ) : h(
           'div',
