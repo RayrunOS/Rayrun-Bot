@@ -1102,9 +1102,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `locale-audit` 482 keys，全量 `npm test` 37/37。页面 smoke 用临时 `dsh web`
   （同一 profile，3090）在 1440/880 验证 inert tab 顺序、焦点归还、菜单键盘路径、
   审批 live、demo 样本与「演示」标记、settings tabs、stepper 等宽；临时实例已停止，
-  `/tmp/bot/ui-review/` 截图不入库。尚未覆盖：真实 Rayrun 连接下的 Usage/Setup
-  成功态截图（临时实例的云电脑插件 RPC 不可达）、低余额设置持久化和详情面板信息
-  层级（仍按计划）。
+  `/tmp/bot/ui-review/` 截图不入库。重启真实 3080 profile 后已用页面确认 host
+  `ready` 与 Settings tabs；真实 Rayrun Usage/Setup 成功态仍被环境阻塞：保存的
+  base URL `http://127.0.0.1:7090/v1` 没有服务监听，`https://api.rayrunos.com/v1`
+  从本机连接超时，因此没有做真实成功态截图，也没有创建或启动云电脑。低余额设置
+  持久化和详情面板信息层级仍按计划。
 - 具体组合、环境和缺口以 [`10-rayrun-verification.md`](10-rayrun-verification.md)
   和 [`version-matrix.md`](version-matrix.md) 为准；未测试的组合不作承诺。
 
