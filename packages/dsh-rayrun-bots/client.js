@@ -91,6 +91,24 @@ window.__ModuleLoader__.load({
     "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
   },
+  "context": {
+    "menu": "Bot actions",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "markUnread": "Mark as unread",
+    "markRead": "Mark as read",
+    "rename": "Rename bot",
+    "copyId": "Copy conversation ID",
+    "copied": "Conversation ID copied.",
+    "copyFailed": "Could not copy the conversation ID.",
+    "hide": "Hide from sidebar",
+    "delete": "Delete",
+    "pinned": "Pinned {name}.",
+    "unpinned": "Unpinned {name}.",
+    "markedUnread": "Marked unread.",
+    "markedRead": "Marked read.",
+    "actionFailed": "Could not update the bot: {message}"
+  },
   "attention": {
     "needs": "needs attention",
     "unread": "unread",
@@ -629,6 +647,24 @@ window.__ModuleLoader__.load({
     "showArchived": "显示已归档（{n}）",
     "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
+  },
+  "context": {
+    "menu": "Bot 操作",
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "markUnread": "标为未读",
+    "markRead": "标为已读",
+    "rename": "重命名 Bot",
+    "copyId": "复制对话 ID",
+    "copied": "已复制对话 ID。",
+    "copyFailed": "无法复制对话 ID。",
+    "hide": "从侧边栏隐藏",
+    "delete": "删除",
+    "pinned": "已置顶 {name}。",
+    "unpinned": "已取消置顶 {name}。",
+    "markedUnread": "已标为未读。",
+    "markedRead": "已标为已读。",
+    "actionFailed": "无法更新 Bot：{message}"
   },
   "attention": {
     "needs": "待你处理",
@@ -1404,6 +1440,11 @@ window.__ModuleLoader__.load({
 .rb-chat-title span { color: #8a93a3; font-size: 11.5px; }
 .rb-current-btn { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; }
 .rb-row-active { background: #f2f6ff; }
+.rb-context { position: fixed; z-index: 100; min-width: 220px; padding: 6px; border: 1px solid #e4e8f0; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); display: grid; }
+.rb-context-item { text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; font-size: 12.5px; cursor: pointer; }
+.rb-context-item:hover { background: #f2f6ff; }
+.rb-context-danger { color: #b42318; }
+.rb-context-sep { border-top: 1px solid #eef1f6; margin: 4px 0; }
 .rb-new-teammate { padding: 4px 10px; font-size: 12px; }
 .rb-error-text { line-height: 1.5; }
 .rb-mini { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef1f6; }
@@ -1488,6 +1529,33 @@ window.__ModuleLoader__.load({
       return hash % 360
     }
 
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text)
+          return true
+        }
+      } catch {
+        // Fall through to the selection-based copy.
+      }
+      try {
+        const area = document.createElement('textarea')
+        area.value = text
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.focus()
+        area.select()
+        area.setSelectionRange(0, text.length)
+        const copied = document.execCommand('copy')
+        area.remove()
+        return copied
+      } catch {
+        return false
+      }
+    }
+
     function avatarFor(name, avatar) {
       const letter = typeof avatar?.letter === 'string' && Array.from(avatar.letter.trim()).length === 1
         ? avatar.letter.trim()
@@ -1545,6 +1613,14 @@ window.__ModuleLoader__.load({
       return h(BotsApp, { ctx, workspaces })
     }
 
+    /** Primary first, then pinned bots, then the host's creation order. */
+    function rosterOrder(a, b) {
+      return Number(b.primary) - Number(a.primary)
+        || Number(b.pinned) - Number(a.pinned)
+        || String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? ''))
+        || String(a.id).localeCompare(String(b.id))
+    }
+
     /** Map one host roster entry to the client's bot shape; its session comes from the host. */
     function realBot(bot, routines = [], computer = null, primaryBotId = null) {
       const primary = primaryBotId !== null && bot.id === primaryBotId
@@ -1553,8 +1629,13 @@ window.__ModuleLoader__.load({
         name: bot.name,
         job: bot.label,
         avatar: bot.avatar ?? null,
+        createdAt: typeof bot.createdAt === 'string' ? bot.createdAt : '',
         archived: bot.deletedAt !== undefined,
         archivedAt: bot.deletedAt ?? null,
+        pinned: bot.pinnedAt !== undefined,
+        pinnedAt: bot.pinnedAt ?? null,
+        unread: bot.unreadAt !== undefined,
+        unreadAt: bot.unreadAt ?? null,
         instructions: typeof bot.instructions === 'string' ? bot.instructions : '',
         createdBy: typeof bot.createdBy === 'string' ? bot.createdBy : null,
         reason: typeof bot.reason === 'string' ? bot.reason : '',
@@ -1603,8 +1684,13 @@ window.__ModuleLoader__.load({
             name: mapped.name,
             job: mapped.job,
             avatar: mapped.avatar,
+            createdAt: mapped.createdAt,
             archived: mapped.archived,
             archivedAt: mapped.archivedAt,
+            pinned: mapped.pinned,
+            pinnedAt: mapped.pinnedAt,
+            unread: mapped.unread,
+            unreadAt: mapped.unreadAt,
             instructions: mapped.instructions,
             createdBy: mapped.createdBy,
             reason: mapped.reason,
@@ -1617,7 +1703,7 @@ window.__ModuleLoader__.load({
             source: 'real',
           }
         })
-        .sort((a, b) => Number(b.primary) - Number(a.primary))
+        .sort(rosterOrder)
       const selectedId = roster.some((bot) => bot.id === current.selectedId)
         ? current.selectedId
         : (roster.find((bot) => bot.primary)?.id ?? roster[0].id)
@@ -2134,6 +2220,8 @@ window.__ModuleLoader__.load({
         searchOpen: false,
         search: '',
         showArchived: false,
+        contextMenu: null,
+        editRequest: null,
         composer: '',
         flash: null,
         live: '',
@@ -2600,6 +2688,7 @@ window.__ModuleLoader__.load({
 
       const selectBot = (id) => {
         selectedIdRef.current = id
+        const target = state.bots.find((bot) => bot.id === id)
         setState((current) => ({
           ...current,
           selectedId: id,
@@ -2607,8 +2696,17 @@ window.__ModuleLoader__.load({
           tab: 'activity',
           forceList: false,
           flash: null,
-          bots: current.bots.map((bot) => (bot.id === id && bot.attention === 'unread' ? { ...bot, attention: null } : bot)),
+          contextMenu: null,
+          bots: current.bots.map((bot) => (bot.id === id
+            ? {
+              ...bot,
+              attention: bot.attention === 'unread' ? null : bot.attention,
+              unread: false,
+              unreadAt: null,
+            }
+            : bot)),
         }))
+        if (target?.unread) void hostRpc('bots.markRead', { id }).catch(() => null)
       }
 
       const updateBot = (id, fn) => {
@@ -2982,8 +3080,7 @@ window.__ModuleLoader__.load({
             tab: 'activity',
             flash: null,
             focusComposer: true,
-            bots: [...current.bots.filter((item) => item.source === 'real'), realBot(bot)]
-              .sort((a, b) => Number(b.primary) - Number(a.primary)),
+            bots: [...current.bots.filter((item) => item.source === 'real'), realBot(bot)].sort(rosterOrder),
           }))
         } catch (error) {
           // A create can commit on the host and still fail on the way back.
@@ -3176,6 +3273,78 @@ window.__ModuleLoader__.load({
       }
 
       const flash = (text) => patch({ flash: text, live: text })
+
+      const openContextMenu = (bot, event) => {
+        if (!bot || bot.primary || bot.archived) return
+        event.preventDefault()
+        event.stopPropagation()
+        setState((current) => ({
+          ...current,
+          contextMenu: { botId: bot.id, x: event.clientX, y: event.clientY },
+        }))
+      }
+
+      const closeContextMenu = () => setState((current) => ({ ...current, contextMenu: null }))
+
+      const setBotFlags = (id, next) => setState((current) => ({
+        ...current,
+        bots: current.bots.map((bot) => (bot.id === id ? { ...bot, ...next } : bot)).sort(rosterOrder),
+      }))
+
+      const contextAction = async (action) => {
+        const menu = state.contextMenu
+        if (!menu) return
+        const bot = state.bots.find((item) => item.id === menu.botId)
+        setState((current) => ({ ...current, contextMenu: null }))
+        if (!bot) return
+        if (action === 'pin' || action === 'unpin') {
+          try {
+            const body = await hostRpc(action === 'pin' ? 'bots.pin' : 'bots.unpin', { id: bot.id })
+            setBotFlags(bot.id, {
+              pinned: body.bot?.pinnedAt !== undefined,
+              pinnedAt: body.bot?.pinnedAt ?? null,
+            })
+            flash(t(action === 'pin' ? 'context.pinned' : 'context.unpinned', { name: bot.name }))
+          } catch (error) {
+            flash(t('context.actionFailed', { message: String(error?.message ?? error) }))
+          }
+          return
+        }
+        if (action === 'unread' || action === 'read') {
+          try {
+            const body = await hostRpc(action === 'unread' ? 'bots.markUnread' : 'bots.markRead', { id: bot.id })
+            setBotFlags(bot.id, {
+              unread: body.bot?.unreadAt !== undefined,
+              unreadAt: body.bot?.unreadAt ?? null,
+            })
+            flash(t(action === 'unread' ? 'context.markedUnread' : 'context.markedRead'))
+          } catch (error) {
+            flash(t('context.actionFailed', { message: String(error?.message ?? error) }))
+          }
+          return
+        }
+        if (action === 'rename') {
+          setState((current) => ({
+            ...current,
+            selectedId: bot.id,
+            screen: 'chat',
+            tab: 'activity',
+            forceDetail: true,
+            editRequest: { botId: bot.id, nonce: Date.now() },
+          }))
+          return
+        }
+        if (action === 'copyId') {
+          const id = typeof bot.session?.sessionId === 'string' ? bot.session.sessionId : bot.id
+          flash(t(await copyText(id) ? 'context.copied' : 'context.copyFailed'))
+          return
+        }
+        if (action === 'hide') {
+          await archiveBot(bot)
+          return
+        }
+        if (action === 'delete') await deleteBot(bot)
+      }
 
       const toggleRoutine = async (bot, index) => {
         const routine = bot.routines[index]
@@ -3441,6 +3610,7 @@ window.__ModuleLoader__.load({
             onSearchToggle: () => patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search }),
             onSearch: (search) => patch({ search }),
             onSelect: selectBot,
+            onContextMenu: openContextMenu,
             onNew: () => openScreen('newbot'),
             onSettings: () => openScreen('settings'),
             onSetup: () => {
@@ -3484,8 +3654,17 @@ window.__ModuleLoader__.load({
             onRestore: restoreBot,
             onDelete: deleteBot,
             onFlash: flash,
+            editRequest: state.editRequest,
+            onEditRequestHandled: () => setState((current) => ({ ...current, editRequest: null })),
           }) : null,
         ),
+        state.contextMenu ? h(ContextMenu, {
+          t,
+          menu: state.contextMenu,
+          bot: state.bots.find((bot) => bot.id === state.contextMenu.botId) ?? null,
+          onClose: closeContextMenu,
+          onAction: contextAction,
+        }) : null,
         desktop ? h(
           'div',
           { className: 'rb-desktop-toast', role: 'status' },
@@ -3521,7 +3700,61 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ContextMenu({ t, menu, bot, onClose, onAction }) {
+      const ref = useRef(null)
+      useEffect(() => {
+        const onPointer = (event) => {
+          if (ref.current && !ref.current.contains(event.target)) onClose()
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') onClose()
+        }
+        document.addEventListener('mousedown', onPointer)
+        document.addEventListener('keydown', onKey)
+        return () => {
+          document.removeEventListener('mousedown', onPointer)
+          document.removeEventListener('keydown', onKey)
+        }
+      }, [onClose])
+      if (!bot) return null
+      const items = [
+        { key: bot.pinned ? 'unpin' : 'pin', label: t(bot.pinned ? 'context.unpin' : 'context.pin') },
+        { key: bot.unread ? 'read' : 'unread', label: t(bot.unread ? 'context.markRead' : 'context.markUnread') },
+        { key: 'rename', label: t('context.rename') },
+        { key: 'copyId', label: t('context.copyId') },
+        { key: 'hide', label: t('context.hide'), separator: true },
+        { key: 'delete', label: t('context.delete'), danger: true },
+      ]
+      const left = Math.max(8, Math.min(menu.x, (window.innerWidth || 0) - 232))
+      const top = Math.max(8, Math.min(menu.y, (window.innerHeight || 0) - 280))
+      return h(
+        'div',
+        {
+          className: 'rb-context',
+          style: { left, top },
+          role: 'menu',
+          'aria-label': t('context.menu'),
+          ref,
+          onContextMenu: (event) => event.preventDefault(),
+        },
+        items.map((item) => [
+          item.separator ? h('div', { key: `${item.key}-sep`, className: 'rb-context-sep' }) : null,
+          h(
+            'button',
+            {
+              key: item.key,
+              type: 'button',
+              role: 'menuitem',
+              className: item.danger ? 'rb-context-item rb-context-danger' : 'rb-context-item',
+              onClick: () => onAction(item.key),
+            },
+            item.label,
+          ),
+        ]),
+      )
+    }
+
+    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onContextMenu, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
@@ -3589,6 +3822,7 @@ window.__ModuleLoader__.load({
             const working = bot.id === workingBotId
             const snippet = working ? t('attention.working') : botSnippet(bot, t)
             const attention = working ? t('attention.working') : attentionText(bot, t)
+            const dot = working ? 'working' : (bot.attention || (bot.unread ? 'unread' : null))
             return h(
               'button',
               {
@@ -3600,6 +3834,12 @@ window.__ModuleLoader__.load({
                     ? 'rb-row rb-row-archived'
                     : bot.id === activeId ? 'rb-row rb-row-active' : 'rb-row',
                 onClick: () => onSelect(bot.id),
+                onContextMenu: (event) => {
+                  if (bot.archived || !onContextMenu) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onContextMenu(bot, event)
+                },
                 'aria-current': bot.id === activeId ? 'true' : undefined,
                 'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
               },
@@ -3614,8 +3854,11 @@ window.__ModuleLoader__.load({
                   bot.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null,
                   bot.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null,
                   bot.sample ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null,
-                  bot.attention || working
-                    ? h('span', { className: `rb-dot rb-${working ? 'working' : bot.attention}`, title: attention })
+                  dot
+                    ? h('span', {
+                      className: `rb-dot rb-${dot}`,
+                      title: dot === 'unread' ? t('attention.unread') : attention,
+                    })
                     : null,
                 ),
                 h('div', { className: 'rb-sn' }, snippet),
@@ -4118,7 +4361,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash }) {
+    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash, editRequest = null, onEditRequestHandled }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const [editing, setEditing] = useState(false)
@@ -4131,6 +4374,13 @@ window.__ModuleLoader__.load({
         setEditError('')
         setEditBusy(false)
       }, [bot.id])
+      useEffect(() => {
+        if (editRequest?.botId !== bot.id) return
+        setEditing(true)
+        setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions, avatar: avatarFor(bot.name, bot.avatar) })
+        setEditError('')
+        onEditRequestHandled?.()
+      }, [editRequest?.nonce, bot.id])
       const saveEdit = async () => {
         if (editBusy) return
         const letter = Array.from(String(draft.avatar?.letter ?? '').trim())

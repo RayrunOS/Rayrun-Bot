@@ -18,6 +18,7 @@ const CONTROL = /[\u0000-\u001f\u007f]/
 const FIELDS = new Set([
   'schema', 'id', 'name', 'label', 'avatar', 'instructions', 'skills',
   'model', 'workspace', 'createdBy', 'reason', 'createdAt', 'updatedAt', 'revision', 'deletedAt',
+  'pinnedAt', 'unreadAt',
 ])
 const CREATE_FIELDS = new Set(['id', 'name', 'label', 'avatar', 'instructions', 'skills', 'model'])
 
@@ -204,6 +205,8 @@ export function validateBot(value) {
   }
   if (value.workspace !== undefined) bot.workspace = workspaceOf(value.workspace)
   if (value.deletedAt !== undefined) bot.deletedAt = timestampOf(value.deletedAt, 'deletedAt')
+  if (value.pinnedAt !== undefined) bot.pinnedAt = timestampOf(value.pinnedAt, 'pinnedAt')
+  if (value.unreadAt !== undefined) bot.unreadAt = timestampOf(value.unreadAt, 'unreadAt')
   return bot
 }
 

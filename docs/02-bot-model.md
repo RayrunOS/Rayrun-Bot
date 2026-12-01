@@ -78,6 +78,8 @@ Bot 的定义是**用户意图**，运行态（session、memory、queue）在云
 | `createdAt` / `updatedAt` | ISO 8601 string | host 生成；客户端不提交 |
 | `revision` | number? | **建议**加入，用于乐观并发；见 ADR-002 |
 | `deletedAt` | ISO string? | host 写入的归档/软删除时间戳；`bots.archive` 设置、`bots.restore` 清除；归档 bot 不参与发送、编辑、委派或 routine 调度 |
+| `pinnedAt` | ISO string? | host 写入的置顶时间戳；`bots.pin/unpin`；列表按 primary → pinned → createdAt 排序 |
+| `unreadAt` | ISO string? | host 写入的未读时间戳；`bots.markUnread/markRead`；选中 bot 时清除 |
 
 **拒绝规则**：未知字段、错误类型、非法 `id`、超长指令、无效 avatar 一律拒绝，返回
 稳定错误码和一句可执行提示。`E_BOT_INVALID` 已在

@@ -86,6 +86,9 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
   选中行高亮；6 px 点标记需要关注（琥珀）、未读（蓝）或工作中（绿）。打开一行即
   标为已读。已归档 bot 默认隐藏，列表底部用 `Show archived (n)` / `Hide archived`
   切换；归档行带 `Archived` 胶囊并降透明度。
+- 右键 worker 行打开 Bot 操作菜单：`Pin to top` / `Unpin`、`Mark as unread` /
+  `Mark as read`、`Rename bot`、`Copy conversation ID`、`Hide from sidebar`（归档）、
+  `Delete`；暂不提供分组和新窗口。置顶行排在 primary 之后。
 - 空名册：首次运行文案加 Create bot 按钮；搜索无结果时保留 `No matching bots`。在
   DSH 页面 URL 上加 `?first-run=1` 预览。
 - 页脚：用户头像、名字、`Rayrun connected · balance`、设置齿轮。余额低时该行变琥珀色，

@@ -63,6 +63,24 @@
     "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
   },
+  "context": {
+    "menu": "Bot actions",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "markUnread": "Mark as unread",
+    "markRead": "Mark as read",
+    "rename": "Rename bot",
+    "copyId": "Copy conversation ID",
+    "copied": "Conversation ID copied.",
+    "copyFailed": "Could not copy the conversation ID.",
+    "hide": "Hide from sidebar",
+    "delete": "Delete",
+    "pinned": "Pinned {name}.",
+    "unpinned": "Unpinned {name}.",
+    "markedUnread": "Marked unread.",
+    "markedRead": "Marked read.",
+    "actionFailed": "Could not update the bot: {message}"
+  },
   "attention": {
     "needs": "needs attention",
     "unread": "unread",

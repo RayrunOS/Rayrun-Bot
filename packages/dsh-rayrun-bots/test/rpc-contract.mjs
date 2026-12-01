@@ -505,6 +505,29 @@ check('the ninth worker is refused with a stable limit error', () => withState(a
   assert.equal(freed.status, 200)
 }))
 
+check('pin and unread flags round-trip through the roster', () => withState(async () => {
+  const { handler } = hostFor()
+  const created = await request(handler, post('bots.create', {
+    name: 'Weekly Watch', label: 'Watches', instructions: 'Watch.',
+  }))
+  const botId = created.json.bot.id
+  const pinned = await request(handler, post('bots.pin', { id: botId }))
+  assert.equal(pinned.status, 200)
+  assert.equal(typeof pinned.json.bot.pinnedAt, 'string')
+  const listed = await request(handler, { action: 'bots.list' })
+  assert.equal(listed.json.bots.find((bot) => bot.id === botId).pinnedAt, pinned.json.bot.pinnedAt)
+
+  const unread = await request(handler, post('bots.markUnread', { id: botId }))
+  assert.equal(unread.status, 200)
+  assert.equal(typeof unread.json.bot.unreadAt, 'string')
+  const read = await request(handler, post('bots.markRead', { id: botId }))
+  assert.equal(read.status, 200)
+  assert.equal(read.json.bot.unreadAt, undefined)
+  const unpinned = await request(handler, post('bots.unpin', { id: botId }))
+  assert.equal(unpinned.status, 200)
+  assert.equal(unpinned.json.bot.pinnedAt, undefined)
+}))
+
 check('an archived worker cannot be edited or sent to, and restore clears it', () => withState(async () => {
   const { handler } = hostFor()
   const created = await request(handler, post('bots.create', {
@@ -528,6 +551,9 @@ check('an archived worker cannot be edited or sent to, and restore clears it', (
   }))
   assert.equal(routine.status, 409)
   assert.equal(routine.json.error.code, 'E_BOT_ARCHIVED')
+  const pinned = await request(handler, post('bots.pin', { id: botId }))
+  assert.equal(pinned.status, 409)
+  assert.equal(pinned.json.error.code, 'E_BOT_ARCHIVED')
   const primary = await request(handler, post('bots.archive', { id: 'superagent' }))
   assert.equal(primary.status, 409)
   assert.equal(primary.json.error.code, 'E_PRIMARY_BOT_PROTECTED')

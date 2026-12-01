@@ -63,6 +63,24 @@
     "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
   },
+  "context": {
+    "menu": "Bot 操作",
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "markUnread": "标为未读",
+    "markRead": "标为已读",
+    "rename": "重命名 Bot",
+    "copyId": "复制对话 ID",
+    "copied": "已复制对话 ID。",
+    "copyFailed": "无法复制对话 ID。",
+    "hide": "从侧边栏隐藏",
+    "delete": "删除",
+    "pinned": "已置顶 {name}。",
+    "unpinned": "已取消置顶 {name}。",
+    "markedUnread": "已标为未读。",
+    "markedRead": "已标为已读。",
+    "actionFailed": "无法更新 Bot：{message}"
+  },
   "attention": {
     "needs": "待你处理",
     "unread": "未读",

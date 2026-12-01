@@ -282,6 +282,22 @@ const required = [
   'newBot.template.assistant.name',
   'newBot.template.weekly.name',
   'newBot.template.research.name',
+  'context.menu',
+  'context.pin',
+  'context.unpin',
+  'context.markUnread',
+  'context.markRead',
+  'context.rename',
+  'context.copyId',
+  'context.copied',
+  'context.copyFailed',
+  'context.hide',
+  'context.delete',
+  'context.pinned',
+  'context.unpinned',
+  'context.markedUnread',
+  'context.markedRead',
+  'context.actionFailed',
   'persona.template',
 ]
 for (const key of required) assert.equal(keys.has(key), true, `missing copy-deck key ${key}`)
@@ -613,6 +629,17 @@ assert.match(client, /avatar: current\.avatar/)
 assert.match(client, /avatar: updated\.avatar \?\? item\.avatar/)
 assert.match(client, /className: 'rb-avatar-edit'/)
 assert.match(client, /className: draft\.avatar\.hue === hue \? 'rb-swatch rb-active' : 'rb-swatch'/)
+assert.match(client, /function ContextMenu\(/)
+assert.match(client, /className: 'rb-context'/)
+assert.match(client, /onContextMenu: openContextMenu/)
+assert.match(client, /hostRpc\(action === 'pin' \? 'bots\.pin' : 'bots\.unpin'/)
+assert.match(client, /hostRpc\(action === 'unread' \? 'bots\.markUnread' : 'bots\.markRead'/)
+assert.match(client, /pinned: bot\.pinnedAt !== undefined/)
+assert.match(client, /unread: bot\.unreadAt !== undefined/)
+assert.match(client, /editRequest: \{ botId: bot\.id, nonce: Date\.now\(\) \}/)
+assert.match(client, /copyText\(id\)/)
+assert.match(client, /document\.execCommand\('copy'\)/)
+assert.match(client, /function rosterOrder\(/)
 assert.match(client, /function noticeRosterPatches\(/)
 assert.match(client, /noticeRosterPatches\(body\.messages\)/)
 assert.match(client, /noticeRosterPatches\(history\.messages\)/)

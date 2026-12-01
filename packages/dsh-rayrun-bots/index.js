@@ -94,7 +94,8 @@ async function botAction(action, payload, ctx, {
   const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
   const store = openBotStore(stateRoot)
   const routines = openRoutineStore(stateRoot)
-  const registry = ['bots.list', 'bots.get', 'bots.create', 'bots.update', 'bots.archive', 'bots.restore'].includes(action)
+  const registry = ['bots.list', 'bots.get', 'bots.create', 'bots.update', 'bots.archive', 'bots.restore',
+    'bots.pin', 'bots.unpin', 'bots.markUnread', 'bots.markRead'].includes(action)
     ? workspaceRegistry()
     : undefined
   const view = async (bot) => (
@@ -181,6 +182,25 @@ async function botAction(action, payload, ctx, {
     }
     case 'bots.restore': {
       const bot = await view(store.restore(payload.id))
+      return { ok: true, bot, routines: routines.list(bot.id), workspaceBinding: registry !== undefined }
+    }
+    case 'bots.pin':
+    case 'bots.unpin':
+    case 'bots.markUnread':
+    case 'bots.markRead': {
+      const existing = store.get(payload.id)
+      if (existing.deletedAt !== undefined) {
+        const error = new Error('The bot is archived; restore it before changing its flags.')
+        error.code = ERROR_CODES.botArchived
+        throw error
+      }
+      const method = {
+        'bots.pin': 'pin',
+        'bots.unpin': 'unpin',
+        'bots.markUnread': 'markUnread',
+        'bots.markRead': 'markRead',
+      }[action]
+      const bot = await view(store[method](payload.id))
       return { ok: true, bot, routines: routines.list(bot.id), workspaceBinding: registry !== undefined }
     }
     case 'bots.delete': {

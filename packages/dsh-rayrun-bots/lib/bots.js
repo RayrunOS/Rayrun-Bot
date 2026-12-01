@@ -196,6 +196,30 @@ export function openBotStore(stateRoot) {
     return next
   }
 
+  /** Set or clear one host-owned optional timestamp flag. */
+  function setFlag(id, field, enabled, { now = Date.now() } = {}) {
+    const current = read(id)
+    const active = current[field] !== undefined
+    if (active === enabled) return current
+    const at = new Date(now)
+    if (Number.isNaN(at.getTime())) throw new BotValidationError('now', 'now must be a valid date.')
+    const merged = {
+      ...current,
+      updatedAt: at.toISOString(),
+      revision: current.revision + 1,
+    }
+    if (enabled) merged[field] = at.toISOString()
+    else delete merged[field]
+    const next = validateBot(merged)
+    writeJsonAtomic(path.join(botDir(id), 'bot.json'), next)
+    return next
+  }
+
+  const pin = (id, options) => setFlag(id, 'pinnedAt', true, options)
+  const unpin = (id, options) => setFlag(id, 'pinnedAt', false, options)
+  const markUnread = (id, options) => setFlag(id, 'unreadAt', true, options)
+  const markRead = (id, options) => setFlag(id, 'unreadAt', false, options)
+
   /** @param {string} id @returns {string} The removed id. */
   function remove(id) {
     const directory = botDir(id)
@@ -204,5 +228,8 @@ export function openBotStore(stateRoot) {
     return id
   }
 
-  return { list, get, create, update, remove, archive, restore }
+  return {
+    list, get, create, update, remove, archive, restore,
+    pin, unpin, markUnread, markRead,
+  }
 }

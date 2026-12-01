@@ -127,6 +127,10 @@ check('timestamps and revision are validated', () => {
   expectInvalid(() => validateBot(valid({ revision: 1.5 })), 'revision')
   expectInvalid(() => validateBot(valid({ deletedAt: 'nope' })), 'deletedAt')
   assert.equal(validateBot(valid({ deletedAt: '2026-11-19T00:00:00.000Z' })).deletedAt, '2026-11-19T00:00:00.000Z')
+  expectInvalid(() => validateBot(valid({ pinnedAt: 'nope' })), 'pinnedAt')
+  expectInvalid(() => validateBot(valid({ unreadAt: 'nope' })), 'unreadAt')
+  assert.equal(validateBot(valid({ pinnedAt: '2026-11-19T00:00:00.000Z' })).pinnedAt, '2026-11-19T00:00:00.000Z')
+  assert.equal(validateBot(valid({ unreadAt: '2026-11-19T00:00:00.000Z' })).unreadAt, '2026-11-19T00:00:00.000Z')
 })
 
 check('ids derive from display names', () => {

@@ -130,6 +130,24 @@ check('archive and restore are host-owned, versioned and idempotent', () => {
   expectCode(() => bots.archive('missing', { now: '2026-11-21T12:00:00.000Z' }), ERROR_CODES.botUnknown)
 })
 
+check('pin and unread flags are host-owned and idempotent', () => {
+  const { bots } = store()
+  const created = bots.create({ name: 'Weekly Watch', label: 'Watches' }, { now: '2026-11-21T10:00:00.000Z' })
+  const pinned = bots.pin(created.id, { now: '2026-11-21T11:00:00.000Z' })
+  assert.equal(pinned.pinnedAt, '2026-11-21T11:00:00.000Z')
+  assert.equal(pinned.revision, created.revision + 1)
+  assert.deepEqual(bots.pin(created.id, { now: '2026-11-21T11:30:00.000Z' }), pinned)
+
+  const unread = bots.markUnread(created.id, { now: '2026-11-21T12:00:00.000Z' })
+  assert.equal(unread.unreadAt, '2026-11-21T12:00:00.000Z')
+  assert.equal(unread.revision, pinned.revision + 1)
+  const read = bots.markRead(created.id, { now: '2026-11-21T13:00:00.000Z' })
+  assert.equal(Object.hasOwn(read, 'unreadAt'), false)
+  const unpinned = bots.unpin(created.id, { now: '2026-11-21T14:00:00.000Z' })
+  assert.equal(Object.hasOwn(unpinned, 'pinnedAt'), false)
+  expectCode(() => bots.pin('missing'), ERROR_CODES.botUnknown)
+})
+
 check('a corrupt or mismatched bot.json is refused, not silently skipped', () => {
   const { root, bots } = store()
   const created = bots.create({ name: 'Weekly Watch', label: 'Watches' })
