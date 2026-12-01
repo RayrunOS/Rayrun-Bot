@@ -77,7 +77,7 @@ Bot 的定义是**用户意图**，运行态（session、memory、queue）在云
 | `createdBy` / `reason` | string? | 只由 primary 自动创建时成对写入；`createdBy` 是 primary id，`reason` 一行、上限 200 字符；手动创建不带 |
 | `createdAt` / `updatedAt` | ISO 8601 string | host 生成；客户端不提交 |
 | `revision` | number? | **建议**加入，用于乐观并发；见 ADR-002 |
-| `deletedAt` | ISO string? | **建议**用 tombstone 表达删除；见 ADR-012 |
+| `deletedAt` | ISO string? | host 写入的归档/软删除时间戳；`bots.archive` 设置、`bots.restore` 清除；归档 bot 不参与发送、编辑、委派或 routine 调度 |
 
 **拒绝规则**：未知字段、错误类型、非法 `id`、超长指令、无效 avatar 一律拒绝，返回
 稳定错误码和一句可执行提示。`E_BOT_INVALID` 已在
@@ -89,10 +89,10 @@ secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026
 ### 2.3 `id` 与显示名
 
 - `id` 由用户输入或从 `name` 推导；冲突时要求用户换一个，不静默加随机后缀。
-- `name` 是显示名，可在 Bots 详情 → Edit teammate 或 `bots.update` 修改；`id`
+- `name` 是显示名，可在 Bots 详情 → Edit profile 或 `bots.update` 修改；`id`
   不变，避免 session/审批/目录迁移。
-- 删除后用同一个 `id` 重建会与旧 session/审批混淆；建议 tombstone + 新 id，而不是
-  复用（ADR-012）。
+- 归档用 `deletedAt` tombstone，可从 Bots 列表恢复；彻底删除后用同一个 `id` 重建
+  仍会与旧 session/审批混淆，建议新 id，而不是复用（ADR-012）。
 
 ### 2.3.1 源与镜像（2026-11-30）
 
@@ -101,9 +101,10 @@ secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026
 - `/workspace/.rayrun/bots/<id>/bot.json` 是 cloudHost routine sync 上传的**单向
   镜像**，只用于云端 routine prompt；不是第二份可编辑配置。直接改云端文件不会
   回写 roster/UI，下一次 sync 会覆盖（issue #8）。
-- 重命名/改职责/改指令：Bots 详情 → **Edit teammate**（`bots.update`）；primary
-  用 Setup，或在对话中让 primary 使用 `rayrun-update-bot` block（host 校验后由本地
-  host 应用）。云端镜像由保存后的 `routines.sync` 刷新。
+- 重命名/改职责/改指令/改头像：Bots 详情 → **Edit profile**（`bots.update`，含
+  `avatar`）；primary 和 worker 都可直接编辑，不必进 Setup。也可以在对话中让 primary
+  使用 `rayrun-update-bot` block（host 校验后由本地 host 应用）。云端镜像由保存后的
+  `routines.sync` 刷新。
 
 ### 2.4 `routines.json`
 
@@ -186,11 +187,14 @@ If something is unclear, ask one question instead of guessing.
 
 ## 4. 身份与界面
 
-- **创建对话框**：名字、一行职责、可选指令、monogram 预览；两个动作：Cancel、
-  Create bot。v0.1 没有 personality picker。
+- **创建对话框**：名字、一行职责、可选指令、monogram 预览；三个模板
+  （Assistant / Weekly Digest / Researcher）；primary 聊天顶部也有 Create teammate
+  入口。两个动作：Cancel、Create bot。v0.1 没有 personality picker。同名创建先在
+  客户端拒绝并提示从列表打开；创建失败会回读 host roster 收养已提交的 bot。
 - **Roster**：头像、显示名、职责标签、状态点。
 - **对话头部**：头像、显示名、状态；不显示 `id`。
-- **Bot 详情**：名字、职责、头像（P1 编辑）、指令、电脑、Library tab。
+- **Bot 详情**：名字、职责、可编辑的字母头像与颜色、指令、电脑、Library tab；
+  非 primary 的 bot 可归档/恢复。
 - **消息**：纯文本；除小 monogram 外不加头像框。
 
 **Bot 不能改自己的名字、职责或头像**；这些是用户动作。Persona 不能覆盖安全不变量：
@@ -207,8 +211,9 @@ If something is unclear, ask one question instead of guessing.
 | --- | --- | --- |
 | 创建 | 用户通过客户端，或 primary 自动创建 worker（[ADR-023](adr/architecture-decisions.md#adr-023)）；本地控制面校验 → bot runtime 落 `bot.json` 与目录 | 本地意图，云端应用（ADR-002 待定） |
 | 首次运行 | 建立 bot↔session 映射；profile/memory 目录就绪 | bot runtime |
-| 编辑 | 用户改名字/职责/指令 → revision 检查 → 更新 | 本地意图 |
-| 删除 | 删除 bot 目录与镜像；primary 不可删除；是否保留 tombstone 见 ADR-012 | 用户明确动作 |
+| 编辑 | 用户改名字/职责/指令/头像 → revision 检查 → 更新 | 本地意图 |
+| 归档 | host 写 `deletedAt`；列表默认隐藏，不参与发送/编辑/委派/routine；可 Restore | 用户明确动作 |
+| 删除 | 移除 bot 目录与镜像；primary 不可删除或归档；归档 bot 可彻底删除 | 用户明确动作 |
 | 机器丢失 | 本地镜像保留定义；拉回/重建；完整恢复要求机器未销毁 | 本地镜像 + 用户操作 |
 | 机器销毁 | workspace 删除；只能由人类明确请求；不自动 destroy | 用户 |
 

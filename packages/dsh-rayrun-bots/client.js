@@ -63,6 +63,9 @@ window.__ModuleLoader__.load({
     "historyFailed": "Could not load this conversation. Reload the page to retry.",
     "turnTimeout": "The page stopped waiting, but the cloud turn may still be running. Refresh to check the result.",
     "turnInterrupted": "The previous turn was interrupted. Send it again.",
+    "archived": "This bot is archived. Restore it to continue.",
+    "errorDetails": "Details",
+    "retry": "Retry",
     "errorTitle": "Turn failed",
     "machineStopped": "Your cloud computer is stopped or unavailable. Open it from Details or the cloud-computer plugin, then send again.",
     "imageUnsupported": "This cloud computer image is missing or does not start a DSH worker, so no task was started. Use an image such as deepseek-harness@1.",
@@ -84,6 +87,8 @@ window.__ModuleLoader__.load({
     "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
+    "showArchived": "Show archived ({n})",
+    "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
   },
   "attention": {
@@ -158,16 +163,33 @@ window.__ModuleLoader__.load({
     "instructions": "Instructions",
     "noInstructions": "No extra instructions.",
     "createdBy": "Created by {name}",
-    "edit": "Edit teammate",
+    "edit": "Edit profile",
     "save": "Save",
     "cancel": "Cancel",
     "editRequired": "Name and job are required.",
     "editFailed": "Could not save: {message}",
     "edited": "Updated {name}.",
+    "avatar": "Avatar",
+    "avatarLetter": "Letter",
+    "avatarColor": "Color",
+    "avatarHint": "Letter avatar · pick a color for this bot.",
+    "avatarInvalid": "Pick exactly one letter.",
     "delete": "Delete bot",
     "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
     "deleted": "Deleted {name}.",
-    "deleteFailed": "Could not delete {name}: {message}"
+    "deleteFailed": "Could not delete {name}: {message}",
+    "archive": "Archive",
+    "archiveConfirm": "Archive {name}? It is hidden from the roster and stops receiving messages; its history is kept.",
+    "archived": "Archived",
+    "archivedNote": "This bot is archived. Restore it to send messages or delegate work.",
+    "archivedFlash": "Archived {name}.",
+    "archiveFailed": "Could not archive {name}: {message}",
+    "restore": "Restore",
+    "restored": "Restored {name}.",
+    "restoreFailed": "Could not restore {name}: {message}",
+    "deletePermanently": "Delete permanently",
+    "deletePermanentlyConfirm": "Delete {name} permanently? This removes its local session and transcript.",
+    "hostAuthoritative": "Saved to the bot host. The roster shows the host copy."
   },
   "receipt": {
     "ready": "Ready",
@@ -293,7 +315,28 @@ window.__ModuleLoader__.load({
     "defaultName": "Weekly Watch",
     "defaultJob": "Summarises weekly PRs and drafts the digest",
     "cancel": "Cancel",
-    "create": "Create bot"
+    "create": "Create bot",
+    "createTeammate": "Create teammate",
+    "teammateHint": "Add a focused teammate without leaving this chat.",
+    "createdRecovered": "Created {name}. The host already had it.",
+    "templateTitle": "Start with a template",
+    "template": {
+      "assistant": {
+        "name": "Assistant",
+        "job": "Runs errands and keeps notes",
+        "instructions": "You are a concise personal assistant. Keep track of asks, do what you can inside the cloud computer, and ask before anything external. Reply with what changed and what needs a decision."
+      },
+      "weekly": {
+        "name": "Weekly Digest",
+        "job": "Summarises the week and drafts updates",
+        "instructions": "You are the weekly digest writer. Collect the week's work and open items, then draft a short update with facts and links. Do not post or send it before the user approves."
+      },
+      "research": {
+        "name": "Researcher",
+        "job": "Researches and reports",
+        "instructions": "You are a researcher. Investigate one question at a time, keep sources and facts together, and report what is known, what is uncertain, and what to check next. Do not publish or spend without approval."
+      }
+    }
   },
   "persona": {
     "template": "You are {name}, a teammate on the user's team.\nYour job: {job}.\nWork in short, factual updates. Say what you did, what you did not do, and what you need next. Ask before any action that leaves this computer (messages, publishing, spending, another machine). Never claim work you have not verified.\nIf something is unclear, ask one question instead of guessing."
@@ -486,6 +529,7 @@ window.__ModuleLoader__.load({
     "hostDown": "The bot host is not responding.",
     "botCreate": "Could not save the bot: {message}",
     "botLimit": "The teammate roster is full (8 workers). Delete a bot before creating another.",
+    "botExists": "A bot with that name already exists. Open it from the list.",
     "primaryProtected": "The primary bot cannot be deleted.",
     "workspace": "Could not change the workspace: {message}"
   },
@@ -558,6 +602,9 @@ window.__ModuleLoader__.load({
     "historyFailed": "无法加载这段对话。刷新页面后重试。",
     "turnTimeout": "页面已停止等待，但云端回合可能仍在运行。刷新页面查看结果。",
     "turnInterrupted": "上一回合被中断了。请重新发送。",
+    "archived": "这个 Bot 已归档。恢复后才能继续。",
+    "errorDetails": "详情",
+    "retry": "重试",
     "errorTitle": "回合失败",
     "machineStopped": "云电脑已停止或不可用。请在详情面板或云电脑插件里打开它，再重新发送。",
     "imageUnsupported": "这台云电脑的镜像读不到，或者不会启动 DSH worker，因此没有创建任务。请使用 deepseek-harness@1 之类的镜像。",
@@ -579,6 +626,8 @@ window.__ModuleLoader__.load({
     "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
+    "showArchived": "显示已归档（{n}）",
+    "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
   },
   "attention": {
@@ -653,16 +702,33 @@ window.__ModuleLoader__.load({
     "instructions": "指令",
     "noInstructions": "没有额外指令。",
     "createdBy": "由 {name} 创建",
-    "edit": "编辑 teammate",
+    "edit": "编辑资料",
     "save": "保存",
     "cancel": "取消",
     "editRequired": "名字和职责不能为空。",
     "editFailed": "保存失败：{message}",
     "edited": "已更新 {name}。",
+    "avatar": "头像",
+    "avatarLetter": "字母",
+    "avatarColor": "颜色",
+    "avatarHint": "字母头像 · 为这个 Bot 选择颜色。",
+    "avatarInvalid": "请选择一个字母。",
     "delete": "删除 Bot",
     "deleteConfirm": "删除 {name}？这会同时删除它的本地 session 和 transcript。",
     "deleted": "已删除 {name}。",
-    "deleteFailed": "无法删除 {name}：{message}"
+    "deleteFailed": "无法删除 {name}：{message}",
+    "archive": "归档",
+    "archiveConfirm": "归档 {name}？它会从列表中隐藏并停止接收消息，历史记录保留。",
+    "archived": "已归档",
+    "archivedNote": "这个 Bot 已归档。恢复后才能发消息或委派任务。",
+    "archivedFlash": "已归档 {name}。",
+    "archiveFailed": "无法归档 {name}：{message}",
+    "restore": "恢复",
+    "restored": "已恢复 {name}。",
+    "restoreFailed": "无法恢复 {name}：{message}",
+    "deletePermanently": "彻底删除",
+    "deletePermanentlyConfirm": "彻底删除 {name}？这会同时删除它的本地 session 和 transcript。",
+    "hostAuthoritative": "已保存到 bot host；列表显示 host 的版本。"
   },
   "receipt": {
     "ready": "已就绪",
@@ -788,7 +854,28 @@ window.__ModuleLoader__.load({
     "defaultName": "Weekly Watch",
     "defaultJob": "Summarises weekly PRs and drafts the digest",
     "cancel": "取消",
-    "create": "创建 Bot"
+    "create": "创建 Bot",
+    "createTeammate": "创建队友",
+    "teammateHint": "不用离开对话就能添加一个分工明确的队友。",
+    "createdRecovered": "已创建 {name}；host 上已经有这个 Bot。",
+    "templateTitle": "从模板开始",
+    "template": {
+      "assistant": {
+        "name": "私人助理",
+        "job": "处理杂事并记录要点",
+        "instructions": "你是一名简洁的私人助理。记录待办，在云电脑里完成能做的事，任何对外动作先征求同意。回复时说明改了什么、还需要什么决定。"
+      },
+      "weekly": {
+        "name": "周报汇总",
+        "job": "总结本周并起草更新",
+        "instructions": "你负责周报。整理本周工作和未完成项，起草一段带事实和链接的简短更新。未经用户批准不要发布或发送。"
+      },
+      "research": {
+        "name": "调研员",
+        "job": "调研并汇报",
+        "instructions": "你是一名调研员。一次调查一个问题，记录来源和事实，汇报已知、不确定和下一步要核实的内容。未经批准不要发布或花钱。"
+      }
+    }
   },
   "persona": {
     "template": "你是 {name}，用户团队里的一名同事。\n你的职责：{job}。\n用简短、事实性的更新汇报：做了什么、没做什么、下一步需要什么。任何离开这台电脑的动作（发消息、发布、花钱、动另一台机器）先征求同意。不要声称未经验证的结果。不清楚时只问一个关键问题，不要猜。"
@@ -981,6 +1068,7 @@ window.__ModuleLoader__.load({
     "hostDown": "Bot host 没有响应。",
     "botCreate": "无法保存 Bot：{message}",
     "botLimit": "teammate 名册已满（8 个 worker）。请先删除一个 Bot 再创建。",
+    "botExists": "已有同名 Bot，请从列表打开它。",
     "primaryProtected": "主 Bot 不能删除。",
     "workspace": "无法修改工作区：{message}"
   },
@@ -1057,6 +1145,7 @@ window.__ModuleLoader__.load({
       ['#9a3412', '#f8eee8'],
     ]
     const PINNED_AVATARS = new Set(['Nora', 'Eli', 'June', 'Weekly Watch', 'Haoyi'])
+    const AVATAR_HUES = [0, 30, 60, 110, 160, 200, 250, 300]
 
     const CSS = `
 .rb-frame, .rb-frame *, .rb-frame *::before, .rb-frame *::after { box-sizing: border-box; }
@@ -1100,6 +1189,11 @@ window.__ModuleLoader__.load({
 .rb-avatar.rb-mid { width: 34px; height: 34px; font-size: 12px; }
 .rb-avatar.rb-sm { width: 26px; height: 26px; font-size: 10px; }
 .rb-avatar.rb-new { width: 38px; height: 38px; font-size: 13px; }
+.rb-avatar-edit { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.rb-avatar-letter { width: 64px; text-align: center; }
+.rb-swatches { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0; }
+.rb-swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
+.rb-swatch.rb-active { border-color: #0f172a; }
 .rb-current .rb-name, .rb-profile .rb-name { font-size: 15px; font-weight: 600; }
 .rb-current .rb-label, .rb-profile .rb-sub { color: #8a93a3; font-size: 11.5px; }
 .rb-profile .rb-sub { font-size: 11px; }
@@ -1292,6 +1386,21 @@ window.__ModuleLoader__.load({
 .rb-error-row { max-width: 760px; width: 100%; align-self: center; display: grid; gap: 3px; margin: 2px 0; padding: 9px 12px; border: 1px solid #f3d1d1; border-radius: 10px; background: #fff5f5; color: #9b1c1c; font-size: 12.5px; }
 .rb-error-detail { font-size: 11px; opacity: .85; overflow-wrap: anywhere; }
 .rb-error-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; opacity: .75; }
+.rb-error-code summary { cursor: pointer; }
+.rb-error-retry { justify-self: start; padding: 3px 9px; font-size: 11px; }
+.rb-archived-chip { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1f6; color: #5b6472; font-size: 10.5px; font-weight: 600; }
+.rb-row-archived { opacity: .7; }
+.rb-archived-toggle { display: block; width: 100%; padding: 8px 12px; text-align: center; }
+.rb-archived-note { padding: 9px 11px; border: 1px solid #e4e8f0; border-radius: 9px; background: #f7f8fb; color: #5b6472; font-size: 12px; line-height: 1.5; }
+.rb-archived-banner { margin: 0 12px 8px; padding: 9px 11px; border: 1px solid #e4e8f0; border-radius: 9px; background: #f7f8fb; color: #5b6472; font-size: 12px; }
+.rb-templates { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.rb-templates .rb-flabel { flex-basis: 100%; }
+.rb-template { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid #e4e8f0; border-radius: 9px; background: #fff; cursor: pointer; }
+.rb-template b { font-size: 12px; }
+.rb-template span { color: #8a93a3; font-size: 11px; }
+.rb-chat-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #eef1f6; }
+.rb-chat-bar .rb-hint { font-size: 11.5px; color: #8a93a3; }
+.rb-new-teammate { padding: 4px 10px; font-size: 12px; }
 .rb-error-text { line-height: 1.5; }
 .rb-mini { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef1f6; }
 @media (prefers-reduced-motion: reduce) {
@@ -1369,12 +1478,29 @@ window.__ModuleLoader__.load({
       return chars[0].toUpperCase()
     }
 
-    function avatarStyle(seed) {
-      const key = String(seed || '')
-      if (PINNED_AVATARS.has(key)) return { color: '#1d4ed8', background: '#e3eafc' }
+    function avatarHue(seed) {
       let hash = 0
-      for (const ch of Array.from(key)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
-      const [color, background] = AVATAR_PALETTE[hash % AVATAR_PALETTE.length]
+      for (const ch of Array.from(String(seed || ''))) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
+      return hash % 360
+    }
+
+    function avatarFor(name, avatar) {
+      const letter = typeof avatar?.letter === 'string' && Array.from(avatar.letter.trim()).length === 1
+        ? avatar.letter.trim()
+        : monogram(name)
+      const hue = Number.isInteger(avatar?.hue) && avatar.hue >= 0 && avatar.hue <= 359
+        ? avatar.hue
+        : avatarHue(name)
+      return { letter, hue }
+    }
+
+    function avatarStyle(seed, avatar) {
+      const key = String(seed || '')
+      if (PINNED_AVATARS.has(key) && avatar === undefined) return { color: '#1d4ed8', background: '#e3eafc' }
+      if (Number.isInteger(avatar?.hue) && avatar.hue >= 0 && avatar.hue <= 359) {
+        return { color: `hsl(${avatar.hue} 65% 32%)`, background: `hsl(${avatar.hue} 70% 92%)` }
+      }
+      const [color, background] = AVATAR_PALETTE[avatarHue(key) % AVATAR_PALETTE.length]
       return { color, background }
     }
 
@@ -1422,6 +1548,9 @@ window.__ModuleLoader__.load({
         id: bot.id,
         name: bot.name,
         job: bot.label,
+        avatar: bot.avatar ?? null,
+        archived: bot.deletedAt !== undefined,
+        archivedAt: bot.deletedAt ?? null,
         instructions: typeof bot.instructions === 'string' ? bot.instructions : '',
         createdBy: typeof bot.createdBy === 'string' ? bot.createdBy : null,
         reason: typeof bot.reason === 'string' ? bot.reason : '',
@@ -1469,6 +1598,9 @@ window.__ModuleLoader__.load({
             ...old,
             name: mapped.name,
             job: mapped.job,
+            avatar: mapped.avatar,
+            archived: mapped.archived,
+            archivedAt: mapped.archivedAt,
             instructions: mapped.instructions,
             createdBy: mapped.createdBy,
             reason: mapped.reason,
@@ -1606,6 +1738,7 @@ window.__ModuleLoader__.load({
       E_QUEUE_FULL: 'chat.queueFull',
       E_SESSION_INVALID: 'chat.messageInvalid',
       E_HOST_DOWN: 'chat.turnInterrupted',
+      E_BOT_ARCHIVED: 'chat.archived',
       E_WORKSPACE_STALE: 'chat.workspaceStale',
       E_WORKSPACE_TOO_LARGE: 'chat.workspaceTooLarge',
       E_WORKSPACE_INVALID: 'chat.workspaceInvalid',
@@ -1613,6 +1746,8 @@ window.__ModuleLoader__.load({
       E_WORKSPACE_SYNC: 'chat.workspaceSync',
       E_WORKSPACE_BUSY: 'workspace.busy',
     }
+
+    const RETRYABLE_SESSION_ERRORS = new Set(['E_HOST_DOWN', 'E_RUNTIME_UNAVAILABLE', 'E_TURN_POLL_TIMEOUT'])
 
     function timeOf(at) {
       const value = new Date(at)
@@ -1627,6 +1762,23 @@ window.__ModuleLoader__.load({
     function sessionErrorText(t, code, fallback) {
       const key = SESSION_ERROR_KEYS[code]
       return key ? t(key) : (fallback || t('chat.sendFailed'))
+    }
+
+    function noticeRosterPatches(messages) {
+      const patches = []
+      for (const message of Array.isArray(messages) ? messages : []) {
+        for (const notice of Array.isArray(message?.notices) ? message.notices : []) {
+          if (notice?.code !== 'teammate-updated' && notice?.code !== 'teammate-created') continue
+          const data = notice.data && typeof notice.data === 'object' ? notice.data : {}
+          if (typeof data.id !== 'string') continue
+          patches.push({
+            id: data.id,
+            name: typeof data.name === 'string' && data.name.trim() !== '' ? data.name : null,
+            label: typeof data.label === 'string' && data.label.trim() !== '' ? data.label : null,
+          })
+        }
+      }
+      return patches
     }
 
     function noticeText(t, notice) {
@@ -1745,8 +1897,10 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function appendSessionError(bot, text, code) {
+    function appendSessionError(bot, text, code, { retryText } = {}) {
       const value = String(text || '').trim() || code
+      const lastUser = retryText ?? ([...bot.messages].reverse()
+        .find((entry) => entry.kind === 'user' && typeof entry.text === 'string')?.text ?? null)
       return {
         ...bot,
         working: false,
@@ -1757,7 +1911,13 @@ window.__ModuleLoader__.load({
         timeKey: null,
         messages: [
           ...bot.messages.filter((entry) => entry.kind !== 'working'),
-          { id: uid('error'), kind: 'error', code, text: value },
+          {
+            id: uid('error'),
+            kind: 'error',
+            code,
+            text: value,
+            ...(lastUser === null ? {} : { retryText: lastUser }),
+          },
         ],
       }
     }
@@ -1969,6 +2129,7 @@ window.__ModuleLoader__.load({
         rosterError: null,
         searchOpen: false,
         search: '',
+        showArchived: false,
         composer: '',
         flash: null,
         live: '',
@@ -2147,15 +2308,15 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Avatar({ size, name, text, className }) {
+    function Avatar({ size, name, avatar, text, className }) {
       return h(
         'div',
         {
           className: `rb-avatar rb-${size}${className ? ` ${className}` : ''}`,
-          style: avatarStyle(name),
+          style: avatarStyle(name, avatar),
           'aria-hidden': 'true',
         },
-        text || monogram(name),
+        text || avatarFor(name, avatar).letter,
       )
     }
 
@@ -2188,15 +2349,15 @@ window.__ModuleLoader__.load({
       })
     }
 
-    function BotFields({ t, name, job, instructions, onName, onJob, onInstructions }) {
+    function BotFields({ t, name, job, instructions, avatar, onName, onJob, onInstructions }) {
       return h(
         'div',
         null,
         h(
           'div',
           { className: 'rb-line rb-mono' },
-          h(Avatar, { size: 'new', name: name || t('newBot.defaultName') }),
-          h('div', { className: 'rb-hint' }, t('newBot.monogramHint')),
+          h(Avatar, { size: 'new', name: name || t('newBot.defaultName'), avatar }),
+          h('div', { className: 'rb-hint' }, t(avatar ? 'details.avatarHint' : 'newBot.monogramHint')),
         ),
         h(
           'div',
@@ -2364,7 +2525,10 @@ window.__ModuleLoader__.load({
         return () => { cancelled = true }
       }, [host.status, rosterAttempt])
 
-      const selected = state.bots.find((bot) => bot.id === state.selectedId) || state.bots[0] || null
+      const selected = state.bots.find((bot) => bot.id === state.selectedId)
+        || state.bots.find((bot) => !bot.archived)
+        || state.bots[0]
+        || null
       const createdByName = state.bots.find((bot) => bot.primary)?.name ?? ''
       const rosterLoading = state.rosterLoading || host.status === 'checking'
       const rosterError = state.rosterError ?? (host.status === 'down' ? 'host_down' : null)
@@ -2530,6 +2694,20 @@ window.__ModuleLoader__.load({
               return approvalBody?.approvals ? applyApprovals(next, approvalBody.approvals, t) : next
             })
             if (sessionWorking(body.session)) startPolling(selected.id, body.session.lastSeq ?? 0)
+            const patches = noticeRosterPatches(body.messages)
+            if (patches.length > 0) {
+              setState((current) => ({
+                ...current,
+                bots: current.bots.map((bot) => {
+                  const patch = patches.find((item) => item.id === bot.id)
+                  return patch === undefined ? bot : {
+                    ...bot,
+                    name: patch.name ?? bot.name,
+                    job: patch.label ?? bot.job,
+                  }
+                }),
+              }))
+            }
           } catch (error) {
             if (cancelled) return
             const message = sessionErrorText(t, error?.code, t('chat.historyFailed'))
@@ -2579,6 +2757,20 @@ window.__ModuleLoader__.load({
               const next = applySession(bot, history, t, { append: true })
               return applyApprovals(next, body.approvals, t)
             })
+            const patches = noticeRosterPatches(history.messages)
+            if (patches.length > 0) {
+              setState((current) => ({
+                ...current,
+                bots: current.bots.map((bot) => {
+                  const patch = patches.find((item) => item.id === bot.id)
+                  return patch === undefined ? bot : {
+                    ...bot,
+                    name: patch.name ?? bot.name,
+                    job: patch.label ?? bot.job,
+                  }
+                }),
+              }))
+            }
             try {
               const roster = await hostRpc('bots.list')
               if (!cancelled) {
@@ -2609,7 +2801,7 @@ window.__ModuleLoader__.load({
 
       const send = (override) => {
         const text = typeof override === 'string' ? override.trim() : state.composer.trim()
-        if (!text || !selected || selected.working) return
+        if (!text || !selected || selected.working || selected.archived) return
         const botId = selected.id
         const workingId = uid('working')
         const userId = uid('user')
@@ -2654,7 +2846,7 @@ window.__ModuleLoader__.load({
               startPolling(botId, cursor)
             } catch (error) {
               const message = sessionErrorText(t, error?.code, t('chat.sendFailed'))
-              updateBot(botId, (bot) => appendSessionError(bot, message, error?.code ?? 'E_INTERNAL'))
+              updateBot(botId, (bot) => appendSessionError(bot, message, error?.code ?? 'E_INTERNAL', { retryText: text }))
               setState((current) => ({ ...current, live: message }))
             }
           })()
@@ -2758,26 +2950,68 @@ window.__ModuleLoader__.load({
       const createBot = async (draft) => {
         const name = draft.name.trim()
         if (!name) return
+        const duplicate = state.bots.find((bot) => bot.source === 'real'
+          && !bot.archived
+          && bot.name.trim().toLowerCase() === name.toLowerCase())
+        if (duplicate) {
+          const error = new Error(`A bot named ${name} already exists.`)
+          error.code = 'E_BOT_EXISTS'
+          throw error
+        }
         const job = draft.job.trim()
         const instructions = draft.instructions.trim() || t('persona.template', { name, job: job || '…' })
-        const body = await hostRpc('bots.create', {
-          name,
-          label: job,
-          instructions,
-          ...(draft.workspaceId ? { workspaceId: draft.workspaceId } : {}),
-        })
-        const bot = body.bot
-        if (!bot || typeof bot.id !== 'string') throw new Error('bots.create returned no bot')
-        setState((current) => ({
-          ...current,
-          screen: 'chat',
-          selectedId: bot.id,
-          tab: 'activity',
-          flash: null,
-          focusComposer: true,
-          bots: [...current.bots.filter((item) => item.source === 'real'), realBot(bot)]
-            .sort((a, b) => Number(b.primary) - Number(a.primary)),
-        }))
+        const before = new Set(state.bots.map((bot) => bot.id))
+        try {
+          const body = await hostRpc('bots.create', {
+            name,
+            label: job,
+            instructions,
+            ...(draft.workspaceId ? { workspaceId: draft.workspaceId } : {}),
+          })
+          const bot = body.bot
+          if (!bot || typeof bot.id !== 'string') throw new Error('bots.create returned no bot')
+          setState((current) => ({
+            ...current,
+            screen: 'chat',
+            selectedId: bot.id,
+            tab: 'activity',
+            flash: null,
+            focusComposer: true,
+            bots: [...current.bots.filter((item) => item.source === 'real'), realBot(bot)]
+              .sort((a, b) => Number(b.primary) - Number(a.primary)),
+          }))
+        } catch (error) {
+          // A create can commit on the host and still fail on the way back.
+          // Re-read the roster and adopt the new bot instead of leaving an orphan.
+          try {
+            const roster = await hostRpc('bots.list')
+            const fresh = (roster.bots || []).filter((bot) => !before.has(bot.id) && bot.deletedAt === undefined)
+            const adopted = fresh.find((bot) => bot.name === name) ?? (fresh.length === 1 ? fresh[0] : null)
+            if (adopted) {
+              setState((current) => ({
+                ...current,
+                ...rosterState(current, roster),
+                screen: 'chat',
+                selectedId: adopted.id,
+                tab: 'activity',
+                flash: t('newBot.createdRecovered', { name: adopted.name }),
+                live: t('newBot.createdRecovered', { name: adopted.name }),
+                focusComposer: true,
+              }))
+              return
+            }
+            setState((current) => ({
+              ...current,
+              ...rosterState(current, roster),
+              rosterLoading: false,
+              rosterLoaded: true,
+              rosterError: null,
+            }))
+          } catch {
+            // Keep the original error; the normal roster poll retries.
+          }
+          throw error
+        }
       }
 
       const savePrimary = async (draft) => {
@@ -2817,9 +3051,17 @@ window.__ModuleLoader__.load({
         const name = draft.name.trim()
         const job = draft.job.trim()
         if (!name || !job) throw new Error(t('details.editRequired'))
+        const avatar = draft.avatar && typeof draft.avatar === 'object'
+          ? { kind: 'monogram', letter: String(draft.avatar.letter ?? '').trim(), hue: Number(draft.avatar.hue) }
+          : undefined
         const body = await hostRpc('bots.update', {
           id: bot.id,
-          patch: { name, label: job, instructions: draft.instructions.trim() },
+          patch: {
+            name,
+            label: job,
+            instructions: draft.instructions.trim(),
+            ...(avatar === undefined ? {} : { avatar }),
+          },
         })
         const updated = body.bot
         if (!updated || updated.id !== bot.id) throw new Error('bots.update returned no bot')
@@ -2830,6 +3072,7 @@ window.__ModuleLoader__.load({
               ...item,
               name: updated.name,
               job: updated.label,
+              avatar: updated.avatar ?? item.avatar,
               instructions: updated.instructions,
               createdBy: updated.createdBy ?? item.createdBy,
               reason: updated.reason ?? item.reason,
@@ -2857,10 +3100,56 @@ window.__ModuleLoader__.load({
         }))
       }
 
+      const archiveBot = async (bot) => {
+        if (bot.source !== 'real' || bot.primary) return
+        const name = botName(bot, t)
+        if (!window.confirm(t('details.archiveConfirm', { name }))) return
+        try {
+          const body = await hostRpc('bots.archive', { id: bot.id })
+          setState((current) => {
+            const bots = current.bots.map((item) => item.id === bot.id
+              ? { ...item, archived: true, archivedAt: body.bot?.deletedAt ?? item.archivedAt ?? null }
+              : item)
+            const selectedId = current.selectedId === bot.id
+              ? (bots.find((item) => item.primary)?.id ?? bots.find((item) => !item.archived)?.id ?? null)
+              : current.selectedId
+            return {
+              ...current,
+              bots,
+              selectedId,
+              flash: t('details.archivedFlash', { name }),
+              live: t('details.archivedFlash', { name }),
+            }
+          })
+          void hostRpc('routines.sync', { botId: bot.id }).catch(() => null)
+        } catch (error) {
+          flash(t('details.archiveFailed', { name, message: String(error?.message ?? error) }))
+        }
+      }
+
+      const restoreBot = async (bot) => {
+        if (bot.source !== 'real') return
+        const name = botName(bot, t)
+        try {
+          await hostRpc('bots.restore', { id: bot.id })
+          setState((current) => ({
+            ...current,
+            bots: current.bots.map((item) => item.id === bot.id
+              ? { ...item, archived: false, archivedAt: null }
+              : item),
+            flash: t('details.restored', { name }),
+            live: t('details.restored', { name }),
+          }))
+          void hostRpc('routines.sync', { botId: bot.id }).catch(() => null)
+        } catch (error) {
+          flash(t('details.restoreFailed', { name, message: String(error?.message ?? error) }))
+        }
+      }
+
       const deleteBot = async (bot) => {
         if (bot.source !== 'real' || bot.primary) return
         const name = botName(bot, t)
-        if (!window.confirm(t('details.deleteConfirm', { name }))) return
+        if (!window.confirm(t(bot.archived ? 'details.deletePermanentlyConfirm' : 'details.deleteConfirm', { name }))) return
         try {
           await hostRpc('bots.delete', { id: bot.id })
           setState((current) => {
@@ -3053,10 +3342,12 @@ window.__ModuleLoader__.load({
       const query = state.search.trim().toLowerCase()
       const rows = state.bots.filter((bot) => {
         if (selected && bot.id === selected.id) return false
+        if (bot.archived && !state.showArchived) return false
         if (!query) return true
         const hay = `${botName(bot, t)} ${botJob(bot, t)} ${botSnippet(bot, t)}`.toLowerCase()
         return hay.includes(query)
       })
+      const archivedCount = state.bots.filter((bot) => bot.archived).length
 
       const center = renderCenter({
         state,
@@ -3079,6 +3370,7 @@ window.__ModuleLoader__.load({
         onBindWorkspace: bindWorkspace,
         onStop: stopComputer,
         onCreate: createBot,
+        onNew: () => openScreen('newbot'),
         primary: state.bots.find((bot) => bot.primary) || null,
         onSavePrimary: savePrimary,
         onScreen: openScreen,
@@ -3135,6 +3427,9 @@ window.__ModuleLoader__.load({
             rosterLoading,
             rosterError,
             workingBotId,
+            showArchived: state.showArchived,
+            archivedCount,
+            onToggleArchived: () => patch({ showArchived: !state.showArchived }),
             onRetryRoster: retryRoster,
             onSearchToggle: () => patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search }),
             onSearch: (search) => patch({ search }),
@@ -3178,6 +3473,8 @@ window.__ModuleLoader__.load({
             workspaceBinding: state.workspaceBinding === true,
             onBindWorkspace: bindWorkspace,
             onSaveBot: saveBot,
+            onArchive: archiveBot,
+            onRestore: restoreBot,
             onDelete: deleteBot,
             onFlash: flash,
           }) : null,
@@ -3217,7 +3514,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
@@ -3254,8 +3551,8 @@ window.__ModuleLoader__.load({
         selected ? h(
           'div',
           { className: 'rb-current' },
-          h(Avatar, { size: 'big', name: botName(selected, t) }),
-          h('div', { className: 'rb-name' }, botName(selected, t), selected.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null, state.demo ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null),
+          h(Avatar, { size: 'big', name: botName(selected, t), avatar: selected.avatar }),
+          h('div', { className: 'rb-name' }, botName(selected, t), selected.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null, selected.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null, state.demo ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null),
           h('div', { className: 'rb-label' }, selectedAttention
             ? `${botJob(selected, t)} · ${selectedAttention}`
             : botJob(selected, t)),
@@ -3284,11 +3581,11 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 key: bot.id,
-                className: working ? 'rb-row rb-row-working' : 'rb-row',
+                className: working ? 'rb-row rb-row-working' : bot.archived ? 'rb-row rb-row-archived' : 'rb-row',
                 onClick: () => onSelect(bot.id),
                 'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
               },
-              h(Avatar, { size: 'mid', name }),
+              h(Avatar, { size: 'mid', name, avatar: bot.avatar }),
               h(
                 'div',
                 { style: { minWidth: 0 } },
@@ -3297,6 +3594,7 @@ window.__ModuleLoader__.load({
                   { className: 'rb-nm' },
                   name,
                   bot.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null,
+                  bot.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null,
                   bot.sample ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null,
                   bot.attention || working
                     ? h('span', { className: `rb-dot rb-${working ? 'working' : bot.attention}`, title: attention })
@@ -3320,6 +3618,16 @@ window.__ModuleLoader__.load({
                 : state.search.trim()
                   ? h('div', { className: 'rb-empty-list' }, t('list.empty'))
                   : null,
+          archivedCount > 0 ? h(
+            'button',
+            {
+              type: 'button',
+              className: 'rb-textbtn rb-archived-toggle',
+              'aria-pressed': showArchived ? 'true' : 'false',
+              onClick: onToggleArchived,
+            },
+            showArchived ? t('list.hideArchived') : t('list.showArchived', { n: archivedCount }),
+          ) : null,
         ),
         h(
           'div',
@@ -3527,7 +3835,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onAttach, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
+    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onAttach, onNew, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const threadRef = useRef(null)
@@ -3543,6 +3851,12 @@ window.__ModuleLoader__.load({
           { className: 'rb-mini' },
           showListButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceList ? 'true' : 'false', onClick: onToggleList }, t('panel.label')) : null,
           showDetailButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceDetail ? 'true' : 'false', onClick: onToggleDetail }, name) : null,
+        ) : null,
+        bot.primary ? h(
+          'div',
+          { className: 'rb-chat-bar' },
+          h('span', { className: 'rb-hint' }, t('newBot.teammateHint')),
+          h('button', { type: 'button', className: 'rb-btn rb-ghost rb-new-teammate', onClick: onNew }, t('newBot.createTeammate')),
         ) : null,
         h(
           'div',
@@ -3573,7 +3887,20 @@ window.__ModuleLoader__.load({
                 { key: entry.id, className: 'rb-error-row', role: 'alert' },
                 h('div', { className: 'rb-error-text' }, entry.text),
                 entry.detail ? h('div', { className: 'rb-error-detail' }, entry.detail) : null,
-                h('div', { className: 'rb-error-code' }, entry.code || t('chat.errorTitle')),
+                h(
+                  'details',
+                  { className: 'rb-error-code' },
+                  h('summary', null, t('chat.errorDetails')),
+                  h('code', null, entry.code || t('chat.errorTitle')),
+                ),
+                RETRYABLE_SESSION_ERRORS.has(entry.code) && entry.retryText
+                  ? h('button', {
+                    type: 'button',
+                    className: 'rb-btn rb-ghost rb-error-retry',
+                    disabled: !!bot.working,
+                    onClick: () => onSend(entry.retryText),
+                  }, t('chat.retry'))
+                  : null,
               )
             }
             if (entry.kind === 'day') return h('div', { key: entry.id, className: 'rb-day' }, textOf(entry, t))
@@ -3624,7 +3951,7 @@ window.__ModuleLoader__.load({
             return h(
               'div',
               { key: entry.id, className: 'rb-msg' },
-              h(Avatar, { size: 'sm', name, className: 'rb-msg-avatar' }),
+              h(Avatar, { size: 'sm', name, avatar: bot.avatar, className: 'rb-msg-avatar' }),
               h(
                 'div',
                 { className: 'rb-body' },
@@ -3641,13 +3968,14 @@ window.__ModuleLoader__.load({
           }) : h(
             'div',
             { className: 'rb-thread-welcome' },
-            h(Avatar, { size: 'big', name }),
+            h(Avatar, { size: 'big', name, avatar: bot.avatar }),
             h('div', { className: 'rb-thread-welcome-title' }, name),
             h('div', { className: 'rb-thread-welcome-job' }, job),
             h('p', { className: 'rb-thread-empty' }, t(bot.source === 'real' ? 'empty.threadReal' : 'empty.thread')),
           ),
         ),
         h(Notice, { t, flash: state.flash, computer: state.computer }),
+        bot.archived ? h('div', { className: 'rb-archived-banner', role: 'status' }, t('chat.archived')) : null,
         h(
           'div',
           { className: 'rb-composer' },
@@ -3655,9 +3983,9 @@ window.__ModuleLoader__.load({
           h('input', {
             ref: composerRef,
             value: state.composer,
-            disabled: !!bot.working,
-            placeholder: t('composer.placeholder', { name }),
-            'aria-label': t('composer.placeholder', { name }),
+            disabled: !!bot.working || bot.archived,
+            placeholder: bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
+            'aria-label': bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
             onChange: (event) => onComposer(event.target.value),
             onKeyDown: (event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
@@ -3666,7 +3994,7 @@ window.__ModuleLoader__.load({
               }
             },
           }),
-          h('button', { type: 'button', className: 'rb-send', disabled: !!bot.working, title: t('composer.send'), 'aria-label': t('composer.send'), onClick: onSend }, '↑'),
+          h('button', { type: 'button', className: 'rb-send', disabled: !!bot.working || bot.archived, title: t('composer.send'), 'aria-label': t('composer.send'), onClick: onSend }, '↑'),
         ),
       )
     }
@@ -3760,25 +4088,34 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onDelete, onFlash }) {
+    function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const [editing, setEditing] = useState(false)
-      const [draft, setDraft] = useState(() => ({ name: bot.name, job: bot.job, instructions: bot.instructions }))
+      const [draft, setDraft] = useState(() => ({ name: bot.name, job: bot.job, instructions: bot.instructions, avatar: avatarFor(bot.name, bot.avatar) }))
       const [editError, setEditError] = useState('')
       const [editBusy, setEditBusy] = useState(false)
       useEffect(() => {
         setEditing(false)
-        setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions })
+        setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions, avatar: avatarFor(bot.name, bot.avatar) })
         setEditError('')
         setEditBusy(false)
       }, [bot.id])
       const saveEdit = async () => {
         if (editBusy) return
+        const letter = Array.from(String(draft.avatar?.letter ?? '').trim())
+        const hue = Number(draft.avatar?.hue)
+        if (letter.length !== 1 || !Number.isInteger(hue) || hue < 0 || hue > 359) {
+          setEditError(t('details.avatarInvalid'))
+          return
+        }
         setEditBusy(true)
         setEditError('')
         try {
-          await onSaveBot(bot, draft)
+          await onSaveBot(bot, {
+            ...draft,
+            avatar: { kind: 'monogram', letter: letter[0], hue },
+          })
           setEditing(false)
         } catch (error) {
           setEditError(t('details.editFailed', { message: String(error?.message ?? error).slice(0, 300) }))
@@ -3792,7 +4129,7 @@ window.__ModuleLoader__.load({
       const [routineMinutes, setRoutineMinutes] = useState('15')
       const [routineBusy, setRoutineBusy] = useState(false)
       const [routineError, setRoutineError] = useState('')
-      const canEditRoutines = bot.source === 'real'
+      const canEditRoutines = bot.source === 'real' && !bot.archived
       const showLibrary = bot.source !== 'real'
       const showRecent = bot.source !== 'real'
       const submitRoutine = async () => {
@@ -3830,7 +4167,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-profile' },
-          h(Avatar, { size: 'big', name }),
+          h(Avatar, { size: 'big', name, avatar: bot.avatar }),
           h('div', { className: 'rb-name' }, name),
           h('div', { className: 'rb-sub' }, t('details.jobComputer', { job, computer: computerName })),
         ),
@@ -3849,7 +4186,12 @@ window.__ModuleLoader__.load({
           h('h3', null, t('details.createdBy', { name: createdByName || bot.createdBy })),
           bot.reason ? h('div', { className: 'rb-s', style: { whiteSpace: 'pre-wrap' } }, bot.reason) : null,
         ) : null,
-        bot.source === 'real' && !bot.primary ? h(
+        bot.source === 'real' && bot.archived ? h(
+          'section',
+          { className: 'rb-sec' },
+          h('div', { className: 'rb-archived-note', role: 'status' }, t('details.archivedNote')),
+        ) : null,
+        bot.source === 'real' && !bot.archived ? h(
           'section',
           { className: 'rb-sec' },
           editing ? h(
@@ -3860,10 +4202,51 @@ window.__ModuleLoader__.load({
               name: draft.name,
               job: draft.job,
               instructions: draft.instructions,
+              avatar: draft.avatar,
               onName: (value) => setDraft((current) => ({ ...current, name: value })),
               onJob: (value) => setDraft((current) => ({ ...current, job: value })),
               onInstructions: (value) => setDraft((current) => ({ ...current, instructions: value })),
             }),
+            h(
+              'div',
+              { className: 'rb-avatar-edit', role: 'group', 'aria-label': t('details.avatar') },
+              h(
+                'label',
+                { className: 'rb-flabel' },
+                t('details.avatarLetter'),
+                h('input', {
+                  className: 'rb-field rb-avatar-letter',
+                  value: draft.avatar.letter,
+                  maxLength: 2,
+                  onChange: (event) => setDraft((current) => ({
+                    ...current,
+                    avatar: { ...current.avatar, letter: event.target.value },
+                  })),
+                }),
+              ),
+              h(
+                'div',
+                { className: 'rb-flabel' },
+                t('details.avatarColor'),
+                h(
+                  'div',
+                  { className: 'rb-swatches', role: 'group', 'aria-label': t('details.avatarColor') },
+                  AVATAR_HUES.map((hue) => h('button', {
+                    key: hue,
+                    type: 'button',
+                    className: draft.avatar.hue === hue ? 'rb-swatch rb-active' : 'rb-swatch',
+                    style: { background: `hsl(${hue} 70% 45%)` },
+                    'aria-label': `${t('details.avatarColor')} ${hue}`,
+                    'aria-pressed': draft.avatar.hue === hue ? 'true' : 'false',
+                    onClick: () => setDraft((current) => ({
+                      ...current,
+                      avatar: { ...current.avatar, hue },
+                    })),
+                  })),
+                ),
+              ),
+            ),
+            h('div', { className: 'rb-hint' }, t('details.hostAuthoritative')),
             editError ? h('div', { className: 'rb-s', role: 'alert', style: { color: '#b45309' } }, editError) : null,
             h(
               'div',
@@ -3880,7 +4263,7 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   setEditing(false)
                   setEditError('')
-                  setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions })
+                  setDraft({ name: bot.name, job: bot.job, instructions: bot.instructions, avatar: avatarFor(bot.name, bot.avatar) })
                 },
               }, t('details.cancel')),
             ),
@@ -3899,12 +4282,27 @@ window.__ModuleLoader__.load({
         bot.source === 'real' && !bot.primary ? h(
           'section',
           { className: 'rb-sec' },
-          h('button', {
-            type: 'button',
-            className: 'rb-btn rb-ghost',
-            style: { color: '#b42318' },
-            onClick: () => onDelete(bot),
-          }, t('details.delete')),
+          bot.archived ? h(
+            'div',
+            { className: 'rb-line' },
+            h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => onRestore(bot) }, t('details.restore')),
+            h('button', {
+              type: 'button',
+              className: 'rb-btn rb-ghost',
+              style: { color: '#b42318' },
+              onClick: () => onDelete(bot),
+            }, t('details.deletePermanently')),
+          ) : h(
+            'div',
+            { className: 'rb-line' },
+            h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: () => onArchive(bot) }, t('details.archive')),
+            h('button', {
+              type: 'button',
+              className: 'rb-btn rb-ghost',
+              style: { color: '#b42318' },
+              onClick: () => onDelete(bot),
+            }, t('details.delete')),
+          ),
         ) : null,
         showLibrary ? h(
           'div',
@@ -4323,6 +4721,7 @@ window.__ModuleLoader__.load({
         onContinue: ctx.onContinue,
         onView: ctx.onView,
         onAttach: ctx.onAttach,
+        onNew: ctx.onNew,
         machine: ctx.machine,
         onStop: ctx.onStop,
         showListButton: width < 900,
@@ -4347,6 +4746,12 @@ window.__ModuleLoader__.load({
       const [workspaceId, setWorkspaceId] = useState('')
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
+      const templateKeys = ['assistant', 'weekly', 'research']
+      const applyTemplate = (key) => {
+        setName(t(`newBot.template.${key}.name`))
+        setJob(t(`newBot.template.${key}.job`))
+        setInstructions(t(`newBot.template.${key}.instructions`))
+      }
       const submit = async () => {
         if (!name.trim() || busy) return
         setBusy(true)
@@ -4356,7 +4761,9 @@ window.__ModuleLoader__.load({
         } catch (failure) {
           setError(failure?.code === 'E_BOT_LIMIT'
             ? t('error.botLimit')
-            : t('error.botCreate', { message: String(failure?.message ?? failure) }))
+            : failure?.code === 'E_BOT_EXISTS'
+              ? t('error.botExists')
+              : t('error.botCreate', { message: String(failure?.message ?? failure) }))
         } finally {
           setBusy(false)
         }
@@ -4372,6 +4779,17 @@ window.__ModuleLoader__.load({
             { className: 'rb-wizard' },
             h('h1', null, t('newBot.title')),
             h('p', { className: 'rb-sub' }, t('newBot.sub')),
+            h(
+              'div',
+              { className: 'rb-templates', role: 'group', 'aria-label': t('newBot.templateTitle') },
+              h('div', { className: 'rb-flabel' }, t('newBot.templateTitle')),
+              templateKeys.map((key) => h(
+                'button',
+                { key, type: 'button', className: 'rb-template', onClick: () => applyTemplate(key) },
+                h('b', null, t(`newBot.template.${key}.name`)),
+                h('span', null, t(`newBot.template.${key}.job`)),
+              )),
+            ),
             h(BotFields, { t, name, job, instructions, onName: setName, onJob: setJob, onInstructions: setInstructions }),
             workspaceBinding ? h(
               'label',

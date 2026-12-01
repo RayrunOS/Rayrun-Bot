@@ -103,6 +103,7 @@ export function createRoutineScheduler({
       if (!Number.isFinite(at)) throw new Error('routine scheduler now() returned a non-numeric value.')
       const fired = []
       for (const bot of bots.list()) {
+        if (bot.deletedAt !== undefined) continue
         let due
         try {
           due = routines.due(bot.id, at)

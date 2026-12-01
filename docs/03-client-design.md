@@ -221,7 +221,9 @@ host 执行 `computer.update`：旧机改名为 `<name>-pre-update-<time>`，用
 bot 继续使用原机器名，因此 session/cloudHost 的机器名不变。
 
 **空 roster**：列表和中心区显示 `No bots yet` + `Create bot`；新建 bot 后进入空对话
-欢迎态并聚焦 composer，details 面板的 Upcoming 显示空态和一句内容出现时机的提示，
+欢迎态并聚焦 composer。New Bot 表单带 Assistant / Weekly Digest / Researcher 模板；
+primary 聊天顶部有 Create teammate 入口；创建失败会回读 host roster 并收养已提交的
+bot，同名创建提示从列表打开。details 面板的 Upcoming 显示空态和一句内容出现时机的提示，
 不放没有行为的按钮；真实 bot 不显示 Recent/Library 空态。可用 `?first-run=1` 预览
 （仅页内预览，不会连 host）；
 `?computer=live|reconnecting|sleeping|unreachable` 预览电脑状态，`?low-balance=1`

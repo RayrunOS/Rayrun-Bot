@@ -164,6 +164,38 @@ export function openBotStore(stateRoot) {
     return next
   }
 
+  /** Archive one bot with a host-owned soft-delete timestamp. */
+  function archive(id, { now = Date.now() } = {}) {
+    const current = read(id)
+    if (current.deletedAt !== undefined) return current
+    const at = new Date(now)
+    if (Number.isNaN(at.getTime())) throw new BotValidationError('now', 'now must be a valid date.')
+    const next = validateBot({
+      ...current,
+      deletedAt: at.toISOString(),
+      updatedAt: at.toISOString(),
+      revision: current.revision + 1,
+    })
+    writeJsonAtomic(path.join(botDir(id), 'bot.json'), next)
+    return next
+  }
+
+  /** Restore one archived bot and clear its soft-delete timestamp. */
+  function restore(id, { now = Date.now() } = {}) {
+    const current = read(id)
+    if (current.deletedAt === undefined) return current
+    const at = new Date(now)
+    if (Number.isNaN(at.getTime())) throw new BotValidationError('now', 'now must be a valid date.')
+    const { deletedAt, ...rest } = current
+    const next = validateBot({
+      ...rest,
+      updatedAt: at.toISOString(),
+      revision: current.revision + 1,
+    })
+    writeJsonAtomic(path.join(botDir(id), 'bot.json'), next)
+    return next
+  }
+
   /** @param {string} id @returns {string} The removed id. */
   function remove(id) {
     const directory = botDir(id)
@@ -172,5 +204,5 @@ export function openBotStore(stateRoot) {
     return id
   }
 
-  return { list, get, create, update, remove }
+  return { list, get, create, update, remove, archive, restore }
 }

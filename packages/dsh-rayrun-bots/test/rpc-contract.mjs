@@ -453,11 +453,16 @@ check('the roster starts with the primary and persists a created worker', () => 
 
   const updated = await request(hostFor().handler, post('bots.update', {
     id: 'weekly-watch',
-    patch: { name: '小溪', label: 'Watches and reports' },
+    patch: {
+      name: '小溪',
+      label: 'Watches and reports',
+      avatar: { kind: 'monogram', letter: '溪', hue: 200 },
+    },
   }))
   assert.equal(updated.status, 200)
   assert.equal(updated.json.bot.name, '小溪')
   assert.equal(updated.json.bot.label, 'Watches and reports')
+  assert.deepEqual(updated.json.bot.avatar, { kind: 'monogram', letter: '溪', hue: 200 })
   assert.equal(updated.json.bot.revision, 2)
 
   const deleted = await request(hostFor().handler, post('bots.delete', { id: 'weekly-watch' }))
@@ -471,6 +476,7 @@ check('the roster starts with the primary and persists a created worker', () => 
 
 check('the ninth worker is refused with a stable limit error', () => withState(async () => {
   const { handler } = hostFor()
+  const createdIds = []
   for (let index = 0; index < 8; index += 1) {
     const created = await request(handler, post('bots.create', {
       name: `Worker ${index}`,
@@ -478,6 +484,7 @@ check('the ninth worker is refused with a stable limit error', () => withState(a
       instructions: 'Work.',
     }))
     assert.equal(created.status, 200)
+    createdIds.push(created.json.bot.id)
   }
   const full = await request(handler, post('bots.create', {
     name: 'Worker Eight',
@@ -487,6 +494,49 @@ check('the ninth worker is refused with a stable limit error', () => withState(a
   assert.equal(full.status, 409)
   assert.equal(full.json.error.code, 'E_BOT_LIMIT')
   assert.match(full.json.error.message, /full \(8 workers\)/)
+
+  const archived = await request(handler, post('bots.archive', { id: createdIds[0] }))
+  assert.equal(archived.status, 200)
+  const freed = await request(handler, post('bots.create', {
+    name: 'Freed Slot',
+    label: 'Does work',
+    instructions: 'Work.',
+  }))
+  assert.equal(freed.status, 200)
+}))
+
+check('an archived worker cannot be edited or sent to, and restore clears it', () => withState(async () => {
+  const { handler } = hostFor()
+  const created = await request(handler, post('bots.create', {
+    name: 'Weekly Watch', label: 'Watches', instructions: 'Watch.',
+  }))
+  const botId = created.json.bot.id
+  const archived = await request(handler, post('bots.archive', { id: botId }))
+  assert.equal(archived.status, 200)
+  assert.equal(typeof archived.json.bot.deletedAt, 'string')
+  const list = await request(handler, { action: 'bots.list' })
+  assert.equal(list.json.bots.find((bot) => bot.id === botId).deletedAt, archived.json.bot.deletedAt)
+
+  const update = await request(handler, post('bots.update', { id: botId, patch: { name: 'New name' } }))
+  assert.equal(update.status, 409)
+  assert.equal(update.json.error.code, 'E_BOT_ARCHIVED')
+  const send = await request(handler, post('session.send', { botId, text: 'hello' }))
+  assert.equal(send.status, 409)
+  assert.equal(send.json.error.code, 'E_BOT_ARCHIVED')
+  const routine = await request(handler, post('routines.create', {
+    botId, title: 'Inbox', prompt: 'Summarize.', everyMinutes: 5,
+  }))
+  assert.equal(routine.status, 409)
+  assert.equal(routine.json.error.code, 'E_BOT_ARCHIVED')
+  const primary = await request(handler, post('bots.archive', { id: 'superagent' }))
+  assert.equal(primary.status, 409)
+  assert.equal(primary.json.error.code, 'E_PRIMARY_BOT_PROTECTED')
+
+  const restored = await request(handler, post('bots.restore', { id: botId }))
+  assert.equal(restored.status, 200)
+  assert.equal(restored.json.bot.deletedAt, undefined)
+  const again = await request(handler, post('bots.update', { id: botId, patch: { name: 'New name' } }))
+  assert.equal(again.status, 200)
 }))
 
 check('the primary is pinned, protected and rebuilt after deletion', () => withState(async (home) => {

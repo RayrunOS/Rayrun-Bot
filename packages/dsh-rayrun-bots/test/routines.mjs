@@ -183,6 +183,29 @@ check('the scheduler sends one due routine, advances it, and does not repeat', a
   assert.equal(sent.length, 1)
 })
 
+check('an archived bot is skipped until it is restored', async () => {
+  const { root, bots, bot, routines } = setup()
+  routines.create(bot.id, { title: 'Inbox', prompt: 'Summarize.', everyMinutes: 5 }, { now: T0 })
+  bots.archive(bot.id, { now: T0 })
+  const sent = []
+  const scheduler = createRoutineScheduler({
+    stateRoot: root,
+    botStore: bots,
+    routineStore: routines,
+    canRun: () => true,
+    isBusy: () => false,
+    send: async (botId, text) => { sent.push({ botId, text }) },
+    now: () => T0 + 5 * MINUTE,
+  })
+  assert.deepEqual(await scheduler.tick(), { fired: [] })
+  assert.equal(sent.length, 0)
+  assert.equal(routines.list(bot.id)[0].lastRunAt, undefined)
+
+  bots.restore(bot.id, { now: T0 })
+  assert.equal((await scheduler.tick()).fired.length, 1)
+  assert.equal(sent.length, 1)
+})
+
 check('a busy bot is skipped without advancing the routine', async () => {
   const { root, bots, bot, routines } = setup()
   const routine = routines.create(bot.id, {

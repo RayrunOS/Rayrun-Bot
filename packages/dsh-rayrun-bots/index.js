@@ -94,7 +94,7 @@ async function botAction(action, payload, ctx, {
   const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
   const store = openBotStore(stateRoot)
   const routines = openRoutineStore(stateRoot)
-  const registry = ['bots.list', 'bots.get', 'bots.create', 'bots.update'].includes(action)
+  const registry = ['bots.list', 'bots.get', 'bots.create', 'bots.update', 'bots.archive', 'bots.restore'].includes(action)
     ? workspaceRegistry()
     : undefined
   const view = async (bot) => (
@@ -129,7 +129,7 @@ async function botAction(action, payload, ctx, {
       const input = { ...payload }
       delete input.action
       const primary = ensurePrimary(store)
-      const workers = store.list().filter((bot) => bot.id !== primary?.record.botId).length
+      const workers = store.list().filter((bot) => bot.id !== primary?.record.botId && bot.deletedAt === undefined).length
       if (workers >= MAX_WORKERS) {
         const error = new Error(`The teammate roster is full (${MAX_WORKERS} workers). Delete a worker before creating another.`)
         error.code = ERROR_CODES.botLimit
@@ -144,6 +144,12 @@ async function botAction(action, payload, ctx, {
       return { ok: true, bot, routines: [], workspaceBinding: registry !== undefined }
     }
     case 'bots.update': {
+      const existing = store.get(payload.id)
+      if (existing.deletedAt !== undefined) {
+        const error = new Error('The bot is archived; restore it before editing.')
+        error.code = ERROR_CODES.botArchived
+        throw error
+      }
       const workspaceId = Object.hasOwn(payload, 'workspaceId') ? payload.workspaceId : undefined
       if (workspaceId !== undefined && botBusy(payload.id)) {
         const error = new Error('The bot is busy; wait for the current turn before changing its workspace.')
@@ -162,6 +168,20 @@ async function botAction(action, payload, ctx, {
         routines: routines.list(bot.id),
         workspaceBinding: registry !== undefined,
       }
+    }
+    case 'bots.archive': {
+      const primary = ensurePrimary(store)
+      if (primary !== null && primary.record.botId === payload.id) {
+        const error = new Error('The primary bot cannot be archived.')
+        error.code = ERROR_CODES.primaryBotProtected
+        throw error
+      }
+      const bot = await view(store.archive(payload.id))
+      return { ok: true, bot, routines: routines.list(bot.id), workspaceBinding: registry !== undefined }
+    }
+    case 'bots.restore': {
+      const bot = await view(store.restore(payload.id))
+      return { ok: true, bot, routines: routines.list(bot.id), workspaceBinding: registry !== undefined }
     }
     case 'bots.delete': {
       const primary = ensurePrimary(store)
@@ -204,6 +224,11 @@ function syncRoutineDefinitions(service, botId) {
 /** Run one routine action for a real bot. All times and IDs are host-owned. */
 async function routineAction(action, payload, service) {
   const bot = service.bots.get(payload.botId)
+  if (bot.deletedAt !== undefined && ['routines.create', 'routines.update', 'routines.remove'].includes(action)) {
+    const error = new Error('The bot is archived; restore it before changing routines.')
+    error.code = ERROR_CODES.botArchived
+    throw error
+  }
   switch (action) {
     case 'routines.list':
       return { ok: true, routines: service.routines.list(bot.id) }
@@ -247,6 +272,7 @@ const STATUS_BY_CODE = new Map([
   [ERROR_CODES.botInvalid, 400],
   [ERROR_CODES.botExists, 409],
   [ERROR_CODES.botLimit, 409],
+  [ERROR_CODES.botArchived, 409],
   [ERROR_CODES.primaryBotProtected, 409],
   [ERROR_CODES.superagentInvalid, 500],
   [ERROR_CODES.workspaceInvalid, 400],
@@ -288,6 +314,11 @@ async function sessionAction(action, payload, getService, { runtime, workspaceRe
   }
   const service = getService()
   const bot = service.bots.get(payload.botId)
+  if (action === 'session.send' && bot.deletedAt !== undefined) {
+    const error = new Error('The bot is archived; restore it before sending a message.')
+    error.code = ERROR_CODES.botArchived
+    throw error
+  }
   if (action === 'session.send' && runtime?.usesLocalWorkspace === true && bot.workspace) {
     const registry = workspaceRegistry?.()
     if (registry !== undefined && await workspaceIsStale(bot.workspace, registry)) {
@@ -727,7 +758,7 @@ export function apply(ctx, options = {}) {
       const botStore = openBotStore(stateRoot)
       const primaryId = ensurePrimary(botStore)?.record.botId ?? null
       return botStore.list()
-        .filter((bot) => bot.id !== primaryId)
+        .filter((bot) => bot.id !== primaryId && bot.deletedAt === undefined)
         .map(({ id, name, label, instructions }) => ({ id, name, label, instructions }))
     } catch (error) {
       ctx.logger?.warn?.(`dsh-rayrun-bots: teammate roster unavailable (${error?.code ?? error?.message ?? error})`)

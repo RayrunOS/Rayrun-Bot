@@ -41,10 +41,18 @@ export function readBotFile(botRoot) {
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(instructions)) {
     throw new Error('bot instructions contain control characters')
   }
+  let deletedAt
+  if (value.deletedAt !== undefined) {
+    if (typeof value.deletedAt !== 'string' || Number.isNaN(Date.parse(value.deletedAt))) {
+      throw new Error('bot deletedAt is invalid')
+    }
+    deletedAt = value.deletedAt
+  }
   return {
     name: textOf(value.name, 'bot name', { max: 80, oneLine: true }),
     label: textOf(value.label, 'bot label', { max: 120, oneLine: true }),
     instructions: instructions.trim(),
+    ...(deletedAt === undefined ? {} : { deletedAt }),
   }
 }
 

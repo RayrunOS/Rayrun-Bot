@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { buildRoutinePrompt } from './prompt.mjs'
+import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
 import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
   readRoutineFile, readRoutineState, writeRoutineState,
@@ -1159,6 +1159,20 @@ export function createCloudHost(options = {}) {
         continue
       }
       if (due === null) continue
+      if (existsSync(path.join(root, 'bots', botId, 'bot.json'))) {
+        let bot
+        try {
+          bot = readBotFile(path.join(root, 'bots', botId))
+        } catch (error) {
+          const message = redact(error.message)
+          if (routineErrors.get(botId) !== message) {
+            routineErrors.set(botId, message)
+            log('routine-invalid', { botId, message })
+          }
+          continue
+        }
+        if (bot.deletedAt !== undefined) continue
+      }
       const routine = due.routine
       const taskId = `routine-${randomUUID()}`
       try {

@@ -4,7 +4,7 @@
  *   node test/cloud-host-routines.mjs
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createCloudHost } from '../cloud-host/lib/host.mjs'
@@ -107,6 +107,18 @@ check('enqueues one due routine, runs it, and writes a routine result', async ()
   assert.match(stored.reply, /echo:/)
   const transcript = readFileSync(paths.transcript, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
   assert.equal(transcript[0].origin, 'routine')
+})
+
+check('does not enqueue a routine for an archived bot', () => {
+  const { host } = setup()
+  const paths = writeBot(host, 'bot-archived')
+  writeRoutines(host, 'bot-archived', [routine()])
+  const botFile = path.join(paths.root, 'bot.json')
+  const bot = JSON.parse(readFileSync(botFile, 'utf8'))
+  writeFileSync(botFile, JSON.stringify({ ...bot, deletedAt: new Date(T0).toISOString() }))
+  assert.deepEqual(host.enqueueDueRoutines(), [])
+  assert.deepEqual(readdirSync(paths.inbox), [])
+  assert.equal(existsSync(path.join(paths.host, 'routines-state.json')), false)
 })
 
 check('does not enqueue the same interval twice', () => {

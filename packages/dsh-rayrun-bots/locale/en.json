@@ -35,6 +35,9 @@
     "historyFailed": "Could not load this conversation. Reload the page to retry.",
     "turnTimeout": "The page stopped waiting, but the cloud turn may still be running. Refresh to check the result.",
     "turnInterrupted": "The previous turn was interrupted. Send it again.",
+    "archived": "This bot is archived. Restore it to continue.",
+    "errorDetails": "Details",
+    "retry": "Retry",
     "errorTitle": "Turn failed",
     "machineStopped": "Your cloud computer is stopped or unavailable. Open it from Details or the cloud-computer plugin, then send again.",
     "imageUnsupported": "This cloud computer image is missing or does not start a DSH worker, so no task was started. Use an image such as deepseek-harness@1.",
@@ -56,6 +59,8 @@
     "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
+    "showArchived": "Show archived ({n})",
+    "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
   },
   "attention": {
@@ -130,16 +135,33 @@
     "instructions": "Instructions",
     "noInstructions": "No extra instructions.",
     "createdBy": "Created by {name}",
-    "edit": "Edit teammate",
+    "edit": "Edit profile",
     "save": "Save",
     "cancel": "Cancel",
     "editRequired": "Name and job are required.",
     "editFailed": "Could not save: {message}",
     "edited": "Updated {name}.",
+    "avatar": "Avatar",
+    "avatarLetter": "Letter",
+    "avatarColor": "Color",
+    "avatarHint": "Letter avatar · pick a color for this bot.",
+    "avatarInvalid": "Pick exactly one letter.",
     "delete": "Delete bot",
     "deleteConfirm": "Delete {name}? This removes its local session and transcript.",
     "deleted": "Deleted {name}.",
-    "deleteFailed": "Could not delete {name}: {message}"
+    "deleteFailed": "Could not delete {name}: {message}",
+    "archive": "Archive",
+    "archiveConfirm": "Archive {name}? It is hidden from the roster and stops receiving messages; its history is kept.",
+    "archived": "Archived",
+    "archivedNote": "This bot is archived. Restore it to send messages or delegate work.",
+    "archivedFlash": "Archived {name}.",
+    "archiveFailed": "Could not archive {name}: {message}",
+    "restore": "Restore",
+    "restored": "Restored {name}.",
+    "restoreFailed": "Could not restore {name}: {message}",
+    "deletePermanently": "Delete permanently",
+    "deletePermanentlyConfirm": "Delete {name} permanently? This removes its local session and transcript.",
+    "hostAuthoritative": "Saved to the bot host. The roster shows the host copy."
   },
   "receipt": {
     "ready": "Ready",
@@ -265,7 +287,28 @@
     "defaultName": "Weekly Watch",
     "defaultJob": "Summarises weekly PRs and drafts the digest",
     "cancel": "Cancel",
-    "create": "Create bot"
+    "create": "Create bot",
+    "createTeammate": "Create teammate",
+    "teammateHint": "Add a focused teammate without leaving this chat.",
+    "createdRecovered": "Created {name}. The host already had it.",
+    "templateTitle": "Start with a template",
+    "template": {
+      "assistant": {
+        "name": "Assistant",
+        "job": "Runs errands and keeps notes",
+        "instructions": "You are a concise personal assistant. Keep track of asks, do what you can inside the cloud computer, and ask before anything external. Reply with what changed and what needs a decision."
+      },
+      "weekly": {
+        "name": "Weekly Digest",
+        "job": "Summarises the week and drafts updates",
+        "instructions": "You are the weekly digest writer. Collect the week's work and open items, then draft a short update with facts and links. Do not post or send it before the user approves."
+      },
+      "research": {
+        "name": "Researcher",
+        "job": "Researches and reports",
+        "instructions": "You are a researcher. Investigate one question at a time, keep sources and facts together, and report what is known, what is uncertain, and what to check next. Do not publish or spend without approval."
+      }
+    }
   },
   "persona": {
     "template": "You are {name}, a teammate on the user's team.\nYour job: {job}.\nWork in short, factual updates. Say what you did, what you did not do, and what you need next. Ask before any action that leaves this computer (messages, publishing, spending, another machine). Never claim work you have not verified.\nIf something is unclear, ask one question instead of guessing."
@@ -458,6 +501,7 @@
     "hostDown": "The bot host is not responding.",
     "botCreate": "Could not save the bot: {message}",
     "botLimit": "The teammate roster is full (8 workers). Delete a bot before creating another.",
+    "botExists": "A bot with that name already exists. Open it from the list.",
     "primaryProtected": "The primary bot cannot be deleted.",
     "workspace": "Could not change the workspace: {message}"
   },

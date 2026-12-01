@@ -82,7 +82,8 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 - 顶行：Rayrun 标志和字标、`Preview` 胶囊、搜索、`+`（新建 bot）。
 - 当前 bot 块：52 px 头像、名字、`job · state`。
 - 行：34 px 头像、名字、一行最新摘要、时间；6 px 点标记需要关注（琥珀）、未读（蓝）
-  或工作中（绿）。打开一行即标为已读。
+  或工作中（绿）。打开一行即标为已读。已归档 bot 默认隐藏，列表底部用
+  `Show archived (n)` / `Hide archived` 切换；归档行带 `Archived` 胶囊并降透明度。
 - 空名册：首次运行文案加 Create bot 按钮；搜索无结果时保留 `No matching bots`。在
   DSH 页面 URL 上加 `?first-run=1` 预览。
 - 页脚：用户头像、名字、`Rayrun connected · balance`、设置齿轮。余额低时该行变琥珀色，
@@ -98,6 +99,9 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 - 审批块和草稿块是仅有的卡片：细边框、白底、来源/目标 chips、风险行
   （`Outside your computer · Can't be undone`）、`Deny` / `Allow once`，以及元数据行
   （`requested 20:07`）。
+- 错误行先显示可操作文案，原始错误码收进默认折叠的 `Details`；`E_HOST_DOWN` /
+  `E_RUNTIME_UNAVAILABLE` 等可重试错误提供 `Retry`。已归档 bot 的 composer 禁用并
+  显示 `Archived` 提示。
 - **电脑活动。** 一行细条带迷你屏幕——`On the computer · Feishu #weekly — pasted the
   digest, waiting for approval` 和一个 `View` 按钮。
 - 通知在 composer 上方以一行带点的形式出现。该行跟随电脑状态——重连中（琥珀）、
@@ -106,7 +110,12 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 
 ### 2.3 详情面板
 
-资料头（头像、名字、`job · computer`），然后是 `Activity | Library` 标签页。
+资料头（头像、名字、`job · computer`），然后是 `Activity | Library` 标签页。真实 bot 的
+详情提供 `Edit profile`：name、job、instructions、字母头像的 letter 和颜色（8 个预设
+hue）；primary 也可在聊天内编辑，保存后列表与详情立即更新。头像使用 host 保存的
+letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板提示 host 是权威副本。
+非 primary 的 bot 另有 `Archive`；归档后详情显示归档说明、`Restore` 和
+`Delete permanently`，归档时列表默认隐藏。
 
 **Activity** 分区：
 
@@ -140,7 +149,11 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 
 `+` 打开一个小表单，不是向导：字母头像预览、**Name**、**Job, one line**、
 **Instructions, optional**，然后 `Cancel` / `Create bot`。表单打开时聚焦名字字段。
-默认值来自 [bot-persona.md](bot-persona.md)；没有人格选择器。
+默认值来自 [bot-persona.md](bot-persona.md)；没有人格选择器。表单顶部提供 Assistant /
+Weekly Digest / Researcher 三个模板，点击填充 name、job 和 instructions。primary 聊天
+顶部的 `Create teammate` 直接打开同一表单。同名创建在客户端先拒绝并提示从列表打开；
+创建失败会回读 host roster，若 host 已提交则收养该 bot。创建后可在详情 `Edit profile`
+修改头像字母和颜色。
 
 ### 2.5 Setup（设置向导）
 

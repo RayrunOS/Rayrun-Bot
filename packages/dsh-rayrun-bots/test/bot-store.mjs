@@ -97,11 +97,12 @@ check('update bumps the revision and refuses non-editable fields', () => {
   const created = bots.create({ name: 'Weekly Watch', label: 'Watches' }, { now: '2026-11-21T10:00:00.000Z' })
   const updated = bots.update(
     created.id,
-    { label: 'Watches and reports', skills: ['git'] },
+    { label: 'Watches and reports', skills: ['git'], avatar: { kind: 'monogram', letter: 'W', hue: 210 } },
     { now: '2026-11-21T11:00:00.000Z' },
   )
   assert.equal(updated.label, 'Watches and reports')
   assert.deepEqual(updated.skills, ['git'])
+  assert.deepEqual(updated.avatar, { kind: 'monogram', letter: 'W', hue: 210 })
   assert.equal(updated.revision, 2)
   assert.equal(updated.updatedAt, '2026-11-21T11:00:00.000Z')
   assert.equal(updated.createdAt, created.createdAt)
@@ -111,6 +112,22 @@ check('update bumps the revision and refuses non-editable fields', () => {
     expectCode(() => bots.update(created.id, { [key]: 'x' }), ERROR_CODES.botInvalid)
   }
   assert.deepEqual(bots.get(created.id), updated)
+})
+
+check('archive and restore are host-owned, versioned and idempotent', () => {
+  const { bots } = store()
+  const created = bots.create({ name: 'Weekly Watch', label: 'Watches' }, { now: '2026-11-21T10:00:00.000Z' })
+  const archived = bots.archive(created.id, { now: '2026-11-21T12:00:00.000Z' })
+  assert.equal(archived.deletedAt, '2026-11-21T12:00:00.000Z')
+  assert.equal(archived.revision, created.revision + 1)
+  assert.deepEqual(bots.get(created.id), archived)
+  assert.deepEqual(bots.archive(created.id, { now: '2026-11-21T13:00:00.000Z' }), archived)
+
+  const restored = bots.restore(created.id, { now: '2026-11-21T14:00:00.000Z' })
+  assert.equal(Object.hasOwn(restored, 'deletedAt'), false)
+  assert.equal(restored.revision, archived.revision + 1)
+  assert.deepEqual(bots.restore(created.id, { now: '2026-11-21T15:00:00.000Z' }), restored)
+  expectCode(() => bots.archive('missing', { now: '2026-11-21T12:00:00.000Z' }), ERROR_CODES.botUnknown)
 })
 
 check('a corrupt or mismatched bot.json is refused, not silently skipped', () => {

@@ -35,6 +35,9 @@
     "historyFailed": "无法加载这段对话。刷新页面后重试。",
     "turnTimeout": "页面已停止等待，但云端回合可能仍在运行。刷新页面查看结果。",
     "turnInterrupted": "上一回合被中断了。请重新发送。",
+    "archived": "这个 Bot 已归档。恢复后才能继续。",
+    "errorDetails": "详情",
+    "retry": "重试",
     "errorTitle": "回合失败",
     "machineStopped": "云电脑已停止或不可用。请在详情面板或云电脑插件里打开它，再重新发送。",
     "imageUnsupported": "这台云电脑的镜像读不到，或者不会启动 DSH worker，因此没有创建任务。请使用 deepseek-harness@1 之类的镜像。",
@@ -56,6 +59,8 @@
     "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
+    "showArchived": "显示已归档（{n}）",
+    "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
   },
   "attention": {
@@ -130,16 +135,33 @@
     "instructions": "指令",
     "noInstructions": "没有额外指令。",
     "createdBy": "由 {name} 创建",
-    "edit": "编辑 teammate",
+    "edit": "编辑资料",
     "save": "保存",
     "cancel": "取消",
     "editRequired": "名字和职责不能为空。",
     "editFailed": "保存失败：{message}",
     "edited": "已更新 {name}。",
+    "avatar": "头像",
+    "avatarLetter": "字母",
+    "avatarColor": "颜色",
+    "avatarHint": "字母头像 · 为这个 Bot 选择颜色。",
+    "avatarInvalid": "请选择一个字母。",
     "delete": "删除 Bot",
     "deleteConfirm": "删除 {name}？这会同时删除它的本地 session 和 transcript。",
     "deleted": "已删除 {name}。",
-    "deleteFailed": "无法删除 {name}：{message}"
+    "deleteFailed": "无法删除 {name}：{message}",
+    "archive": "归档",
+    "archiveConfirm": "归档 {name}？它会从列表中隐藏并停止接收消息，历史记录保留。",
+    "archived": "已归档",
+    "archivedNote": "这个 Bot 已归档。恢复后才能发消息或委派任务。",
+    "archivedFlash": "已归档 {name}。",
+    "archiveFailed": "无法归档 {name}：{message}",
+    "restore": "恢复",
+    "restored": "已恢复 {name}。",
+    "restoreFailed": "无法恢复 {name}：{message}",
+    "deletePermanently": "彻底删除",
+    "deletePermanentlyConfirm": "彻底删除 {name}？这会同时删除它的本地 session 和 transcript。",
+    "hostAuthoritative": "已保存到 bot host；列表显示 host 的版本。"
   },
   "receipt": {
     "ready": "已就绪",
@@ -265,7 +287,28 @@
     "defaultName": "Weekly Watch",
     "defaultJob": "Summarises weekly PRs and drafts the digest",
     "cancel": "取消",
-    "create": "创建 Bot"
+    "create": "创建 Bot",
+    "createTeammate": "创建队友",
+    "teammateHint": "不用离开对话就能添加一个分工明确的队友。",
+    "createdRecovered": "已创建 {name}；host 上已经有这个 Bot。",
+    "templateTitle": "从模板开始",
+    "template": {
+      "assistant": {
+        "name": "私人助理",
+        "job": "处理杂事并记录要点",
+        "instructions": "你是一名简洁的私人助理。记录待办，在云电脑里完成能做的事，任何对外动作先征求同意。回复时说明改了什么、还需要什么决定。"
+      },
+      "weekly": {
+        "name": "周报汇总",
+        "job": "总结本周并起草更新",
+        "instructions": "你负责周报。整理本周工作和未完成项，起草一段带事实和链接的简短更新。未经用户批准不要发布或发送。"
+      },
+      "research": {
+        "name": "调研员",
+        "job": "调研并汇报",
+        "instructions": "你是一名调研员。一次调查一个问题，记录来源和事实，汇报已知、不确定和下一步要核实的内容。未经批准不要发布或花钱。"
+      }
+    }
   },
   "persona": {
     "template": "你是 {name}，用户团队里的一名同事。\n你的职责：{job}。\n用简短、事实性的更新汇报：做了什么、没做什么、下一步需要什么。任何离开这台电脑的动作（发消息、发布、花钱、动另一台机器）先征求同意。不要声称未经验证的结果。不清楚时只问一个关键问题，不要猜。"
@@ -458,6 +501,7 @@
     "hostDown": "Bot host 没有响应。",
     "botCreate": "无法保存 Bot：{message}",
     "botLimit": "teammate 名册已满（8 个 worker）。请先删除一个 Bot 再创建。",
+    "botExists": "已有同名 Bot，请从列表打开它。",
     "primaryProtected": "主 Bot 不能删除。",
     "workspace": "无法修改工作区：{message}"
   },

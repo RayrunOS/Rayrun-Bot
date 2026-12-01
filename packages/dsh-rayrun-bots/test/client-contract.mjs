@@ -71,6 +71,8 @@ const required = [
   'list.rosterFailed',
   'list.rosterFailedHint',
   'list.retry',
+  'list.showArchived',
+  'list.hideArchived',
   'attention.needs',
   'attention.unread',
   'attention.working',
@@ -100,6 +102,9 @@ const required = [
   'approval.cancel',
   'chat.working',
   'chat.workingWith',
+  'chat.archived',
+  'chat.errorDetails',
+  'chat.retry',
   'chat.delegationFromTo',
   'notice.teammateCreated',
   'notice.teammateCreateFailed',
@@ -137,6 +142,23 @@ const required = [
   'details.editRequired',
   'details.editFailed',
   'details.edited',
+  'details.avatar',
+  'details.avatarLetter',
+  'details.avatarColor',
+  'details.avatarHint',
+  'details.avatarInvalid',
+  'details.archive',
+  'details.archiveConfirm',
+  'details.archived',
+  'details.archivedNote',
+  'details.archivedFlash',
+  'details.archiveFailed',
+  'details.restore',
+  'details.restored',
+  'details.restoreFailed',
+  'details.deletePermanently',
+  'details.deletePermanentlyConfirm',
+  'details.hostAuthoritative',
   'routine.emptyHint',
   'routine.paused',
   'routine.every',
@@ -252,6 +274,14 @@ const required = [
   'settings.retry',
   'error.hostDown',
   'error.botCreate',
+  'error.botExists',
+  'newBot.createTeammate',
+  'newBot.teammateHint',
+  'newBot.createdRecovered',
+  'newBot.templateTitle',
+  'newBot.template.assistant.name',
+  'newBot.template.weekly.name',
+  'newBot.template.research.name',
   'persona.template',
 ]
 for (const key of required) assert.equal(keys.has(key), true, `missing copy-deck key ${key}`)
@@ -298,6 +328,15 @@ assert.match(client, /pluginRpc\('\/plugins\/rayrun-bots'/)
 assert.match(client, /hostRpc\('bots\.list'\)/)
 assert.match(client, /hostRpc\('bots\.create'/)
 assert.match(client, /bots\.create returned no bot/)
+assert.match(client, /newBot\.createdRecovered/)
+assert.match(client, /rosterState\(current, roster\)/)
+assert.match(client, /fresh\.find\(\(bot\) => bot\.name === name\)/)
+assert.match(client, /rb-templates/)
+assert.match(client, /rb-template/)
+assert.match(client, /newBot\.templateTitle/)
+assert.match(client, /newBot\.createTeammate/)
+assert.match(client, /rb-new-teammate/)
+assert.match(client, /error\.botExists/)
 assert.match(client, /hostRpc\('session\.history'/)
 assert.match(client, /tail: true/)
 assert.match(client, /hostRpc\('session\.send'/)
@@ -358,7 +397,20 @@ assert.match(client, /agent,\s*\n\s*cpu_cores:/)
 assert.match(client, /E_TURN_POLL_TIMEOUT/)
 assert.match(client, /approval\.expiredRunning/)
 assert.match(client, /approval\.stopComputer/)
-assert.match(client, /h\('div', \{ className: 'rb-error-text' \}, entry\.text\)[\s\S]{0,200}h\('div', \{ className: 'rb-error-code' \}/)
+assert.match(client, /h\('div', \{ className: 'rb-error-text' \}, entry\.text\)[\s\S]{0,400}h\(\s*'details',\s*\{ className: 'rb-error-code' \}/)
+assert.match(client, /RETRYABLE_SESSION_ERRORS/)
+assert.match(client, /rb-error-retry/)
+assert.match(client, /E_BOT_ARCHIVED: 'chat\.archived'/)
+assert.match(client, /archived: bot\.deletedAt !== undefined/)
+assert.match(client, /hostRpc\('bots\.archive'/)
+assert.match(client, /hostRpc\('bots\.restore'/)
+assert.match(client, /details\.archiveConfirm/)
+assert.match(client, /details\.archivedNote/)
+assert.match(client, /details\.hostAuthoritative/)
+assert.match(client, /list\.showArchived/)
+assert.match(client, /rb-archived-toggle/)
+assert.match(client, /disabled: !!bot\.working \|\| bot\.archived/)
+assert.match(client, /canEditRoutines = bot\.source === 'real' && !bot\.archived/)
 assert.match(client, /\['account', 'usage', 'computer', 'updates', 'appearance'\]/)
 assert.match(client, /const targetImage = cloudHost \? CLOUD_HOST_IMAGE : DETACHED_IMAGE/)
 assert.match(client, /t\('settings\.computerTarget', \{ image: targetImage \}\)/)
@@ -550,6 +602,18 @@ assert.match(client, /const routinesPaused = bot\.routines\.length > 0 && bot\.r
 assert.equal(client.includes("'data-paused': 'true'"), true)
 assert.match(client, /t\('routine\.paused'\)/)
 assert.match(client, /rb-paused/)
+assert.match(client, /function avatarFor\(/)
+assert.match(client, /function avatarHue\(/)
+assert.match(client, /avatar: bot\.avatar/)
+assert.match(client, /avatar: selected\.avatar/)
+assert.match(client, /avatar: updated\.avatar \?\? item\.avatar/)
+assert.match(client, /className: 'rb-avatar-edit'/)
+assert.match(client, /className: draft\.avatar\.hue === hue \? 'rb-swatch rb-active' : 'rb-swatch'/)
+assert.match(client, /function noticeRosterPatches\(/)
+assert.match(client, /noticeRosterPatches\(body\.messages\)/)
+assert.match(client, /noticeRosterPatches\(history\.messages\)/)
+assert.match(client, /details\.avatarHint/)
+assert.match(client, /details\.avatarInvalid/)
 assert.match(client, /function realRoutine/)
 assert.match(client, /hostRpc\('routines\.sync'/)
 assert.match(client, /hostRpc\('routines\.create'/)
