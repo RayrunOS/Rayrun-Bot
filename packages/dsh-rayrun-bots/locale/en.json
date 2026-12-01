@@ -4,7 +4,9 @@
     "description": "Adds a Bots entry and the v0.1 three-column shell: chat list, conversation with approval cards, details, setup and settings. Real bots and sessions run on your own Rayrun cloud computer. Sample data is available only in the explicit ?preview=1 demo."
   },
   "panel": {
-    "label": "Bots"
+    "label": "Bots",
+    "showList": "Show bots",
+    "showDetail": "Show details for {name}"
   },
   "brand": "Rayrun Bot",
   "preview": {
@@ -91,6 +93,7 @@
     "allowOnce": "Allow once",
     "deny": "Deny",
     "waits": "waits for you",
+    "newPending": "Needs approval: {count}.",
     "expires": "expires in {n} min",
     "expired": "Expired — the bot did not act",
     "irreversible": "This can't be undone.",
@@ -258,7 +261,6 @@
     "recovering": "The bot host is restarting. This conversation resumes on its own.",
     "reconnecting": "Computer reconnecting… retrying in 5s",
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
-    "attach": "Attachments are not available yet.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
     "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
     "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
@@ -272,7 +274,6 @@
   },
   "composer": {
     "placeholder": "Message {name}…",
-    "attach": "Add attachment",
     "send": "Send"
   },
   "usage": {
@@ -370,6 +371,7 @@
     "computerNeedsRayrun": "Connect Rayrun on the previous step before creating a computer.",
     "computerChecking": "Checking your Rayrun computers…",
     "computerLoadFailed": "Could not read your Rayrun computers: {message}",
+    "computerReadFailed": "Could not read your cloud-computer state. Check the plugin connection and try again.",
     "computerName": "Computer name",
     "computerKeyPlaceholder": "Paste a DeepSeek API key (optional)",
     "computerKeyHint": "New computers need a DeepSeek credential for cloud DSH turns. Leave this blank only if this computer or your Rayrun defaults already provide one.",
@@ -410,6 +412,7 @@
     "usageLine": "Balance {balance} · {hours} machine-hours · {machines} machines",
     "usageConnect": "Connect Rayrun to see usage.",
     "usageFailed": "Could not read usage: {message}",
+    "usageFailedShort": "Could not read usage. Check the cloud-computer plugin and try again.",
     "lowBalance": "Low-balance reminder",
     "lowBalanceHint": "Show a notice when the balance drops below this.",
     "language": "Language",

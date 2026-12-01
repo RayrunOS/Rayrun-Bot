@@ -112,7 +112,8 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
   digest, waiting for approval` 和一个 `View` 按钮。
 - 通知在 composer 上方以一行带点的形式出现。该行跟随电脑状态——重连中（琥珀）、
   休眠（安静）、连不上（红）——电脑在线时不存在；flash 消息会覆盖它。
-- Composer：`+` 附件、输入框、深色圆形发送。创建 bot 后 composer 获得焦点。
+- Composer：多行输入框（Enter 发送，Shift+Enter 换行，高度随内容增长）、深色圆形发送。
+  创建 bot 后 composer 获得焦点。v0.1 不显示附件按钮。
 
 ### 2.3 详情面板
 
@@ -173,14 +174,15 @@ credential 传入；它说明机器会计费，且 Bots 永不 destroy 它。第
 
 ### 2.6 设置
 
-从页脚齿轮进入：Account（Rayrun 连接、Rayrun Bot host 健康、依赖健康）、Usage、
-Notifications、Appearance/language。Host 行显示同源健康状态，host 不响应时提供 Retry。
-语言行提供简体中文和 English，中文在前；选择后通过 DSH 写入 `locale.preference`，
-刷新后仍保留。Usage 经同源 RPC 读取云电脑插件的 `overview`：连接时显示余额、机时和
-机器数，未连接时显示 `Connect Rayrun to see usage.`；token 永不进入页面。Back 控件
+从页脚齿轮进入：顶部标签页切换 Account（Rayrun 连接、Rayrun Bot host 健康、依赖
+健康）、Usage（含低余额提醒）、Bot's computer、Updates、Appearance/language；每次
+只渲染当前分区，左右方向键切换标签。Host 行显示同源健康状态，host 不响应时提供
+Retry。语言行提供简体中文和 English，中文在前；选择后通过 DSH 写入
+`locale.preference`，刷新后仍保留。Usage 经同源 RPC 读取云电脑插件的 `overview`：
+连接时显示余额、机时和机器数，未连接时显示 `Connect Rayrun to see usage.`；token
+永不进入页面。内部网络错误显示一句可执行文案，原始信息收进 Details。Back 控件
 返回对话；Escape 同样。产品内左侧顶栏有一个返回 DSH Conversation 的小按钮
-（ADR-022）。朴素的行加细线分隔；
-没有统计卡片。
+（ADR-022）。朴素的行加细线分隔；没有统计卡片。
 
 ### 2.7 审批（仅内联）
 
@@ -243,7 +245,7 @@ Notifications、Appearance/language。Host 行显示同源健康状态，host �
 | `Conversation` | 中栏 | C2 | markdown 消息、日期分隔 |
 | `ApprovalCard` | 对话 | C3 | Deny / Allow once、警告、来源、元数据 |
 | `DraftCard` | 对话 | C3 | 可编辑，Discard / Send |
-| `Composer` | 中栏 | C2 | 附件、发送、禁用原因 |
+| `Composer` | 中栏 | C2 | 多行输入、发送、禁用原因；v0.1 无附件 |
 | `Notice` | 中栏 | C1 | composer 上方一行 |
 | `DetailsPanel` | 右栏 | C3 | 资料、标签页 |
 | `ReceiptCard` | activity | C3 | 任务、状态、时间、产物、花费 |

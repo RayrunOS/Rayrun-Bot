@@ -76,10 +76,14 @@ const required = [
   'attention.needs',
   'attention.unread',
   'attention.working',
+  'panel.label',
+  'panel.showList',
+  'panel.showDetail',
   'approval.title',
   'approval.allowOnce',
   'approval.deny',
   'approval.waits',
+  'approval.newPending',
   'approval.expires',
   'approval.expired',
   'approval.irreversible',
@@ -226,6 +230,7 @@ const required = [
   'setup.computerExisting',
   'setup.computerNeedsRayrun',
   'setup.computerLoadFailed',
+  'setup.computerReadFailed',
   'setup.computerCreate',
   'setup.computerCreated',
   'setup.computerCreateFailed',
@@ -239,6 +244,7 @@ const required = [
   'settings.usageLine',
   'settings.usageConnect',
   'settings.usageFailed',
+  'settings.usageFailedShort',
   'settings.computer',
   'settings.computerHint',
   'settings.computerCurrent',
@@ -542,7 +548,7 @@ assert.match(client, /notice\.sleeping/)
 assert.match(client, /!computer \|\| computer === 'live'\) return null/)
 assert.match(client, /PREVIEW\.get\('computer'\)\s*: null/)
 assert.match(client, /rb-danger/)
-assert.match(client, /function ChatList\(\{ t, state, rows, selected, primary = null, activeId = null, searchRef, low,/)
+assert.match(client, /function ChatList\(\{ t, state, rows, selected, primary = null, activeId = null, searchRef, searchButtonRef, low,/)
 assert.match(client, /const current = primary \|\| selected/)
 assert.match(client, /rb-current rb-current-btn/)
 assert.match(client, /rb-row rb-row-active/)
@@ -659,5 +665,43 @@ assert.match(client, /message\.origin === 'routine'/)
 assert.match(client, /t\('routine\.origin'\)/)
 assert.match(client, /onCreateRoutine/)
 assert.match(client, /onRemoveRoutine/)
+
+// The Bots frame covers the Harness shell: covered columns are inert, overlays stay live.
+assert.match(client, /function shellSiblings\(frame\)/)
+assert.match(client, /\[class\*="overlayLayer"\]/)
+assert.match(client, /element\.inert = true/)
+assert.match(client, /element\.removeAttribute\('aria-hidden'\)/)
+// The setup stepper must not collide with the chat-list .rb-current block.
+assert.match(client, /rb-step rb-step-current/)
+assert.equal(client.includes('rb-step rb-current'), false)
+// Usage errors lead with a human line; the raw message stays in a disclosure.
+assert.match(client, /t\('settings\.usageFailedShort'\)/)
+assert.match(client, /DEMO_PREVIEW \|\| LOW_BALANCE_PREVIEW/)
+// Narrow screens keep list and details mutually exclusive.
+assert.match(client, /width < 900 \? \{ forceDetail: false \}/)
+assert.match(client, /width < 900 \? \{ forceList: false \}/)
+assert.match(client, /panel\.showList/)
+assert.match(client, /panel\.showDetail/)
+// Settings navigation is a real tablist/tabpanel, with arrow-key movement.
+assert.match(client, /role: 'tablist'/)
+assert.match(client, /role: 'tabpanel'/)
+assert.match(client, /'aria-selected'/)
+assert.match(client, /event\.key === 'ArrowRight'/)
+// Composer is a growing textarea; Shift+Enter is a newline.
+assert.match(client, /h\('textarea', \{/)
+assert.match(client, /composer\.style\.height = 'auto'/)
+assert.equal(client.includes("t('composer.attach')"), false)
+assert.match(client, /'aria-required': 'true'/)
+assert.match(client, /Boolean\(name\.trim\(\) && job\.trim\(\)\)/)
+assert.match(client, /disabled: busy \|\| !name\.trim\(\) \|\| !job\.trim\(\)/)
+// Context menu has a keyboard path and roving focus.
+assert.match(client, /event\.key !== 'ContextMenu'/)
+assert.match(client, /event\.key === 'ArrowDown'/)
+assert.match(client, /tabIndex: -1/)
+// Approval arrival is announced through the polite live region.
+assert.match(client, /t\('approval\.newPending', \{ count: pending\.length \}\)/)
+// A stored avatar hue outside the presets remains selectable and visible.
+assert.match(client, /swatchHues/)
+assert.match(client, /\[draft\.avatar\.hue, \.\.\.AVATAR_HUES\]/)
 
 console.log('client contract ok')

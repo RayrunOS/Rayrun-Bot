@@ -230,7 +230,8 @@ bot，同名创建提示从列表打开。details 面板的 Upcoming 显示空�
 预览低余额提示。
 
 **失败状态**（每个一句提示 + 一个下一步；错误行先显示人话，原始 code 以小字放在
-下面，不把 code 当作主文案）：
+下面，不把 code 当作主文案；Usage 和 Setup 的内部网络错误统一显示可执行文案，
+原始信息不进入主文案）：
 
 - 依赖缺失/过旧（`E_DEP_MISSING` / `E_DEP_VERSION`）
 - 没有 Rayrun token（`E_TOKEN_REQUIRED`）

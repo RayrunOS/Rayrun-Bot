@@ -32,7 +32,9 @@ window.__ModuleLoader__.load({
     "description": "Adds a Bots entry and the v0.1 three-column shell: chat list, conversation with approval cards, details, setup and settings. Real bots and sessions run on your own Rayrun cloud computer. Sample data is available only in the explicit ?preview=1 demo."
   },
   "panel": {
-    "label": "Bots"
+    "label": "Bots",
+    "showList": "Show bots",
+    "showDetail": "Show details for {name}"
   },
   "brand": "Rayrun Bot",
   "preview": {
@@ -119,6 +121,7 @@ window.__ModuleLoader__.load({
     "allowOnce": "Allow once",
     "deny": "Deny",
     "waits": "waits for you",
+    "newPending": "Needs approval: {count}.",
     "expires": "expires in {n} min",
     "expired": "Expired — the bot did not act",
     "irreversible": "This can't be undone.",
@@ -286,7 +289,6 @@ window.__ModuleLoader__.load({
     "recovering": "The bot host is restarting. This conversation resumes on its own.",
     "reconnecting": "Computer reconnecting… retrying in 5s",
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
-    "attach": "Attachments are not available yet.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
     "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
     "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
@@ -300,7 +302,6 @@ window.__ModuleLoader__.load({
   },
   "composer": {
     "placeholder": "Message {name}…",
-    "attach": "Add attachment",
     "send": "Send"
   },
   "usage": {
@@ -398,6 +399,7 @@ window.__ModuleLoader__.load({
     "computerNeedsRayrun": "Connect Rayrun on the previous step before creating a computer.",
     "computerChecking": "Checking your Rayrun computers…",
     "computerLoadFailed": "Could not read your Rayrun computers: {message}",
+    "computerReadFailed": "Could not read your cloud-computer state. Check the plugin connection and try again.",
     "computerName": "Computer name",
     "computerKeyPlaceholder": "Paste a DeepSeek API key (optional)",
     "computerKeyHint": "New computers need a DeepSeek credential for cloud DSH turns. Leave this blank only if this computer or your Rayrun defaults already provide one.",
@@ -438,6 +440,7 @@ window.__ModuleLoader__.load({
     "usageLine": "Balance {balance} · {hours} machine-hours · {machines} machines",
     "usageConnect": "Connect Rayrun to see usage.",
     "usageFailed": "Could not read usage: {message}",
+    "usageFailedShort": "Could not read usage. Check the cloud-computer plugin and try again.",
     "lowBalance": "Low-balance reminder",
     "lowBalanceHint": "Show a notice when the balance drops below this.",
     "language": "Language",
@@ -589,7 +592,9 @@ window.__ModuleLoader__.load({
     "description": "在侧边栏加入 Bots 入口和 v0.1 三栏界面：会话列表、带审批卡的对话、详情面板、初始化与设置。真实 bot 和会话运行在你自己的 Rayrun 云电脑上；示例数据只出现在显式的 ?preview=1 演示中。"
   },
   "panel": {
-    "label": "Bots"
+    "label": "Bots",
+    "showList": "显示 Bot 列表",
+    "showDetail": "显示 {name} 的详情"
   },
   "brand": "Rayrun Bot",
   "preview": {
@@ -676,6 +681,7 @@ window.__ModuleLoader__.load({
     "allowOnce": "仅批准这一次",
     "deny": "拒绝",
     "waits": "等你处理",
+    "newPending": "有 {count} 项审批需要你处理。",
     "expires": "{n} 分钟后过期",
     "expired": "已过期——Bot 没有执行",
     "irreversible": "此操作无法撤销。",
@@ -843,7 +849,6 @@ window.__ModuleLoader__.load({
     "recovering": "Bot host 正在重启，这个会话会自动恢复。",
     "reconnecting": "电脑正在重连… 5 秒后重试",
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
-    "attach": "暂时还不能添加附件。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
     "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
@@ -857,7 +862,6 @@ window.__ModuleLoader__.load({
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
-    "attach": "添加附件",
     "send": "发送"
   },
   "usage": {
@@ -955,6 +959,7 @@ window.__ModuleLoader__.load({
     "computerNeedsRayrun": "先在上一页连接 Rayrun，才能创建云电脑。",
     "computerChecking": "正在检查你的 Rayrun 云电脑…",
     "computerLoadFailed": "读取 Rayrun 云电脑失败：{message}",
+    "computerReadFailed": "无法读取云电脑状态。检查云电脑插件连接后重试。",
     "computerName": "云电脑名称",
     "computerKeyPlaceholder": "粘贴 DeepSeek API key（可选）",
     "computerKeyHint": "新电脑需要 DeepSeek 凭据才能运行云端 DSH 回合。只有当这台电脑或你的 Rayrun 默认配置已提供凭据时才留空。",
@@ -995,6 +1000,7 @@ window.__ModuleLoader__.load({
     "usageLine": "余额 {balance} · {hours} 机时 · {machines} 台云电脑",
     "usageConnect": "连接 Rayrun 后显示用量。",
     "usageFailed": "读取用量失败：{message}",
+    "usageFailedShort": "无法读取用量。检查云电脑插件后重试。",
     "lowBalance": "低余额提醒",
     "lowBalanceHint": "余额低于该值时显示提示。",
     "language": "语言",
@@ -1189,10 +1195,10 @@ window.__ModuleLoader__.load({
 .rb-frame button, .rb-frame input, .rb-frame textarea, .rb-frame select { font: inherit; color: inherit; }
 .rb-frame button.rb-icon { color: #5b6472; }
 .rb-frame button.rb-send { color: #fff; }
-.rb-frame button.rb-tab { color: #8a93a3; }
+.rb-frame button.rb-tab { color: #667085; }
 .rb-frame button.rb-tab.rb-active { color: #0e2050; }
-.rb-frame button.rb-textbtn { color: #8a93a3; }
-.rb-frame .rb-snav button { color: #8a93a3; }
+.rb-frame button.rb-textbtn { color: #667085; }
+.rb-frame .rb-snav button { color: #667085; }
 .rb-frame .rb-snav button.rb-active { color: #0e2050; }
 .rb-frame button { cursor: pointer; }
 .rb-frame :focus { outline: none; }
@@ -1211,8 +1217,8 @@ window.__ModuleLoader__.load({
 .rb-brand { display: flex; align-items: center; gap: 8px; color: #0e2050; font-weight: 650; font-size: 13px; min-width: 0; }
 .rb-preview-pill { padding: 1px 7px; border: 1px solid #d8e3f5; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-size: 10.5px; font-weight: 600; line-height: 1.7; letter-spacing: .02em; }
 .rb-demo-banner { margin: 0 10px 8px; padding: 7px 10px; border: 1px solid #f1d9b5; border-radius: 8px; background: #fff8ec; color: #92400e; font-size: 11.5px; line-height: 1.45; }
-.rb-sample-chip { padding: 0 5px; border: 1px solid #d8e3f5; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-size: 9.5px; font-weight: 600; line-height: 1.6; letter-spacing: .02em; }
-.rb-primary-tag { padding: 0 5px; border: 1px solid #f0d7a8; border-radius: 999px; background: #fff7e8; color: #8a5a00; font-size: 9.5px; font-weight: 600; line-height: 1.6; letter-spacing: .02em; }
+.rb-sample-chip { padding: 0 5px; border: 1px solid #d8e3f5; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-size: 10.5px; font-weight: 600; line-height: 1.6; letter-spacing: .02em; }
+.rb-primary-tag { padding: 0 5px; border: 1px solid #f0d7a8; border-radius: 999px; background: #fff7e8; color: #8a5a00; font-size: 10.5px; font-weight: 600; line-height: 1.6; letter-spacing: .02em; }
 .rb-mark { flex: none; }
 .rb-tools { display: flex; gap: 4px; }
 .rb-icon { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #5b6472; display: grid; place-items: center; padding: 0; }
@@ -1231,16 +1237,16 @@ window.__ModuleLoader__.load({
 .rb-swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
 .rb-swatch.rb-active { border-color: #0f172a; }
 .rb-current .rb-name, .rb-profile .rb-name { font-size: 15px; font-weight: 600; }
-.rb-current .rb-label, .rb-profile .rb-sub { color: #8a93a3; font-size: 11.5px; }
+.rb-current .rb-label, .rb-profile .rb-sub { color: #667085; font-size: 11.5px; }
 .rb-profile .rb-sub { font-size: 11px; }
 .rb-chats { overflow: auto; padding: 2px 10px 10px; display: flex; flex-direction: column; gap: 1px; min-height: 0; }
 .rb-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 9px; border: 0; border-radius: 10px; background: transparent; text-align: left; width: 100%; }
 .rb-row:hover { background: #eef2f8; }
 .rb-row.rb-active { background: #eaf1fd; }
 .rb-nm { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
-.rb-sn { color: #8a93a3; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-sn { color: #667085; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rb-row-working .rb-sn { color: #15803d; }
-.rb-tm { color: #8a93a3; font-size: 10.5px; }
+.rb-tm { color: #667085; font-size: 11px; }
 .rb-dot { width: 6px; height: 6px; border-radius: 50%; background: #8a93a3; flex: none; display: inline-block; }
 .rb-dot.rb-needs { background: #b45309; }
 .rb-dot.rb-working { background: #15803d; }
@@ -1248,20 +1254,20 @@ window.__ModuleLoader__.load({
 .rb-dot.rb-danger { background: #b42318; }
 .rb-foot { margin-top: auto; border-top: 1px solid #eef1f6; padding: 10px 14px; display: flex; align-items: center; gap: 9px; }
 .rb-who { flex: 1; font-size: 12px; min-width: 0; }
-.rb-who small { display: block; color: #8a93a3; font-size: 10.5px; }
-.rb-textbtn { border: 0; background: transparent; padding: 0; color: #8a93a3; font-size: 10.5px; text-align: left; }
+.rb-who small { display: block; color: #667085; font-size: 11px; }
+.rb-textbtn { border: 0; background: transparent; padding: 0; color: #667085; font-size: 11px; text-align: left; }
 .rb-textbtn:hover { color: #0f172a; }
 .rb-frame button.rb-textbtn.rb-textbtn-low { color: #b45309; }
 .rb-textbtn .rb-dot { margin-right: 4px; vertical-align: middle; }
-.rb-empty-list { color: #8a93a3; font-size: 12px; padding: 8px 10px; }
+.rb-empty-list { color: #667085; font-size: 12px; padding: 8px 10px; }
 .rb-firstrun { padding: 10px; display: grid; gap: 8px; }
-.rb-roster-loading { color: #8a93a3; font-size: 12px; padding: 8px 10px; }
+.rb-roster-loading { color: #667085; font-size: 12px; padding: 8px 10px; }
 .rb-roster-error { display: grid; gap: 6px; margin: 6px 10px; padding: 8px 10px; border: 1px solid #f1d5c7; border-radius: 10px; background: #fff8f4; color: #8a3b12; font-size: 12px; }
 .rb-roster-error .rb-retry { justify-self: start; }
 .rb-main { background: #fff; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .rb-thread { flex: 1; overflow: auto; padding: 26px 34px 12px; display: flex; flex-direction: column; gap: 20px; }
 .rb-thread > * { max-width: 760px; width: 100%; align-self: center; }
-.rb-day { text-align: center; color: #8a93a3; font-size: 10.5px; margin: 4px 0 2px; }
+.rb-day { text-align: center; color: #667085; font-size: 11px; margin: 4px 0 2px; }
 .rb-msg { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
 .rb-msg-avatar { margin-top: 2px; }
 .rb-msg .rb-body { min-width: 0; }
@@ -1287,12 +1293,13 @@ window.__ModuleLoader__.load({
 .rb-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rb-card-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rb-warn { color: #b45309; }
-.rb-m { color: #8a93a3; font-size: 10.5px; white-space: nowrap; }
+.rb-m { color: #667085; font-size: 11px; white-space: nowrap; }
 .rb-warnline { color: #b42318; font-size: 11.5px; }
-.rb-meta { color: #8a93a3; font-size: 10.5px; }
+.rb-meta { color: #667085; font-size: 11px; }
 .rb-result { color: #5b6472; font-size: 12.5px; }
 .rb-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
-.rb-btn { border: 1px solid #e4e8f0; background: #fff; color: #0f172a; border-radius: 9px; padding: 5px 12px; font-size: 12.5px; font-weight: 500; }
+.rb-btn { border: 1px solid #e4e8f0; background: #fff; color: #0f172a; border-radius: 9px; padding: 5px 12px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.rb-btn.rb-on { background: #eef4ff; border-color: #c9d8f5; color: #0e2050; }
 .rb-btn:hover { background: #f5f7fb; }
 .rb-btn.rb-primary { background: #0e2050; border-color: #0e2050; color: #fff; }
 .rb-btn.rb-primary:hover { background: #16306e; }
@@ -1302,36 +1309,36 @@ window.__ModuleLoader__.load({
 .rb-notice { margin: 0 34px 8px; max-width: 760px; align-self: center; width: 100%; color: #b45309; font-size: 11.5px; display: flex; gap: 7px; align-items: center; }
 .rb-notice.rb-quiet { color: #5b6472; }
 .rb-notice.rb-error { color: #b42318; }
-.rb-composer { max-width: 760px; width: 100%; align-self: center; display: flex; align-items: center; gap: 8px; border: 1px solid #e4e8f0; background: #fff; border-radius: 14px; padding: 7px 8px 7px 10px; margin: 0 34px 18px; }
-.rb-composer input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13.5px; min-width: 0; }
-.rb-composer input:focus { outline: none; }
-.rb-composer input::placeholder { color: #8a93a3; }
+.rb-composer { max-width: 760px; width: 100%; align-self: center; display: flex; align-items: flex-end; gap: 8px; border: 1px solid #e4e8f0; background: #fff; border-radius: 14px; padding: 7px 8px 7px 10px; margin: 0 34px 18px; }
+.rb-composer textarea { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13.5px; min-width: 0; resize: none; max-height: 140px; line-height: 1.5; padding: 4px 0; }
+.rb-composer textarea:focus { outline: none; }
+.rb-composer textarea::placeholder { color: #667085; }
 .rb-send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #0e2050; color: #fff; font-size: 13px; display: grid; place-items: center; padding: 0; flex: none; }
 .rb-send:hover { background: #16306e; }
 .rb-detail { background: #f7f8fa; border-left: 1px solid #eef1f6; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: auto; }
 .rb-profile { display: grid; justify-items: center; gap: 5px; padding: 22px 16px 12px; text-align: center; }
 .rb-tabs { display: flex; justify-content: center; gap: 22px; border-bottom: 1px solid #eef1f6; padding: 4px 16px 0; }
-.rb-tab { border: 0; background: transparent; color: #8a93a3; font-size: 12px; padding: 7px 0 9px; border-bottom: 1.5px solid transparent; }
+.rb-tab { border: 0; background: transparent; color: #667085; font-size: 12px; padding: 7px 0 9px; border-bottom: 1.5px solid transparent; }
 .rb-tab.rb-active { color: #0e2050; border-bottom-color: #1d4ed8; }
 .rb-computer-act { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid #e4e8f0; background: #fff; border-radius: 10px; padding: 8px 10px; }
 .rb-computer-act .rb-t, .rb-computer .rb-nm { font-size: 12px; }
-.rb-computer-act .rb-s, .rb-computer .rb-st, .rb-act .rb-s, .rb-routine .rb-s { color: #8a93a3; font-size: 10.5px; }
+.rb-computer-act .rb-s, .rb-computer .rb-st, .rb-act .rb-s, .rb-routine .rb-s { color: #667085; font-size: 11px; }
 .rb-computer .rb-st { display: flex; align-items: center; gap: 5px; }
 .rb-computer .rb-st.rb-st-live { color: #15803d; }
 .rb-computer .rb-st.rb-st-reconnecting { color: #b45309; }
-.rb-computer .rb-st.rb-st-sleeping { color: #8a93a3; }
-.rb-computer .rb-st.rb-st-offline { color: #8a93a3; }
+.rb-computer .rb-st.rb-st-sleeping { color: #667085; }
+.rb-computer .rb-st.rb-st-offline { color: #667085; }
 .rb-computer .rb-st.rb-st-unreachable { color: #b42318; }
 .rb-sections { padding: 14px 16px 24px; display: grid; gap: 20px; }
-.rb-sec h3 { margin: 0 0 8px; color: #8a93a3; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.rb-count { color: #8a93a3; font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.rb-sec h3 { margin: 0 0 8px; color: #667085; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rb-count { color: #667085; font-size: 10.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .rb-empty { background: #fff; border: 1px dashed #e4e8f0; border-radius: 10px; padding: 12px; display: grid; gap: 3px; }
 .rb-empty-title { color: #5b6472; font-size: 12px; font-weight: 500; }
-.rb-empty-hint { color: #8a93a3; font-size: 10.5px; line-height: 1.5; }
+.rb-empty-hint { color: #667085; font-size: 11.5px; line-height: 1.5; }
 .rb-act { background: #fff; border: 1px solid #e4e8f0; border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; margin-bottom: 7px; }
 .rb-act .rb-t { font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .rb-ok { color: #15803d; font-weight: 500; font-size: 11px; white-space: nowrap; }
-.rb-paused { color: #8a93a3; font-size: 11px; margin: 0 0 4px; }
+.rb-paused { color: #667085; font-size: 11px; margin: 0 0 4px; }
 .rb-routine { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #eef1f6; }
 .rb-routine:last-child { border-bottom: 0; }
 .rb-routine .rb-t { font-size: 12px; }
@@ -1354,19 +1361,19 @@ window.__ModuleLoader__.load({
 .rb-usage b { color: #0f172a; font-weight: 600; }
 .rb-usage .rb-usage-low b { color: #b45309; }
 .rb-low { color: #b45309; font-size: 12px; }
-.rb-faint { color: #8a93a3; font-size: 11px; }
+.rb-faint { color: #667085; font-size: 11.5px; }
 .rb-page { background: #fff; overflow: auto; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .rb-wizard-wrap { min-height: 100%; display: grid; place-items: center; padding: 40px 20px; }
 .rb-wizard { width: 480px; max-width: 100%; }
 .rb-wizard h1, .rb-page-inner h1 { margin: 0 0 4px; font-size: 18px; font-weight: 650; }
-.rb-wizard .rb-sub { color: #8a93a3; margin: 0 0 24px; font-size: 11.5px; }
+.rb-wizard .rb-sub { color: #667085; margin: 0 0 24px; font-size: 11.5px; }
 .rb-steps { display: flex; gap: 6px; margin-bottom: 24px; }
 .rb-step { flex: 1; display: grid; gap: 5px; }
 .rb-bar { height: 2px; border-radius: 1px; background: #e4e8f0; }
 .rb-step.rb-done .rb-bar { background: #b6c2d6; }
-.rb-step.rb-current .rb-bar { background: #0f172a; }
-.rb-lbl { font-size: 10px; color: #8a93a3; }
-.rb-step.rb-current .rb-lbl { color: #0f172a; }
+.rb-step.rb-step-current .rb-bar { background: #0f172a; }
+.rb-lbl { font-size: 11px; color: #667085; }
+.rb-step.rb-step-current .rb-lbl { color: #0f172a; }
 .rb-wizard h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
 .rb-say { color: #5b6472; margin: 0 0 16px; font-size: 12px; }
 .rb-line { display: flex; gap: 8px; align-items: center; }
@@ -1376,24 +1383,24 @@ window.__ModuleLoader__.load({
 .rb-flabel { display: grid; gap: 5px; font-size: 11px; color: #5b6472; }
 .rb-form-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 26px; padding-top: 14px; border-top: 1px solid #eef1f6; gap: 12px; }
 .rb-mono { margin-bottom: 16px; }
-.rb-hint { color: #8a93a3; font-size: 11.5px; }
+.rb-hint { color: #667085; font-size: 11.5px; }
 .rb-page-inner { max-width: 760px; width: 100%; align-self: center; padding: 34px 34px 60px; }
 .rb-page-inner .rb-back { margin: 0 0 14px; padding-left: 0; }
-.rb-page-inner .rb-sub { color: #8a93a3; margin: 0 0 22px; font-size: 11.5px; }
+.rb-page-inner .rb-sub { color: #667085; margin: 0 0 22px; font-size: 11.5px; }
 .rb-snav { display: flex; gap: 16px; border-bottom: 1px solid #eef1f6; margin-bottom: 8px; }
-.rb-snav button { border: 0; background: transparent; color: #8a93a3; font-size: 12px; padding: 8px 0; border-bottom: 1.5px solid transparent; }
+.rb-snav button { border: 0; background: transparent; color: #667085; font-size: 12px; padding: 8px 0; border-bottom: 1.5px solid transparent; }
 .rb-snav button.rb-active { color: #0e2050; border-bottom-color: #1d4ed8; }
 .rb-srow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid #eef1f6; }
 .rb-srow:last-child { border-bottom: 0; }
 .rb-srow .rb-l { display: grid; gap: 1px; font-size: 13px; }
-.rb-srow .rb-l small { color: #8a93a3; font-size: 11px; }
+.rb-srow .rb-l small { color: #667085; font-size: 11px; }
 .rb-srow select, .rb-srow input { background: #fff; border: 1px solid #e4e8f0; border-radius: 8px; color: #0f172a; font-size: 12.5px; padding: 5px 8px; }
 .rb-update-row { align-items: flex-start; }
 .rb-computer-card { display: grid; gap: 8px; margin: 14px 0; padding: 14px 16px; border: 1px solid #e4e8f0; border-radius: 12px; background: #fff; }
 .rb-computer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .rb-computer-title { color: #0e2050; font-size: 13px; font-weight: 650; }
 .rb-computer-desc { max-width: 560px; margin-top: 3px; color: #5b6472; font-size: 11.5px; line-height: 1.5; }
-.rb-computer-meta { color: #8a93a3; font-size: 11px; }
+.rb-computer-meta { color: #667085; font-size: 11px; }
 .rb-computer-error { color: #b42318; }
 .rb-computer-form { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #eef1f6; }
 .rb-computer-form .rb-line { flex-wrap: wrap; }
@@ -1408,10 +1415,10 @@ window.__ModuleLoader__.load({
 .rb-center-empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 48px 24px; }
 .rb-center-empty h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .rb-center-empty p { margin: 0; color: #5b6472; font-size: 13px; }
-.rb-thread-empty { color: #8a93a3; font-size: 13px; text-align: center; padding: 24px 0; }
+.rb-thread-empty { color: #667085; font-size: 13px; text-align: center; padding: 24px 0; }
 .rb-thread-welcome { margin: auto; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 40px 16px; }
 .rb-thread-welcome-title { font-size: 15px; font-weight: 650; }
-.rb-thread-welcome-job { color: #8a93a3; font-size: 12px; }
+.rb-thread-welcome-job { color: #667085; font-size: 12px; }
 .rb-thread-welcome .rb-thread-empty { padding: 0; }
 .rb-primary-banners { width: 100%; max-width: 760px; align-self: center; display: grid; gap: 8px; margin: 2px 0 10px; }
 .rb-primary-banner { display: grid; gap: 6px; padding: 11px 13px; border: 1px solid #dbe4f0; border-radius: 10px; background: #f7faff; }
@@ -1424,7 +1431,7 @@ window.__ModuleLoader__.load({
 .rb-error-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; opacity: .75; }
 .rb-error-code summary { cursor: pointer; }
 .rb-error-retry { justify-self: start; padding: 3px 9px; font-size: 11px; }
-.rb-archived-chip { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1f6; color: #5b6472; font-size: 10.5px; font-weight: 600; }
+.rb-archived-chip { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1f6; color: #5b6472; font-size: 11px; font-weight: 600; }
 .rb-row-archived { opacity: .7; }
 .rb-archived-toggle { display: block; width: 100%; padding: 8px 12px; text-align: center; }
 .rb-archived-note { padding: 9px 11px; border: 1px solid #e4e8f0; border-radius: 9px; background: #f7f8fb; color: #5b6472; font-size: 12px; line-height: 1.5; }
@@ -1433,11 +1440,11 @@ window.__ModuleLoader__.load({
 .rb-templates .rb-flabel { flex-basis: 100%; }
 .rb-template { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid #e4e8f0; border-radius: 9px; background: #fff; cursor: pointer; }
 .rb-template b { font-size: 12px; }
-.rb-template span { color: #8a93a3; font-size: 11px; }
+.rb-template span { color: #667085; font-size: 11px; }
 .rb-chat-head { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #eef1f6; }
 .rb-chat-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
 .rb-chat-title b { font-size: 13px; }
-.rb-chat-title span { color: #8a93a3; font-size: 11.5px; }
+.rb-chat-title span { color: #667085; font-size: 11.5px; }
 .rb-current-btn { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; }
 .rb-row-active { background: #f2f6ff; }
 .rb-context { position: fixed; z-index: 100; min-width: 220px; padding: 6px; border: 1px solid #e4e8f0; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); display: grid; }
@@ -2238,6 +2245,11 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const INTERNAL_FAILURE = /(?:internal:\s*)?fetch failed|ECONNREFUSED|Failed to fetch|network error/i
+    function isInternalFailure(message) {
+      return INTERNAL_FAILURE.test(String(message ?? ''))
+    }
+
     function tickApprovals(state) {
       let changed = false
       const bots = state.bots.map((bot) => {
@@ -2463,6 +2475,7 @@ window.__ModuleLoader__.load({
               value: name,
               maxLength: 40,
               autoFocus: true,
+              'aria-required': 'true',
               onChange: (event) => onName(event.target.value),
             }),
           ),
@@ -2474,6 +2487,7 @@ window.__ModuleLoader__.load({
               className: 'rb-field',
               value: job,
               maxLength: 80,
+              'aria-required': 'true',
               onChange: (event) => onJob(event.target.value),
             }),
           ),
@@ -2493,6 +2507,29 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+    /**
+     * The Bots frame covers the DSH layout but is mounted inside its main panel.
+     * Inert the covered sidebar/rightbar/bottom columns so keyboard and screen
+     * readers cannot reach the hidden Harness shell. Overlay layers stay live
+     * so DSH modals (z-index 20) can still take focus.
+     */
+    function shellSiblings(frame) {
+      // frame -> main panel -> center column -> DSH layout frame. The DSH
+      // sidebar, right bar and bottom row are siblings of the center column.
+      const mainPanel = frame.closest('[class*="mainPanel"]') ?? frame.parentElement
+      const center = mainPanel?.parentElement
+      const shell = center?.parentElement
+      if (!shell) return []
+      return [...shell.children].filter((element) => {
+        if (element === center || element.contains(frame)) return false
+        if (element.matches('[class*="overlayLayer"]')) return false
+        const z = Number(getComputedStyle(element).zIndex)
+        return !(Number.isFinite(z) && z >= 10)
+      })
+    }
+
     function BotsApp({ ctx, workspaces = null }) {
       const [state, setState] = useState(createState)
       const [host, setHost] = useState({ status: 'checking' })
@@ -2510,11 +2547,43 @@ window.__ModuleLoader__.load({
       const t = makeT(lang === 'zh' ? ZH : EN)
       const frameRef = useRef(null)
       const searchRef = useRef(null)
+      const searchToggleRef = useRef(null)
+      const searchReturnRef = useRef(null)
+      const searchWasOpen = useRef(false)
       const composerRef = useRef(null)
       const replyTimers = useRef(new Map())
       const sessionPolls = useRef(new Map())
       const selectedIdRef = useRef(state.selectedId)
+      const returnFocusRef = useRef(null)
+      const contextTriggerRef = useRef(null)
+      const seenApprovals = useRef(new Set())
       const width = useContainerWidth(frameRef)
+
+      useEffect(() => {
+        const frame = frameRef.current
+        if (!frame) return undefined
+        const targets = shellSiblings(frame)
+        const saved = targets.map((element) => ({
+          element,
+          inert: element.inert,
+          ariaHidden: element.getAttribute('aria-hidden'),
+        }))
+        for (const element of targets) {
+          element.inert = true
+          element.setAttribute('aria-hidden', 'true')
+        }
+        const active = document.activeElement
+        if (active && targets.some((element) => element.contains(active))) {
+          frame.querySelector(FOCUSABLE)?.focus()
+        }
+        return () => {
+          for (const item of saved) {
+            item.element.inert = item.inert
+            if (item.ariaHidden === null) item.element.removeAttribute('aria-hidden')
+            else item.element.setAttribute('aria-hidden', item.ariaHidden)
+          }
+        }
+      }, [])
 
       useEffect(() => {
         selectedIdRef.current = state.selectedId
@@ -2550,13 +2619,47 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (state.searchOpen) searchRef.current?.focus()
+        else if (searchWasOpen.current) searchReturnRef.current?.focus()
+        searchWasOpen.current = state.searchOpen
       }, [state.searchOpen])
+
+      useEffect(() => {
+        const pending = []
+        for (const bot of state.bots) {
+          for (const approval of Object.values(bot.approvals ?? {})) {
+            if (approval.state === 'pending' && !seenApprovals.current.has(approval.id)) pending.push(approval)
+            seenApprovals.current.add(approval.id)
+          }
+        }
+        if (pending.length) {
+          setState((current) => ({ ...current, live: t('approval.newPending', { count: pending.length }) }))
+        }
+      }, [state.bots])
+
+      useEffect(() => {
+        if (width >= 900 || !state.forceList || !state.forceDetail) return
+        setState((current) => ({ ...current, forceDetail: false }))
+      }, [width, state.forceList, state.forceDetail])
 
       useEffect(() => {
         if (!state.focusComposer || state.screen !== 'chat') return
         composerRef.current?.focus()
         setState((current) => ({ ...current, focusComposer: false }))
       }, [state.focusComposer, state.screen])
+
+      useEffect(() => {
+        if (state.screen !== 'chat') return
+        if (state.focusComposer) {
+          returnFocusRef.current = null
+          return
+        }
+        const target = returnFocusRef.current
+        if (!target) return
+        returnFocusRef.current = null
+        requestAnimationFrame(() => {
+          if (target.isConnected) target.focus()
+        })
+      }, [state.screen, state.focusComposer])
 
       useEffect(() => {
         const controller = new AbortController()
@@ -2684,7 +2787,13 @@ window.__ModuleLoader__.load({
         ? primaryBot.session.progress.targetBotId
         : null
 
-      const openScreen = (screen) => patch({ screen, flash: null, searchOpen: false })
+      const openScreen = (screen) => {
+        if (screen !== 'chat') {
+          const active = document.activeElement
+          if (active instanceof HTMLElement && active.closest('.rb-frame')) returnFocusRef.current = active
+        }
+        patch({ screen, flash: null, searchOpen: false })
+      }
 
       const selectBot = (id) => {
         selectedIdRef.current = id
@@ -3278,6 +3387,7 @@ window.__ModuleLoader__.load({
         if (!bot || bot.primary || bot.archived) return
         event.preventDefault()
         event.stopPropagation()
+        contextTriggerRef.current = event.currentTarget instanceof HTMLElement ? event.currentTarget : document.activeElement
         setState((current) => ({
           ...current,
           contextMenu: { botId: bot.id, x: event.clientX, y: event.clientY },
@@ -3538,7 +3648,6 @@ window.__ModuleLoader__.load({
         onDecide: decide,
         onContinue: () => send(t('approval.continuePrompt')),
         onView: () => flash(t('computer.desktopLater')),
-        onAttach: () => flash(t('notice.attach')),
         machine: machineFor(selected),
         workspaces,
         onBindWorkspace: bindWorkspace,
@@ -3576,8 +3685,14 @@ window.__ModuleLoader__.load({
         rosterError,
         onRetryRoster: retryRoster,
         onRetryHost: () => setHostAttempt((n) => n + 1),
-        onToggleList: () => patch({ forceList: !state.forceList }),
-        onToggleDetail: () => patch({ forceDetail: !state.forceDetail }),
+        onToggleList: () => patch({
+          forceList: !state.forceList,
+          ...(!state.forceList && width < 900 ? { forceDetail: false } : {}),
+        }),
+        onToggleDetail: () => patch({
+          forceDetail: !state.forceDetail,
+          ...(!state.forceDetail && width < 900 ? { forceList: false } : {}),
+        }),
       })
 
       return h(
@@ -3607,7 +3722,11 @@ window.__ModuleLoader__.load({
             archivedCount,
             onToggleArchived: () => patch({ showArchived: !state.showArchived }),
             onRetryRoster: retryRoster,
-            onSearchToggle: () => patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search }),
+            searchButtonRef: searchToggleRef,
+            onSearchToggle: () => {
+              if (!state.searchOpen) searchReturnRef.current = searchToggleRef.current
+              patch({ searchOpen: !state.searchOpen, search: state.searchOpen ? '' : state.search })
+            },
             onSearch: (search) => patch({ search }),
             onSelect: selectBot,
             onContextMenu: openContextMenu,
@@ -3639,7 +3758,7 @@ window.__ModuleLoader__.load({
             configured: realConfigured,
             overview: state.realOverview,
             usageError: state.realError,
-            usagePreview: LOW_BALANCE_PREVIEW,
+            usagePreview: DEMO_PREVIEW || LOW_BALANCE_PREVIEW,
             low,
             onToggleRoutine: (index) => toggleRoutine(selected, index),
             onCreateRoutine: (draft) => createRoutine(selected, draft),
@@ -3664,6 +3783,7 @@ window.__ModuleLoader__.load({
           bot: state.bots.find((bot) => bot.id === state.contextMenu.botId) ?? null,
           onClose: closeContextMenu,
           onAction: contextAction,
+          onRestoreFocus: () => contextTriggerRef.current?.focus?.(),
         }) : null,
         desktop ? h(
           'div',
@@ -3700,14 +3820,19 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ContextMenu({ t, menu, bot, onClose, onAction }) {
+    function ContextMenu({ t, menu, bot, onClose, onAction, onRestoreFocus }) {
       const ref = useRef(null)
+      useEffect(() => {
+        ref.current?.querySelector('[role="menuitem"]')?.focus()
+      }, [])
       useEffect(() => {
         const onPointer = (event) => {
           if (ref.current && !ref.current.contains(event.target)) onClose()
         }
         const onKey = (event) => {
-          if (event.key === 'Escape') onClose()
+          if (event.key !== 'Escape') return
+          onClose()
+          onRestoreFocus?.()
         }
         document.addEventListener('mousedown', onPointer)
         document.addEventListener('keydown', onKey)
@@ -3715,8 +3840,34 @@ window.__ModuleLoader__.load({
           document.removeEventListener('mousedown', onPointer)
           document.removeEventListener('keydown', onKey)
         }
-      }, [onClose])
+      }, [onClose, onRestoreFocus])
       if (!bot) return null
+      const move = (delta) => {
+        const items = [...(ref.current?.querySelectorAll('[role="menuitem"]') ?? [])]
+        if (!items.length) return
+        const index = items.indexOf(document.activeElement)
+        const next = items[(index + delta + items.length) % items.length]
+        next?.focus()
+      }
+      const onMenuKey = (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          move(1)
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          move(-1)
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault()
+          const items = [...(ref.current?.querySelectorAll('[role="menuitem"]') ?? [])]
+          items[event.key === 'Home' ? 0 : items.length - 1]?.focus()
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          onClose()
+          onRestoreFocus?.()
+        } else if (event.key === 'Tab') {
+          onClose()
+        }
+      }
       const items = [
         { key: bot.pinned ? 'unpin' : 'pin', label: t(bot.pinned ? 'context.unpin' : 'context.pin') },
         { key: bot.unread ? 'read' : 'unread', label: t(bot.unread ? 'context.markRead' : 'context.markUnread') },
@@ -3735,6 +3886,7 @@ window.__ModuleLoader__.load({
           role: 'menu',
           'aria-label': t('context.menu'),
           ref,
+          onKeyDown: onMenuKey,
           onContextMenu: (event) => event.preventDefault(),
         },
         items.map((item) => [
@@ -3745,8 +3897,12 @@ window.__ModuleLoader__.load({
               key: item.key,
               type: 'button',
               role: 'menuitem',
+              tabIndex: -1,
               className: item.danger ? 'rb-context-item rb-context-danger' : 'rb-context-item',
-              onClick: () => onAction(item.key),
+              onClick: () => {
+                onRestoreFocus?.()
+                onAction(item.key)
+              },
             },
             item.label,
           ),
@@ -3754,7 +3910,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onContextMenu, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, searchButtonRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onContextMenu, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
@@ -3773,7 +3929,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'rb-tools' },
             h('button', { type: 'button', className: 'rb-icon', title: t('list.backToHarness'), 'aria-label': t('list.backToHarness'), onClick: onBackToHarness }, h(BackIcon)),
-            h('button', { type: 'button', className: 'rb-icon', title: t('list.search'), 'aria-label': t('list.search'), 'aria-pressed': state.searchOpen ? 'true' : 'false', onClick: onSearchToggle }, h(SearchIcon)),
+            h('button', { ref: searchButtonRef, type: 'button', className: 'rb-icon', title: t('list.search'), 'aria-label': t('list.search'), 'aria-pressed': state.searchOpen ? 'true' : 'false', onClick: onSearchToggle }, h(SearchIcon)),
             rosterLoading || rosterError ? null : h('button', { type: 'button', className: 'rb-icon', title: t('list.newBot'), 'aria-label': t('list.newBot'), onClick: onNew }, '+'),
           ),
         ),
@@ -3839,6 +3995,18 @@ window.__ModuleLoader__.load({
                   event.preventDefault()
                   event.stopPropagation()
                   onContextMenu(bot, event)
+                },
+                onKeyDown: (event) => {
+                  if (!onContextMenu || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return
+                  event.preventDefault()
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  onContextMenu(bot, {
+                    clientX: rect.left + 16,
+                    clientY: rect.top + 16,
+                    currentTarget: event.currentTarget,
+                    preventDefault() {},
+                    stopPropagation() {},
+                  })
                 },
                 'aria-current': bot.id === activeId ? 'true' : undefined,
                 'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
@@ -4096,7 +4264,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onAttach, onNew, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
+    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onNew, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const threadRef = useRef(null)
@@ -4104,14 +4272,34 @@ window.__ModuleLoader__.load({
         const thread = threadRef.current
         if (thread) thread.scrollTop = thread.scrollHeight
       }, [bot.id, bot.messages.length, bot.session?.lastSeq])
+      useEffect(() => {
+        const composer = composerRef.current
+        if (!composer) return
+        composer.style.height = 'auto'
+        composer.style.height = `${Math.min(composer.scrollHeight, 140)}px`
+      }, [composerRef, state.composer, bot.id])
       return h(
         'main',
         { className: 'rb-main', 'data-screen': 'chat' },
         showListButton || showDetailButton ? h(
           'div',
           { className: 'rb-mini' },
-          showListButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceList ? 'true' : 'false', onClick: onToggleList }, t('panel.label')) : null,
-          showDetailButton ? h('button', { type: 'button', className: 'rb-btn', 'aria-pressed': state.forceDetail ? 'true' : 'false', onClick: onToggleDetail }, name) : null,
+          showListButton ? h('button', {
+            type: 'button',
+            className: state.forceList ? 'rb-btn rb-on' : 'rb-btn',
+            'aria-pressed': state.forceList ? 'true' : 'false',
+            'aria-label': t('panel.showList'),
+            title: t('panel.showList'),
+            onClick: onToggleList,
+          }, t('panel.label')) : null,
+          showDetailButton ? h('button', {
+            type: 'button',
+            className: state.forceDetail ? 'rb-btn rb-on' : 'rb-btn',
+            'aria-pressed': state.forceDetail ? 'true' : 'false',
+            'aria-label': t('panel.showDetail', { name }),
+            title: t('panel.showDetail', { name }),
+            onClick: onToggleDetail,
+          }, `${name} ›`) : null,
         ) : null,
         h(
           'div',
@@ -4123,6 +4311,9 @@ window.__ModuleLoader__.load({
             h('b', null, name),
             h('span', null, job),
             bot.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null,
+            state.demo && showListButton && !state.forceList
+              ? h('span', { className: 'rb-preview-pill' }, t('preview.demoBadge'))
+              : null,
           ),
           bot.primary ? h('button', {
             type: 'button',
@@ -4252,9 +4443,9 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-composer' },
-          h('button', { type: 'button', className: 'rb-icon', title: t('composer.attach'), 'aria-label': t('composer.attach'), onClick: onAttach }, '+'),
-          h('input', {
+          h('textarea', {
             ref: composerRef,
+            rows: 1,
             value: state.composer,
             disabled: !!bot.working || bot.archived,
             placeholder: bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
@@ -4366,6 +4557,9 @@ window.__ModuleLoader__.load({
       const job = botJob(bot, t)
       const [editing, setEditing] = useState(false)
       const [draft, setDraft] = useState(() => ({ name: bot.name, job: bot.job, instructions: bot.instructions, avatar: avatarFor(bot.name, bot.avatar) }))
+      const swatchHues = draft.avatar.hue !== undefined && !AVATAR_HUES.includes(draft.avatar.hue)
+        ? [draft.avatar.hue, ...AVATAR_HUES]
+        : AVATAR_HUES
       const [editError, setEditError] = useState('')
       const [editBusy, setEditBusy] = useState(false)
       useEffect(() => {
@@ -4511,12 +4705,12 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'rb-swatches', role: 'group', 'aria-label': t('details.avatarColor') },
-                  AVATAR_HUES.map((hue) => h('button', {
+                  swatchHues.map((hue) => h('button', {
                     key: hue,
                     type: 'button',
                     className: draft.avatar.hue === hue ? 'rb-swatch rb-active' : 'rb-swatch',
                     style: { background: `hsl(${hue} 70% 45%)` },
-                    'aria-label': `${t('details.avatarColor')} ${hue}`,
+                    'aria-label': `${t('details.avatarColor')} ${hue}°`,
                     'aria-pressed': draft.avatar.hue === hue ? 'true' : 'false',
                     onClick: () => setDraft((current) => ({
                       ...current,
@@ -4836,22 +5030,6 @@ window.__ModuleLoader__.load({
     }
 
     function UsageBlock({ t, catalog, low, overview, configured, error, preview }) {
-      if (configured) {
-        const balance = balanceText(overview?.balance)
-        const hours = Number(overview?.usage?.vm_hours)
-        return h(
-          'section',
-          { className: 'rb-sec' },
-          h('h3', null, t('details.usage')),
-          h(
-            'div',
-            { className: 'rb-usage', 'data-low': low ? 'true' : 'false' },
-            h('span', { className: low ? 'rb-usage-low' : '' }, lineParts(lookup(catalog, 'usage.balanceLine'), { balance, hours: Number.isFinite(hours) ? hours.toFixed(1) : '—' }, new Set(['balance']))),
-            h('span', null, t('usage.liveLine')),
-            low ? h('span', { className: 'rb-low' }, t('cost.low')) : null,
-          ),
-        )
-      }
       if (preview) {
         const balance = t('usage.sampleBalance')
         const hours = t('usage.sampleHours')
@@ -4869,6 +5047,22 @@ window.__ModuleLoader__.load({
           ),
         )
       }
+      if (configured) {
+        const balance = balanceText(overview?.balance)
+        const hours = Number(overview?.usage?.vm_hours)
+        return h(
+          'section',
+          { className: 'rb-sec' },
+          h('h3', null, t('details.usage')),
+          h(
+            'div',
+            { className: 'rb-usage', 'data-low': low ? 'true' : 'false' },
+            h('span', { className: low ? 'rb-usage-low' : '' }, lineParts(lookup(catalog, 'usage.balanceLine'), { balance, hours: Number.isFinite(hours) ? hours.toFixed(1) : '—' }, new Set(['balance']))),
+            h('span', null, t('usage.liveLine')),
+            low ? h('span', { className: 'rb-low' }, t('cost.low')) : null,
+          ),
+        )
+      }
       return h(
         'section',
         { className: 'rb-sec' },
@@ -4876,7 +5070,13 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-usage', 'data-low': 'false' },
-          h('span', null, error ? t('settings.usageFailed', { message: error }) : t('settings.usageConnect')),
+          h('span', null, error ? t('settings.usageFailedShort') : t('settings.usageConnect')),
+          error ? h(
+            'details',
+            { className: 'rb-error-code' },
+            h('summary', null, t('chat.errorDetails')),
+            h('code', null, error),
+          ) : null,
         ),
       )
     }
@@ -5000,7 +5200,6 @@ window.__ModuleLoader__.load({
         onDecide: ctx.onDecide,
         onContinue: ctx.onContinue,
         onView: ctx.onView,
-        onAttach: ctx.onAttach,
         onNew: ctx.onNew,
         machine: ctx.machine,
         onStop: ctx.onStop,
@@ -5033,7 +5232,7 @@ window.__ModuleLoader__.load({
         setInstructions(t(`newBot.template.${key}.instructions`))
       }
       const submit = async () => {
-        if (!name.trim() || busy) return
+        if (!name.trim() || !job.trim() || busy) return
         setBusy(true)
         setError('')
         try {
@@ -5098,7 +5297,7 @@ window.__ModuleLoader__.load({
               h('button', {
                 type: 'button',
                 className: 'rb-btn rb-primary',
-                disabled: busy || !name.trim(),
+                disabled: busy || !name.trim() || !job.trim(),
                 onClick: submit,
               }, t('newBot.create')),
             ),
@@ -5152,7 +5351,7 @@ window.__ModuleLoader__.load({
           : step === 2
             ? Boolean(machine)
             : step === 3
-              ? Boolean(name.trim())
+              ? Boolean(name.trim() && job.trim())
               : false
       useEffect(() => {
         if (step !== 2) return undefined
@@ -5167,7 +5366,10 @@ window.__ModuleLoader__.load({
             const machines = Array.isArray(overview.machines) ? overview.machines : []
             setMachine(pickMachine(machines) || null)
           } catch (error) {
-            if (!cancelled) setMachineError(t('setup.computerLoadFailed', { message: String(error?.message ?? error) }))
+            const detail = String(error?.message ?? error)
+            if (!cancelled) setMachineError(isInternalFailure(detail)
+              ? t('setup.computerReadFailed')
+              : t('setup.computerLoadFailed', { message: detail }))
           } finally {
             if (!cancelled) setMachineLoading(false)
           }
@@ -5246,7 +5448,9 @@ window.__ModuleLoader__.load({
           const detail = String(error?.message ?? error)
           setMachineError(/token_required|unauthorized/i.test(detail)
             ? t('setup.computerNeedsRayrun')
-            : t('setup.computerCreateFailed', { message: detail }))
+            : isInternalFailure(detail)
+              ? t('setup.computerReadFailed')
+              : t('setup.computerCreateFailed', { message: detail }))
         } finally {
           setMachineBusy(false)
         }
@@ -5289,7 +5493,7 @@ window.__ModuleLoader__.load({
               { className: 'rb-steps' },
               steps.map(([id, labelKey], index) => h(
                 'div',
-                { key: id, className: index < step ? 'rb-step rb-done' : index === step ? 'rb-step rb-current' : 'rb-step' },
+                { key: id, className: index < step ? 'rb-step rb-done' : index === step ? 'rb-step rb-step-current' : 'rb-step' },
                 h('div', { className: 'rb-bar' }),
                 h('div', { className: 'rb-lbl' }, t(labelKey)),
               )),
@@ -5467,7 +5671,7 @@ window.__ModuleLoader__.load({
       const usageLine = usageLoading
         ? t('settings.hostChecking')
         : usageError
-          ? t('settings.usageFailed', { message: usageError })
+          ? t('settings.usageFailedShort')
           : usageConfigured
             ? t('settings.usageLine', {
                 balance: balanceText(usage.balance),
@@ -5529,10 +5733,19 @@ window.__ModuleLoader__.load({
           setComputerBusy(false)
         }
       }
-      const scrollTo = (id) => {
-        onTab(id)
-        const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        document.getElementById(`rb-settings-${id}`)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+      const tabs = ['account', 'usage', 'computer', 'updates', 'appearance']
+      const onTabKey = (event, id) => {
+        const index = tabs.indexOf(id)
+        let next = null
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length
+        else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length
+        else if (event.key === 'Home') next = 0
+        else if (event.key === 'End') next = tabs.length - 1
+        if (next === null) return
+        event.preventDefault()
+        const target = tabs[next]
+        onTab(target)
+        requestAnimationFrame(() => document.getElementById(`rb-settings-tab-${target}`)?.focus())
       }
       return h(
         'main',
@@ -5550,84 +5763,101 @@ window.__ModuleLoader__.load({
           h('p', { className: 'rb-sub' }, t('settings.sub')),
           h(
             'div',
-            { className: 'rb-snav' },
-            ['account', 'usage', 'computer', 'updates', 'appearance'].map((id) => h(
+            { className: 'rb-snav', role: 'tablist', 'aria-label': t('settings.title') },
+            tabs.map((id) => h(
               'button',
               {
                 type: 'button',
                 key: id,
+                id: `rb-settings-tab-${id}`,
+                role: 'tab',
+                'aria-selected': state.settingsTab === id ? 'true' : 'false',
+                'aria-controls': 'rb-settings-panel',
+                tabIndex: state.settingsTab === id ? 0 : -1,
                 className: state.settingsTab === id ? 'rb-active' : '',
-                onClick: () => scrollTo(id),
+                onClick: () => onTab(id),
+                onKeyDown: (event) => onTabKey(event, id),
               },
               t(`settings.${id}`),
             )),
           ),
           h(
             'div',
-            { id: 'rb-settings-account', className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.rayrunAccount'), h('small', null, t('settings.rayrunHint'))),
-            h(
-              'button',
-              { type: 'button', className: 'rb-status', onClick: onSetup },
-              h('span', { className: 'rb-dot', 'aria-hidden': 'true' }),
-              t('settings.setup'),
-            ),
-          ),
-          h(
+            { className: 'rb-settings-panel', role: 'tabpanel', id: 'rb-settings-panel', 'aria-labelledby': `rb-settings-tab-${state.settingsTab}` },
+          state.settingsTab === 'account' ? h(
             'div',
-            { className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.host'), h('small', null, t('settings.hostHint'))),
-            h(HostStatus, { t, host, onRetry: onRetryHost }),
-          ),
-          h(
-            'div',
-            { className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.plugin'), h('small', null, t('settings.pluginHint', { version: host.dependency?.version ?? '—' }))),
+            { id: 'rb-settings-account' },
             h(
-              'span',
-              { className: 'rb-status' },
-              h('span', {
-                className: host.status === 'loaded' && (host.dependency?.status === 'missing' || host.dependency?.status === 'incompatible') ? 'rb-dot rb-danger' : 'rb-dot rb-working',
-                'aria-hidden': 'true',
-              }),
-              t(
-                host.status !== 'loaded'
-                  ? 'settings.pluginUnknown'
-                  : host.dependency?.status === 'missing'
-                    ? 'settings.pluginMissing'
-                    : host.dependency?.status === 'incompatible'
-                      ? 'settings.pluginIncompatible'
-                      : 'settings.pluginOk',
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.rayrunAccount'), h('small', null, t('settings.rayrunHint'))),
+              h(
+                'button',
+                { type: 'button', className: 'rb-status', onClick: onSetup },
+                h('span', { className: 'rb-dot', 'aria-hidden': 'true' }),
+                t('settings.setup'),
               ),
             ),
-          ),
-          h(
-            'div',
-            { id: 'rb-settings-usage', className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.usage'), h('small', null, t('settings.usageHint'))),
             h(
-              'span',
-              { className: 'rb-status' },
-              h('span', {
-                className: usageError ? 'rb-dot rb-danger' : usageLoading || !usageConfigured ? 'rb-dot' : 'rb-dot rb-working',
-                'aria-hidden': 'true',
-              }),
-              usageLine,
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.host'), h('small', null, t('settings.hostHint'))),
+              h(HostStatus, { t, host, onRetry: onRetryHost }),
             ),
-          ),
-          h(
+            h(
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.plugin'), h('small', null, t('settings.pluginHint', { version: host.dependency?.version ?? '—' }))),
+              h(
+                'span',
+                { className: 'rb-status' },
+                h('span', {
+                  className: host.status === 'loaded' && (host.dependency?.status === 'missing' || host.dependency?.status === 'incompatible') ? 'rb-dot rb-danger' : 'rb-dot rb-working',
+                  'aria-hidden': 'true',
+                }),
+                t(
+                  host.status !== 'loaded'
+                    ? 'settings.pluginUnknown'
+                    : host.dependency?.status === 'missing'
+                      ? 'settings.pluginMissing'
+                      : host.dependency?.status === 'incompatible'
+                        ? 'settings.pluginIncompatible'
+                        : 'settings.pluginOk',
+                ),
+              ),
+            ),
+          ) : null,
+          state.settingsTab === 'usage' ? h(
             'div',
-            { className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.lowBalance'), h('small', null, t('settings.lowBalanceHint'))),
-            h('input', {
-              value: state.settings.lowBalance,
-              style: { width: 76 },
-              inputMode: 'decimal',
-              'aria-label': t('settings.lowBalance'),
-              onChange: (event) => onChange({ lowBalance: event.target.value.replace(/[^\d.]/g, '').slice(0, 8) }),
-            }),
-          ),
-          h(
+            { id: 'rb-settings-usage' },
+            h(
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.usage'), h('small', null, t('settings.usageHint'))),
+              h(
+                'span',
+                { className: 'rb-status' },
+                h('span', {
+                  className: usageError ? 'rb-dot rb-danger' : usageLoading || !usageConfigured ? 'rb-dot' : 'rb-dot rb-working',
+                  'aria-hidden': 'true',
+                }),
+                usageLine,
+              ),
+            ),
+            h(
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.lowBalance'), h('small', null, t('settings.lowBalanceHint'))),
+              h('input', {
+                value: state.settings.lowBalance,
+                style: { width: 76 },
+                inputMode: 'decimal',
+                'aria-label': t('settings.lowBalance'),
+                onChange: (event) => onChange({ lowBalance: event.target.value.replace(/[^\d.]/g, '').slice(0, 8) }),
+              }),
+            ),
+          ) : null,
+          state.settingsTab === 'computer' ? h(
             'section',
             { id: 'rb-settings-computer', className: 'rb-computer-card' },
             h(
@@ -5691,8 +5921,8 @@ window.__ModuleLoader__.load({
               ),
               computerBusy ? h('div', { className: 'rb-faint' }, t('settings.computerUpdating')) : null,
             ) : null,
-          ),
-          h(
+          ) : null,
+          state.settingsTab === 'updates' ? h(
             'div',
             { id: 'rb-settings-updates', className: 'rb-srow rb-update-row' },
             h('div', { className: 'rb-l' }, t('settings.updates'), h('small', null, t('settings.updatesHint'))),
@@ -5729,8 +5959,8 @@ window.__ModuleLoader__.load({
                 ) : h('div', null, t('settings.upToDate', { channel: update.channel, current: update.current })),
               ) : null,
             ),
-          ),
-          h(
+          ) : null,
+          state.settingsTab === 'appearance' ? h(
             'div',
             { id: 'rb-settings-appearance', className: 'rb-srow' },
             h('div', { className: 'rb-l' }, t('settings.language'), h('small', null, t('settings.languageHint'))),
@@ -5744,7 +5974,8 @@ window.__ModuleLoader__.load({
               h('option', { value: 'zh' }, t('settings.langZh')),
               h('option', { value: 'en' }, t('settings.langEn')),
             ),
-          ),
+          ) : null,
+        ),
         ),
       )
     }

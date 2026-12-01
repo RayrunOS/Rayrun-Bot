@@ -68,7 +68,7 @@ function health(dependency, runtime) {
     ok: true,
     plugin: name,
     version: VERSION,
-    ready: false,
+    ready: dependency?.status === 'ok' && runtime?.available === true,
     dependency,
     runtime: { name: runtime.name, available: runtime.available },
   }

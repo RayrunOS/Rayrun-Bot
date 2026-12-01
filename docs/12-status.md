@@ -1089,6 +1089,22 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   重命名打开编辑、隐藏归档；截图 `/tmp/bot/context-menu.png`、`context-flags.png`、
   `context-hide.png`（临时文件，不入库）。复制路径在本机 headless Firefox 被 DSH
   Preview Notice 遮罩拦截，未完成真实手势签收；真实浏览器 + 关闭 DSH 弹窗仍待手工验证。
+- UX/可访问性收口（2026-12-01，client + host）：Bots 激活时把被覆盖的 DSH
+  sidebar/rightbar/bottom 列设为 `inert` + `aria-hidden`，DSH 浮层保留可聚焦；关闭
+  新建/设置/搜索后焦点回到触发控件；右键菜单支持 Shift+F10/ContextMenu 打开、方向键
+  移动和 Escape 归还焦点；新审批经 polite live region 播报。Composer 改为自增高
+  textarea（Enter 发送、Shift+Enter 换行），附件按钮移除；Settings 导航改为真正的
+  tablist/tabpanel（方向键切换）；窄屏下列表与详情互斥，详情开关带 `aria-label`
+  和 chevron；Usage/Setup 的内部网络错误先显示可执行文案，原始信息收进 Details；
+  `?preview=1` 的 Usage 始终使用样本；真实 host health 的 `ready` 由依赖状态和
+  runtime 可用性计算，不再恒为 false；setup 进度条改用 `rb-step-current`，修复与
+  `.rb-current` 的样式冲突。测试：`rpc-contract` 49/49、`client-contract`、
+  `locale-audit` 482 keys，全量 `npm test` 37/37。页面 smoke 用临时 `dsh web`
+  （同一 profile，3090）在 1440/880 验证 inert tab 顺序、焦点归还、菜单键盘路径、
+  审批 live、demo 样本与「演示」标记、settings tabs、stepper 等宽；临时实例已停止，
+  `/tmp/bot/ui-review/` 截图不入库。尚未覆盖：真实 Rayrun 连接下的 Usage/Setup
+  成功态截图（临时实例的云电脑插件 RPC 不可达）、低余额设置持久化和详情面板信息
+  层级（仍按计划）。
 - 具体组合、环境和缺口以 [`10-rayrun-verification.md`](10-rayrun-verification.md)
   和 [`version-matrix.md`](version-matrix.md) 为准；未测试的组合不作承诺。
 

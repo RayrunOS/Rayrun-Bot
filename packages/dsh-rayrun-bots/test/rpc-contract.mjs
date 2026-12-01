@@ -165,6 +165,7 @@ check('health selects the cloud host by default for dependency 1.2.2', async () 
     const reply = await request(hostFor({ profileDir, tools }).handler, { method: 'GET', action: 'health' })
     assert.equal(reply.status, 200)
     assert.deepEqual(reply.json.runtime, { name: 'rayrun-cloud-host', available: true })
+    assert.equal(reply.json.ready, true)
   } finally {
     rmSync(profileDir, { recursive: true, force: true })
   }

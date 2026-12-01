@@ -4,7 +4,9 @@
     "description": "在侧边栏加入 Bots 入口和 v0.1 三栏界面：会话列表、带审批卡的对话、详情面板、初始化与设置。真实 bot 和会话运行在你自己的 Rayrun 云电脑上；示例数据只出现在显式的 ?preview=1 演示中。"
   },
   "panel": {
-    "label": "Bots"
+    "label": "Bots",
+    "showList": "显示 Bot 列表",
+    "showDetail": "显示 {name} 的详情"
   },
   "brand": "Rayrun Bot",
   "preview": {
@@ -91,6 +93,7 @@
     "allowOnce": "仅批准这一次",
     "deny": "拒绝",
     "waits": "等你处理",
+    "newPending": "有 {count} 项审批需要你处理。",
     "expires": "{n} 分钟后过期",
     "expired": "已过期——Bot 没有执行",
     "irreversible": "此操作无法撤销。",
@@ -258,7 +261,6 @@
     "recovering": "Bot host 正在重启，这个会话会自动恢复。",
     "reconnecting": "电脑正在重连… 5 秒后重试",
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
-    "attach": "暂时还不能添加附件。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
     "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
@@ -272,7 +274,6 @@
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
-    "attach": "添加附件",
     "send": "发送"
   },
   "usage": {
@@ -370,6 +371,7 @@
     "computerNeedsRayrun": "先在上一页连接 Rayrun，才能创建云电脑。",
     "computerChecking": "正在检查你的 Rayrun 云电脑…",
     "computerLoadFailed": "读取 Rayrun 云电脑失败：{message}",
+    "computerReadFailed": "无法读取云电脑状态。检查云电脑插件连接后重试。",
     "computerName": "云电脑名称",
     "computerKeyPlaceholder": "粘贴 DeepSeek API key（可选）",
     "computerKeyHint": "新电脑需要 DeepSeek 凭据才能运行云端 DSH 回合。只有当这台电脑或你的 Rayrun 默认配置已提供凭据时才留空。",
@@ -410,6 +412,7 @@
     "usageLine": "余额 {balance} · {hours} 机时 · {machines} 台云电脑",
     "usageConnect": "连接 Rayrun 后显示用量。",
     "usageFailed": "读取用量失败：{message}",
+    "usageFailedShort": "无法读取用量。检查云电脑插件后重试。",
     "lowBalance": "低余额提醒",
     "lowBalanceHint": "余额低于该值时显示提示。",
     "language": "语言",
