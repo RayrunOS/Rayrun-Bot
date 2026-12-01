@@ -1099,14 +1099,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `?preview=1` 的 Usage 始终使用样本；真实 host health 的 `ready` 由依赖状态和
   runtime 可用性计算，不再恒为 false；setup 进度条改用 `rb-step-current`，修复与
   `.rb-current` 的样式冲突。测试：`rpc-contract` 49/49、`client-contract`、
-  `locale-audit` 482 keys，全量 `npm test` 37/37。页面 smoke 用临时 `dsh web`
+  `locale-audit` 484 keys，全量 `npm test` 37/37。页面 smoke 用临时 `dsh web`
   （同一 profile，3090）在 1440/880 验证 inert tab 顺序、焦点归还、菜单键盘路径、
   审批 live、demo 样本与「演示」标记、settings tabs、stepper 等宽；临时实例已停止，
   `/tmp/bot/ui-review/` 截图不入库。重启真实 3080 profile 后已用页面确认 host
   `ready` 与 Settings tabs；真实 Rayrun Usage/Setup 成功态仍被环境阻塞：保存的
   base URL `http://127.0.0.1:7090/v1` 没有服务监听，`https://api.rayrunos.com/v1`
-  从本机连接超时，因此没有做真实成功态截图，也没有创建或启动云电脑。低余额设置
-  持久化和详情面板信息层级仍按计划。
+  从本机连接超时，因此没有做真实成功态截图，也没有创建或启动云电脑。后续 P2：
+  真实空名册文案改为 `Create bot` / `finish setup`，置顶行加小 pin 图标；低余额
+  阈值显示 ¥ 单位并明确“仅本次会话”，不引入 localStorage（client 契约仍禁止
+  浏览器持久化）；详情面板信息层级仍按计划。
 - 具体组合、环境和缺口以 [`10-rayrun-verification.md`](10-rayrun-verification.md)
   和 [`version-matrix.md`](version-matrix.md) 为准；未测试的组合不作承诺。
 

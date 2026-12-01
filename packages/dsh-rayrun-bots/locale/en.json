@@ -61,6 +61,7 @@
     "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
+    "pinned": "Pinned",
     "showArchived": "Show archived ({n})",
     "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
@@ -291,6 +292,7 @@
   "empty": {
     "heading": "No bots yet",
     "body": "Create one with the plus button. It stays on this page until a bot host exists.",
+    "bodyReal": "Create one with the plus button, or finish setup.",
     "thread": "No messages yet. What you type stays on this page.",
     "threadReal": "No messages yet. Say hello to start a cloud turn.",
     "snippet": "No messages yet"
@@ -414,7 +416,7 @@
     "usageFailed": "Could not read usage: {message}",
     "usageFailedShort": "Could not read usage. Check the cloud-computer plugin and try again.",
     "lowBalance": "Low-balance reminder",
-    "lowBalanceHint": "Show a notice when the balance drops below this.",
+    "lowBalanceHint": "Show a notice when the balance drops below this. This session only.",
     "language": "Language",
     "languageHint": "Chinese is primary; English is available.",
     "langEn": "English",

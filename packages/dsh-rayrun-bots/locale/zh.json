@@ -61,6 +61,7 @@
     "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
+    "pinned": "已置顶",
     "showArchived": "显示已归档（{n}）",
     "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
@@ -291,6 +292,7 @@
   "empty": {
     "heading": "还没有 Bot",
     "body": "用加号新建一个。在 Bot host 出现之前，它只留在这一页。",
+    "bodyReal": "用加号新建一个，或完成首次设置。",
     "thread": "还没有消息。你输入的内容只留在这一页。",
     "threadReal": "还没有消息。发一句话开始云端回合。",
     "snippet": "还没有消息"
@@ -414,7 +416,7 @@
     "usageFailed": "读取用量失败：{message}",
     "usageFailedShort": "无法读取用量。检查云电脑插件后重试。",
     "lowBalance": "低余额提醒",
-    "lowBalanceHint": "余额低于该值时显示提示。",
+    "lowBalanceHint": "余额低于该值时显示提示。仅本次会话。",
     "language": "语言",
     "languageHint": "以简体中文为主，可切换 English。",
     "langEn": "English",

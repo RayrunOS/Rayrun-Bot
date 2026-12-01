@@ -88,9 +88,9 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
   切换；归档行带 `Archived` 胶囊并降透明度。
 - 右键 worker 行打开 Bot 操作菜单：`Pin to top` / `Unpin`、`Mark as unread` /
   `Mark as read`、`Rename bot`、`Copy conversation ID`、`Hide from sidebar`（归档）、
-  `Delete`；暂不提供分组和新窗口。置顶行排在 primary 之后。
-- 空名册：首次运行文案加 Create bot 按钮；搜索无结果时保留 `No matching bots`。在
-  DSH 页面 URL 上加 `?first-run=1` 预览。
+  `Delete`；暂不提供分组和新窗口。置顶行排在 primary 之后，名字旁显示一个小 pin 图标。
+- 空名册：真实 host 显示 `Create bot` / `finish setup` 文案；搜索无结果时保留
+  `No matching bots`。在 DSH 页面 URL 上加 `?first-run=1` 预览。
 - 页脚：用户头像、名字、`Rayrun connected · balance`、设置齿轮。余额低时该行变琥珀色，
   带琥珀点和读屏标签；完整的充值提示留在 Usage。
 
@@ -144,7 +144,8 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
   带 `stop`，永不 destroy。每种失败给一行：未连接、没有机器、启动超时、没有桌面、
   停止超时或停止失败。用 `?computer=live|reconnecting|sleeping|unreachable` 预览状态。
 - **Usage** — 余额、机时、本周花费。余额低于阈值时变琥珀色，下方出现低余额行；
-  用 `?low-balance=1` 预览。idle stop 与通知尚未持久化，不在 v0.1 设置里显示。
+  用 `?low-balance=1` 预览。Settings 中的低余额阈值仅本次会话生效，刷新后回到默认值；
+  idle stop 与通知尚未持久化，不在 v0.1 设置里显示。
 
 **Library** 把产物分组为 Today / This week / Older；每行是文件、图片或链接，带一行
 灰色副标题。v0.1 为 P1。

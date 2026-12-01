@@ -89,6 +89,7 @@ window.__ModuleLoader__.load({
     "retry": "Retry",
     "settings": "Settings",
     "empty": "No matching bots",
+    "pinned": "Pinned",
     "showArchived": "Show archived ({n})",
     "hideArchived": "Hide archived",
     "backToHarness": "Back to DeepSeek Harness"
@@ -319,6 +320,7 @@ window.__ModuleLoader__.load({
   "empty": {
     "heading": "No bots yet",
     "body": "Create one with the plus button. It stays on this page until a bot host exists.",
+    "bodyReal": "Create one with the plus button, or finish setup.",
     "thread": "No messages yet. What you type stays on this page.",
     "threadReal": "No messages yet. Say hello to start a cloud turn.",
     "snippet": "No messages yet"
@@ -442,7 +444,7 @@ window.__ModuleLoader__.load({
     "usageFailed": "Could not read usage: {message}",
     "usageFailedShort": "Could not read usage. Check the cloud-computer plugin and try again.",
     "lowBalance": "Low-balance reminder",
-    "lowBalanceHint": "Show a notice when the balance drops below this.",
+    "lowBalanceHint": "Show a notice when the balance drops below this. This session only.",
     "language": "Language",
     "languageHint": "Chinese is primary; English is available.",
     "langEn": "English",
@@ -649,6 +651,7 @@ window.__ModuleLoader__.load({
     "retry": "重试",
     "settings": "设置",
     "empty": "没有匹配的 Bot",
+    "pinned": "已置顶",
     "showArchived": "显示已归档（{n}）",
     "hideArchived": "隐藏已归档",
     "backToHarness": "回到 DeepSeek Harness"
@@ -879,6 +882,7 @@ window.__ModuleLoader__.load({
   "empty": {
     "heading": "还没有 Bot",
     "body": "用加号新建一个。在 Bot host 出现之前，它只留在这一页。",
+    "bodyReal": "用加号新建一个，或完成首次设置。",
     "thread": "还没有消息。你输入的内容只留在这一页。",
     "threadReal": "还没有消息。发一句话开始云端回合。",
     "snippet": "还没有消息"
@@ -1002,7 +1006,7 @@ window.__ModuleLoader__.load({
     "usageFailed": "读取用量失败：{message}",
     "usageFailedShort": "无法读取用量。检查云电脑插件后重试。",
     "lowBalance": "低余额提醒",
-    "lowBalanceHint": "余额低于该值时显示提示。",
+    "lowBalanceHint": "余额低于该值时显示提示。仅本次会话。",
     "language": "语言",
     "languageHint": "以简体中文为主，可切换 English。",
     "langEn": "English",
@@ -1244,6 +1248,7 @@ window.__ModuleLoader__.load({
 .rb-row:hover { background: #eef2f8; }
 .rb-row.rb-active { background: #eaf1fd; }
 .rb-nm { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.rb-pin { color: #667085; flex: none; }
 .rb-sn { color: #667085; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rb-row-working .rb-sn { color: #15803d; }
 .rb-tm { color: #667085; font-size: 11px; }
@@ -1395,6 +1400,7 @@ window.__ModuleLoader__.load({
 .rb-srow .rb-l { display: grid; gap: 1px; font-size: 13px; }
 .rb-srow .rb-l small { color: #667085; font-size: 11px; }
 .rb-srow select, .rb-srow input { background: #fff; border: 1px solid #e4e8f0; border-radius: 8px; color: #0f172a; font-size: 12.5px; padding: 5px 8px; }
+.rb-money { display: flex; align-items: center; gap: 6px; color: #5b6472; font-size: 12.5px; }
 .rb-update-row { align-items: flex-start; }
 .rb-computer-card { display: grid; gap: 8px; margin: 14px 0; padding: 14px 16px; border: 1px solid #e4e8f0; border-radius: 12px; background: #fff; }
 .rb-computer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -2409,6 +2415,15 @@ window.__ModuleLoader__.load({
         h('circle', { cx: 15, cy: 7, r: 2 }),
         h('circle', { cx: 9, cy: 12, r: 2 }),
         h('circle', { cx: 13, cy: 17, r: 2 }),
+      )
+    }
+
+    function PinIcon() {
+      return h(
+        'svg',
+        { width: 11, height: 11, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
+        h('path', { d: 'M12 17v5' }),
+        h('path', { d: 'M9 10.8V4h6v6.8l2 2.6H7l2-2.6Z' }),
       )
     }
 
@@ -3962,7 +3977,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'rb-current' },
           h('div', { className: 'rb-name' }, rosterError ? t('list.rosterFailed') : rosterLoading || !state.rosterLoaded ? t('list.loading') : t('empty.heading')),
-          h('div', { className: 'rb-label' }, rosterError ? t('list.rosterFailedHint') : rosterLoading || !state.rosterLoaded ? '' : t('empty.body')),
+          h('div', { className: 'rb-label' }, rosterError ? t('list.rosterFailedHint') : rosterLoading || !state.rosterLoaded ? '' : t(state.demo ? 'empty.body' : 'empty.bodyReal')),
         ),
         h(
           'div',
@@ -3979,6 +3994,7 @@ window.__ModuleLoader__.load({
             const snippet = working ? t('attention.working') : botSnippet(bot, t)
             const attention = working ? t('attention.working') : attentionText(bot, t)
             const dot = working ? 'working' : (bot.attention || (bot.unread ? 'unread' : null))
+            const ariaParts = [name, snippet, bot.pinned ? t('list.pinned') : '', attention].filter(Boolean)
             return h(
               'button',
               {
@@ -4009,7 +4025,7 @@ window.__ModuleLoader__.load({
                   })
                 },
                 'aria-current': bot.id === activeId ? 'true' : undefined,
-                'aria-label': attention ? `${name}. ${snippet}. ${attention}` : `${name}. ${snippet}`,
+                'aria-label': ariaParts.join('. '),
               },
               h(Avatar, { size: 'mid', name, avatar: bot.avatar }),
               h(
@@ -4019,6 +4035,7 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'rb-nm' },
                   name,
+                  bot.pinned && !bot.primary ? h('span', { className: 'rb-pin', title: t('list.pinned') }, h(PinIcon)) : null,
                   bot.primary ? h('span', { className: 'rb-primary-tag' }, t('primary.badge')) : null,
                   bot.archived ? h('span', { className: 'rb-archived-chip' }, t('details.archived')) : null,
                   bot.sample ? h('span', { className: 'rb-sample-chip' }, t('preview.sample')) : null,
@@ -5187,7 +5204,7 @@ window.__ModuleLoader__.load({
         return h(
           'main',
           { className: 'rb-main', 'data-screen': 'chat' },
-          h('div', { className: 'rb-center-empty' }, h('h2', null, t('empty.heading')), h('p', null, t('empty.body')), h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => ctx.onScreen('newbot') }, t('newBot.create')), h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: () => { ctx.onSetupStep(0); ctx.onScreen('setup') } }, t('setup.open'))),
+          h('div', { className: 'rb-center-empty' }, h('h2', null, t('empty.heading')), h('p', null, t(state.demo ? 'empty.body' : 'empty.bodyReal')), h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => ctx.onScreen('newbot') }, t('newBot.create')), h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: () => { ctx.onSetupStep(0); ctx.onScreen('setup') } }, t('setup.open'))),
         )
       }
       return h(Conversation, {
@@ -5848,13 +5865,18 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'rb-srow' },
               h('div', { className: 'rb-l' }, t('settings.lowBalance'), h('small', null, t('settings.lowBalanceHint'))),
-              h('input', {
-                value: state.settings.lowBalance,
-                style: { width: 76 },
-                inputMode: 'decimal',
-                'aria-label': t('settings.lowBalance'),
-                onChange: (event) => onChange({ lowBalance: event.target.value.replace(/[^\d.]/g, '').slice(0, 8) }),
-              }),
+              h(
+                'label',
+                { className: 'rb-money' },
+                h('span', { 'aria-hidden': 'true' }, '¥'),
+                h('input', {
+                  value: state.settings.lowBalance,
+                  style: { width: 76 },
+                  inputMode: 'decimal',
+                  'aria-label': t('settings.lowBalance'),
+                  onChange: (event) => onChange({ lowBalance: event.target.value.replace(/[^\d.]/g, '').slice(0, 8) }),
+                }),
+              ),
             ),
           ) : null,
           state.settingsTab === 'computer' ? h(

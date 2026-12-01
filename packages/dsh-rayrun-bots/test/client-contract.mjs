@@ -73,6 +73,8 @@ const required = [
   'list.retry',
   'list.showArchived',
   'list.hideArchived',
+  'list.pinned',
+  'empty.bodyReal',
   'attention.needs',
   'attention.unread',
   'attention.working',
@@ -703,5 +705,9 @@ assert.match(client, /t\('approval\.newPending', \{ count: pending\.length \}\)/
 // A stored avatar hue outside the presets remains selectable and visible.
 assert.match(client, /swatchHues/)
 assert.match(client, /\[draft\.avatar\.hue, \.\.\.AVATAR_HUES\]/)
+assert.match(client, /function PinIcon/)
+assert.match(client, /state\.demo \? 'empty\.body' : 'empty\.bodyReal'/)
+assert.match(client, /bot\.pinned && !bot\.primary/)
+assert.match(client, /className: 'rb-money'/)
 
 console.log('client contract ok')
