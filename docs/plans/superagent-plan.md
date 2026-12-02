@@ -1,10 +1,11 @@
 # 每个账户一个 Superagent：第一版云端协调层
 
-> 状态：2026-11-29，Implemented（v1 + v1.1 + v1.2）；步骤 1–5 已实现（本地 primary 身份、roster prompt、
+> 状态：2026-12-02，Implemented（v1 + v1.1 + v1.2）；步骤 1–5 已实现（本地 primary 身份、roster prompt、
 > 云端单层委派链、本地收取、审批汇总）。Rayrun hosted 账号已完成 file-writer
 > 委派、合盖收取、worker crash recovery、delegated approval Deny+Continue、
 > approve+本地执行和总结阶段 kill host 恢复的 live E2E；总结轮复述 block 的
-> live 抑制（模型未按指令复述，wrapper 级确定性测试覆盖）；合盖后重新委派
+> live 抑制已于 2026-12-02 用一次性测试机 personaSuffix 强制复现（wrapper 记录
+> `proposal-suppressed`、未落第二张卡）；合盖后重新委派
 > 已 live；多 worker 路由已 live（两个 worker 分别委派，2026-11-29；并行/同轮
 > 多委派仍不在本版范围）。
 > 本文是计划，不是实现状态事实源；实现状态以
@@ -351,8 +352,9 @@ approval 提示，记录状态 `waiting-approval`。总结轮通过 `approvalDis
 routine 入队的 primary task 仍不带 delegation 元数据，因此不会委派。
 live（2026-11-28，Rayrun hosted）：file-writer 委派、合盖收取、host 中途
 kill 的 fallback、delegated approval Deny+Continue、approve+本地执行和总结阶段
-kill host 恢复已通过；总结轮重复 approval block 的 live 抑制仍未能让模型复述
-（wrapper 级确定性测试覆盖）。见 [`../12-status.md`](../12-status.md) §3.1。
+kill host 恢复已通过；2026-12-02 用一次性测试机的 personaSuffix 强制模型在总结轮
+复述 block，live 确认 `proposal-suppressed` 且未写第二张卡，见
+[`../12-status.md`](../12-status.md) §3.1。
 
 ### 4. 本地收取最终结果与状态
 
@@ -382,7 +384,9 @@ bridge、executor、`approvalContextFor` 路径未改。`cloud-host-proposal` �
 现有 `cloud-approval-bridge`/`approval-executor` 覆盖导入与执行；真实云端
 delegation approval 的 Deny+Continue 与 approve+本地执行 live 已通过
 （2026-11-28，见 [`../12-status.md`](../12-status.md)）；总结轮重复 block 的
-live 抑制仍待补（wrapper 级确定性测试已覆盖）。
+live 抑制已于 2026-12-02 用测试机 personaSuffix 强制复现（见
+[`../12-status.md`](../12-status.md) §3.1）；未注入 suffix 时模型仍按 summary
+prompt 省略，属于模型行为。
 
 ## 关键文件
 
@@ -442,9 +446,10 @@ live 抑制仍待补（wrapper 级确定性测试已覆盖）。
   委派、worker crash fallback、approve/Deny+Continue、总结阶段 kill host 恢复。
 - 直答/委派单样本：直答 cloud task 1.8s；委派链 6.2–7.1s；无 token/usage 读数，
   不作为成本基准。
-- 已知限制：总结轮 approval block 的 live 模型抑制未强制复现（wrapper 级确定性
-  测试覆盖）；并行/同轮多委派、完整 worker transcript 审计、routine primary 委派、
-  approval 后自动恢复 worker 均不在 v1 范围；多 worker 路由已于 2026-11-29 live。
+- 已知限制：未注入测试 suffix 时模型仍会按 summary prompt 省略总结轮 approval
+  block；wrapper 的抑制路径已于 2026-12-02 live 强制复现；并行/同轮多委派、
+  完整 worker transcript 审计、routine primary 委派、approval 后自动恢复 worker
+  均不在 v1 范围；多 worker 路由已于 2026-11-29 live。
 - 结论：v1 可进入发布候选；发布前按 v0.1 验收、版本 bump 和干净安装检查执行。
 
 ## v1.1 — Superagent 自动创建 worker（2026-11-29）

@@ -970,6 +970,27 @@
   DSH 3080 保持运行；截图 `/tmp/bot/prod-bots-initial.png`、
   `prod-settings-usage.png`、`prod-setup-rayrun.png`、
   `prod-setup-computer.png`（临时文件，不入库）。
+- Superagent 总结轮 approval block 抑制 live（2026-12-02，Rayrun hosted
+  `sys520084`，一次性 `rayrun-bot-suppress-20261202`（`dsh-bot@1`，
+  `dsh-model-firstrun-20261127`），测试后 destroy）：临时 `HOME`/`DSH_HOME`，
+  两个插件链接本地 checkout，bots 默认 cloudHost 且 pin 该机器；primary
+  `superagent` + worker `pauser`。为让真实模型在总结轮复述 block，只在一次性
+  测试机的 `/workspace/.rayrun/dsh/profiles/bot/cordis.patch.yml` 加测试用
+  `@deepseek-ai/dsh-system-prompt` 的 `personaSuffix`（产品代码、summary prompt
+  和 wrapper 未改）；`dsh --profile bot --dump-config` 确认 suffix 合并。两轮
+  “pause the cloud computer via pauser” 委派都得到：worker 各写 1 条 proposal
+  （`prop-46eb15f7…` / `prop-579ee730…`），总结轮又解析出 1 个 block 并记录
+  `proposal-suppressed`（`prop-e5f8a5da…` / `prop-af64b672…`），proposals 目录
+  始终只有 2 个文件（每轮 1 个），总结轮 proposal 从未落盘；本地
+  `approvals.sync` 每轮 imported=1（第二轮 duplicates=1），第一张卡 Deny 后
+  state=denied、execution=not_executed，机器未被 pause。最终回复只含确定性
+  `Approval needed: rayrun.machine.pause on rayrun-bot-suppress-20261202.
+  Waiting for your decision.`，不含原始 block。结论：`cloud-host/lib/proposal-agent.js`
+  的抑制路径已在真实模型上复现；未注入测试 suffix 时模型仍按 summary prompt
+  省略 block（模型行为，不是安全保证）。证据
+  `/tmp/bot/suppress-live-evidence.json`（临时文件，不入库）。测试机 destroy
+  （HTTP 204），账号回到 1 台 `rayrun-bot` Running；临时 token 文件、
+  HOME/DSH、7090 桥已清理。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组

@@ -998,6 +998,23 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `start-total` 1825ms（machine-list 866ms、ensure-host 286ms、host-ready
   461ms、inbox 211ms）。测试机 `rayrun-bot-alpha4-20261128` destroy，live
   machines=0；证据 `/tmp/rayrun-alpha4-smoke/timing.log`（临时文件，不入库）。
+- Superagent 总结轮 approval block 抑制 live（2026-12-02，Rayrun hosted
+  `sys520084`，一次性 `rayrun-bot-suppress-20261202`（`dsh-bot@1`，
+  `dsh-model-firstrun-20261127`），测试后 destroy）：临时 `HOME`/`DSH_HOME`，
+  两个插件链接本地 checkout，bots 默认 cloudHost 并 pin 测试机；primary
+  `superagent` + worker `pauser`。为让真实模型在总结轮复述 block，只在一次性
+  测试机的 bot profile 加测试用 `@deepseek-ai/dsh-system-prompt`
+  `personaSuffix`（产品代码、summary prompt 和 wrapper 未改），
+  `dsh --profile bot --dump-config` 确认生效。两轮 pause 委派都得到：worker
+  各写 1 条 proposal（`prop-46eb15f7…` / `prop-579ee730…`），总结轮又解析出
+  1 个 block 并记录 `proposal-suppressed`（`prop-e5f8a5da…` /
+  `prop-af64b672…`），proposals 目录始终只有 2 个文件（每轮 1 个），抑制的
+  proposal 从未落盘；本地 `approvals.sync` 每轮 imported=1（第二轮
+  duplicates=1），第一张卡 Deny 后 state=denied、not_executed，机器未被
+  pause。最终回复只含确定性 `Approval needed: … Waiting for your decision.`，
+  不含原始 block。测试机 destroy（HTTP 204），账号回到 1 台 `rayrun-bot`
+  Running；临时 token 文件、HOME/DSH、7090 桥已清理。证据
+  `/tmp/bot/suppress-live-evidence.json`（临时文件，不入库）。
 - 生产 API Usage/Setup 成功态（2026-12-02，Rayrun hosted `sys520084`，本机 DSH
   `0.2.2-rc.5` + 本机 checkout）：复用保存的 base URL
   `http://127.0.0.1:7090/v1`，用绑定 `wlp4s0` 的本地生产桥
@@ -1011,8 +1028,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `余额 ¥9.64 · 417.5 机时 · 1 台云电脑`；Setup 依赖步骤之后，Rayrun 步骤
   无需再进入下一步即显示 `已连接 · 余额 ¥9.56 · 1 台云电脑`；云电脑步骤显示
   `使用已有云电脑 · rayrun-bot`。生产账号当时有 1 台 `rayrun-bot`
-  （`dsh-bot@1`）Running，验证期间余额从 ¥9.64 降到 ¥9.56；未创建、启动、
-  停止或销毁任何机器。验证后关闭 WebDriver、停止 7090 生产桥、删除含 launch
+  （`dsh-bot@1`）Running，验证期间余额从 ¥9.64 降到 ¥9.56；该次验证未创建、
+  启动、停止或销毁任何机器。验证后关闭 WebDriver、停止 7090 生产桥、删除含 launch
   token 的临时日志；DSH 3080 保持运行。截图
   `/tmp/bot/prod-bots-initial.png`、`prod-settings-usage.png`、
   `prod-setup-rayrun.png`、`prod-setup-computer.png`（临时文件，不入库）。
@@ -1173,8 +1190,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   镜像到本地，主对话只见最终总结；worker 回合在 approval 后不会自动恢复；委派是
   模型判断，primary 可能选择不委派；delegation record 只保留有限条数；没有
   Ticket/Report/Thread Subscription。delegated approval 的 Deny+Continue 和
-  approve+本地执行均已 live；总结轮再输出 block 的 live 抑制未强制复现
-  （模型按 summary prompt 省略，wrapper 级确定性测试覆盖）；总结阶段 kill host
+  approve+本地执行均已 live；总结轮再输出 block 的 live 抑制已于 2026-12-02
+  用一次性测试机的 personaSuffix 强制复现（wrapper 记录 `proposal-suppressed`、
+  未落第二张卡）；未注入 suffix 时模型仍按 summary prompt 省略，属于模型行为，
+  wrapper 是安全网；总结阶段 kill host
   的恢复已 live；合盖后重新委派已 live；多 worker 路由已 live（两个 worker 分别
   委派，2026-11-29；四 worker 矩阵 2026-12-01）；同轮多委派/并行仍不在范围内。
   委派进度已 live（worker 阶段 `Working with <worker>…`，worker 行标 working）；
