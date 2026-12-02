@@ -93,6 +93,16 @@ check('passes the persisted session id on the next task', async () => {
   assert.equal(run.args.includes('--session-id'), true)
 })
 
+check('streams parsed events to onEvent in order', async () => {
+  const { agent } = setup()
+  const seen = []
+  await agent.run({
+    text: 'stream',
+    onEvent: (event) => seen.push(event.type),
+  })
+  assert.deepEqual(seen, ['session', 'text', 'status', 'final'])
+})
+
 check('passes the bot id to the agent process for proposal routing', async () => {
   const { log, agent } = setup()
   await agent.run({ text: 'propose', botId: 'alpha-bot' })

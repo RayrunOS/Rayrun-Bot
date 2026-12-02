@@ -121,10 +121,11 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 
 - **Working presence（2026-12-02）。** 工作状态用 bot 头像的 presence 动画表示：头像出现
   蓝色 pulse ring 和轻微上下浮动；不再用绿点 + “Working…” 文本，也不做 spinner/三点。
-  列表行、对话头、详情资料头和 working row 同步；working row 默认只显示动画头像，
-  hover/focus 时显示当前动作（`Working` / `Working with <worker>`），并保留
-  `role=status`/title 供辅助技术读取。列表 snippet 保留最后一条消息，不再被“工作中”
-  覆盖；`prefers-reduced-motion` 下退化为静态 ring。
+  列表行、对话头、详情资料头和 working row 同步；working row 和列表 snippet 显示当前
+  阶段标签（`正在思考`、`正在使用 <tool>`、`发现问题，正在调整`、`正在解决问题`、
+  `正在整理回答`；delegation 时 `正在和 <worker> 一起处理`）。标签由 cloud host 从
+  DSH `--json` 事件派生，不是模型自述；保留 `role=status`/title 供辅助技术读取。
+  `prefers-reduced-motion` 下退化为静态 ring。
 
 ### 2.3 详情面板
 

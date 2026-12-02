@@ -72,6 +72,38 @@ check('processes one task and writes per-bot transcript, outbox and global state
   assert.equal(state.bots[0].botId, 'bot-a')
 })
 
+check('turns agent events into display-only phase progress', async () => {
+  const seen = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      const outbox = path.join(host.pathsFor('superagent').outbox, 'p1.json')
+      input.onEvent({ type: 'status', phase: 'turn_start' })
+      seen.push(readJson(outbox).progress)
+      input.onEvent({ type: 'tool_call', tool: 'bash' })
+      seen.push(readJson(outbox).progress)
+      input.onEvent({ type: 'tool_result', status: 'error' })
+      seen.push(readJson(outbox).progress)
+      input.onEvent({ type: 'tool_call', tool: 'write' })
+      seen.push(readJson(outbox).progress)
+      input.onEvent({ type: 'text', text: 'done' })
+      seen.push(readJson(outbox).progress)
+      return 'done'
+    },
+  })
+  inbox(host, 'superagent', 'p1.json', { id: 'p1', text: 'hello' })
+  await host.processNext()
+  assert.deepEqual(seen, [
+    { phase: 'thinking' },
+    { phase: 'tool', tool: 'bash' },
+    { phase: 'problem', tool: 'bash' },
+    { phase: 'solving', tool: 'write' },
+    { phase: 'writing' },
+  ])
+  const final = readJson(path.join(host.pathsFor('superagent').outbox, 'p1.json'))
+  assert.equal(final.reply, 'done')
+  assert.equal(Object.hasOwn(final, 'running'), false)
+})
+
 check('logs turn and task durations', async () => {
   const { host } = makeHost()
   inbox(host, 'bot-a', '0001.json', { id: 't1', text: 'hello' })

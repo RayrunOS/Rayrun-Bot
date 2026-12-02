@@ -56,6 +56,7 @@
 | 新机器默认无出网，按 allowlist 放开 | Rayrun 默认行为 |
 | 用户附件只经同源上传、大小/数量/文件名校验后落本地 staging；文件只送进用户自己的云电脑，不执行、不进入模型上下文 | 已实现并测试（`attachments`、`rpc-contract`） |
 | Library 只读 bot 云工作区固定 `library/` 目录；名称必须是 plain basename，读取上限 10 MiB，内容不落本地 | 已实现并测试（`library`、`rpc-contract`） |
+| 工作阶段 progress 只含白名单 phase 和安全工具名，display-only，不含工具输入/输出，不授权 | 已实现并测试（`cloud-host`、`cloud-host-runtime`） |
 | 本项目无遥测 | 本仓库策略 |
 
 **不要把这些行读成“bot 层已经安全”**：bot 层的注册表、审批、session 映射和本地

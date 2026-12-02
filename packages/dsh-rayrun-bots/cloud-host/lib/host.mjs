@@ -577,6 +577,17 @@ export function createCloudHost(options = {}) {
     sourceBotName,
   } = {}) {
     const agentStartedAt = Date.now()
+    const progressState = { problem: false, lastTool: '', lastKey: '', lastAt: 0 }
+    const onEvent = (event) => {
+      const progress = progressForEvent(event, progressState)
+      if (progress === null) return
+      const key = JSON.stringify(progress)
+      const at = Date.now()
+      if (key === progressState.lastKey && at - progressState.lastAt < 500) return
+      progressState.lastKey = key
+      progressState.lastAt = at
+      try { writeProgress(botId, task, progress) } catch { /* display-only */ }
+    }
     let result
     try {
       result = await agent({
@@ -585,6 +596,7 @@ export function createCloudHost(options = {}) {
         text: prompt,
         origin: task.origin,
         sessionId,
+        onEvent,
         ...(approvalBotId === undefined ? {} : { approvalBotId }),
         ...(suppressApproval ? { approvalDisabled: true } : {}),
         ...(typeof sourceBotName === 'string' ? { sourceBotName } : {}),
@@ -621,6 +633,43 @@ export function createCloudHost(options = {}) {
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
       schema: 1, botId, taskId: task.id, running: true, progress, at: now(),
     })
+  }
+
+  /**
+   * Map one DSH JSON event to a small display-only phase. This is derived from
+   * committed session events (`tool_call`, `tool_result`, `thinking`, `text`),
+   * never from model-authored status text. `state` carries the "problem" flag
+   * so the next action after a failed tool reads as solving that problem.
+   */
+  function progressForEvent(event, state) {
+    if (!isObject(event)) return null
+    if (event.type === 'status') {
+      if (event.phase !== 'turn_start' && event.phase !== 'step_start') return null
+      return { phase: state.problem ? 'solving' : 'thinking' }
+    }
+    if (event.type === 'thinking') {
+      return { phase: state.problem ? 'solving' : 'thinking' }
+    }
+    if (event.type === 'text') {
+      state.problem = false
+      return { phase: 'writing' }
+    }
+    if (event.type === 'tool_call') {
+      const tool = typeof event.tool === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(event.tool)
+        ? event.tool
+        : ''
+      state.lastTool = tool
+      return { phase: state.problem ? 'solving' : 'tool', ...(tool ? { tool } : {}) }
+    }
+    if (event.type === 'tool_result') {
+      if (event.status === 'error') {
+        state.problem = true
+        return { phase: 'problem', ...(state.lastTool ? { tool: state.lastTool } : {}) }
+      }
+      state.problem = false
+      return null
+    }
+    return null
   }
 
   function writeResult(botId, task, reply, bots = [], delegations = [], updates = []) {

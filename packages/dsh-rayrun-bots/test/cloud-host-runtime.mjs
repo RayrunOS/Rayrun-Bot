@@ -193,6 +193,22 @@ check('uploads attachments before the task and lists their cloud paths', async (
   assert.match(task.text, /Notes\.txt \(10 bytes\): \/workspace\/\.rayrun\/bots\/echo-bot\/uploads\//)
 })
 
+check('status and collect carry a general phase progress', async () => {
+  const { root, runtime, files } = setup()
+  const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const progress = { phase: 'tool', tool: 'bash' }
+  files.set(`.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`, JSON.stringify({
+    schema: 1,
+    botId: bot.id,
+    taskId: started.taskId,
+    running: true,
+    progress,
+    at: '2026-12-02T00:00:00.000Z',
+  }))
+  assert.deepEqual(await runtime.status({ detached: started }), { running: true, progress })
+  assert.deepEqual(await runtime.collect({ detached: started }), { running: true, progress })
+})
+
 check('uses the machine credential when none is configured', async () => {
   const { root, runtime, state } = setup({ credentials: [], machineCredentials: ['machine-credential'] })
   await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })

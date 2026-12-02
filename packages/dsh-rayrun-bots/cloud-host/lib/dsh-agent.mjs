@@ -58,7 +58,7 @@ export function createDshAgent({
   const baseEnv = { ...process.env, DSH_HOME: dshHome, HOME: home, ...env }
   let profileReady = null
 
-  function execDsh(args, timeout = timeoutMs, extraEnv = undefined) {
+  function execDsh(args, timeout = timeoutMs, extraEnv = undefined, onStdout = undefined) {
     return new Promise((resolve, reject) => {
       const env = extraEnv === undefined ? baseEnv : { ...baseEnv, ...extraEnv }
       const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -75,7 +75,12 @@ export function createDshAgent({
         child.kill('SIGKILL')
         finish(reject, new Error(`dsh timed out after ${timeout}ms`))
       }, timeout)
-      child.stdout.on('data', (chunk) => { stdout += chunk })
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk
+        if (typeof onStdout === 'function') {
+          try { onStdout(String(chunk)) } catch { /* projection callbacks must not kill the turn */ }
+        }
+      })
       child.stderr.on('data', (chunk) => { stderr += chunk })
       child.on('error', (error) => finish(reject, new Error(`dsh could not start: ${redact(error.message)}`)))
       child.on('close', (code) => {
@@ -104,24 +109,37 @@ export function createDshAgent({
     return profileReady
   }
 
-  async function run({ text, sessionId, botId } = {}) {
+  async function run({ text, sessionId, botId, onEvent } = {}) {
     if (typeof text !== 'string' || text.trim() === '') throw new Error('text is required')
     await ensureProfile()
     const args = ['--profile', profile, '--json']
     if (typeof sessionId === 'string' && sessionId !== '') args.push('--session-id', sessionId)
     args.push(text)
     const extraEnv = typeof botId === 'string' && botId !== '' ? { DSH_BOT_ID: botId } : undefined
-    const { stdout, stderr } = await execDsh(args, timeoutMs, extraEnv)
     const events = []
-    for (const line of stdout.split('\n')) {
-      if (!line.trim()) continue
+    let pending = ''
+    const consume = (line) => {
+      if (!line.trim()) return
       try {
         const event = JSON.parse(line)
-        if (event && typeof event === 'object') events.push(event)
+        if (!event || typeof event !== 'object') return
+        events.push(event)
+        if (typeof onEvent === 'function') {
+          try { onEvent(event) } catch { /* display-only progress must not fail the turn */ }
+        }
       } catch {
         // DSH may write a non-JSON diagnostic to stdout; keep parsing.
       }
     }
+    const { stderr } = await execDsh(args, timeoutMs, extraEnv, (chunk) => {
+      pending += chunk
+      let index
+      while ((index = pending.indexOf('\n')) >= 0) {
+        consume(pending.slice(0, index))
+        pending = pending.slice(index + 1)
+      }
+    })
+    consume(pending)
     const session = events.find((event) => event.type === 'session' && typeof event.sessionId === 'string')
     let final = null
     for (let index = events.length - 1; index >= 0; index -= 1) {

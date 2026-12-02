@@ -47,6 +47,11 @@ window.__ModuleLoader__.load({
   "chat": {
     "working": "Working",
     "workingWith": "Working with {name}",
+    "phaseThinking": "Thinking",
+    "phaseTool": "Using {tool}",
+    "phaseProblem": "Found a problem — adjusting",
+    "phaseSolving": "Working through the problem",
+    "phaseWriting": "Writing the reply",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
@@ -630,6 +635,11 @@ window.__ModuleLoader__.load({
   "chat": {
     "working": "正在处理",
     "workingWith": "正在和 {name} 一起处理",
+    "phaseThinking": "正在思考",
+    "phaseTool": "正在使用 {tool}",
+    "phaseProblem": "发现问题，正在调整",
+    "phaseSolving": "正在解决问题",
+    "phaseWriting": "正在整理回答",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
@@ -1506,8 +1516,7 @@ window.__ModuleLoader__.load({
 .rb-primary-banner p { margin: 0; color: #5b6472; font-size: 11.5px; line-height: 1.5; }
 .rb-primary-banner-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .rb-working-row { display: flex; align-items: center; gap: 8px; color: #5b6472; font-size: 13px; }
-.rb-working-hint { opacity: 0; transition: opacity .15s ease; }
-.rb-working-row:hover .rb-working-hint, .rb-working-row:focus-within .rb-working-hint { opacity: 1; }
+.rb-working-hint { opacity: 1; }
 .rb-error-row { max-width: 760px; width: 100%; align-self: center; display: grid; gap: 3px; margin: 2px 0; padding: 9px 12px; border: 1px solid #f3d1d1; border-radius: 10px; background: #fff5f5; color: #9b1c1c; font-size: 12.5px; }
 .rb-error-detail { font-size: 11px; opacity: .85; overflow-wrap: anywhere; }
 .rb-error-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; opacity: .75; }
@@ -2407,6 +2416,24 @@ window.__ModuleLoader__.load({
       if (bot.attention === 'unread') return t('attention.unread')
       if (bot.attention === 'working') return t('attention.working')
       return ''
+    }
+
+    /** The visible phase label for a working bot. */
+    function workingAction(t, progress) {
+      const phase = typeof progress?.phase === 'string' ? progress.phase : ''
+      if (phase === 'worker' || phase === 'summary') {
+        const name = typeof progress.targetBotName === 'string' ? progress.targetBotName.trim() : ''
+        return name ? t('chat.workingWith', { name }) : t('chat.working')
+      }
+      if (phase === 'thinking') return t('chat.phaseThinking')
+      if (phase === 'tool') {
+        const tool = typeof progress.tool === 'string' ? progress.tool.trim() : ''
+        return tool ? t('chat.phaseTool', { tool }) : t('chat.working')
+      }
+      if (phase === 'problem') return t('chat.phaseProblem')
+      if (phase === 'solving') return t('chat.phaseSolving')
+      if (phase === 'writing') return t('chat.phaseWriting')
+      return t('chat.working')
     }
 
     function textOf(entry, t) {
@@ -4236,13 +4263,8 @@ window.__ModuleLoader__.load({
           rows.length ? rows.map((bot) => {
             const name = botName(bot, t)
             const working = bot.working === true || bot.id === workingBotId
-            const teammate = typeof bot.session?.progress?.targetBotName === 'string'
-              ? bot.session.progress.targetBotName
-              : ''
-            const actionText = working
-              ? (teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working'))
-              : ''
-            const snippet = botSnippet(bot, t)
+            const actionText = working ? workingAction(t, bot.session?.progress) : ''
+            const snippet = working ? actionText : botSnippet(bot, t)
             const attention = working ? t('attention.working') : attentionText(bot, t)
             const dot = working ? null : (bot.attention || (bot.unread ? 'unread' : null))
             const ariaParts = [name, snippet, bot.pinned ? t('list.pinned') : '', attention].filter(Boolean)
@@ -4605,10 +4627,7 @@ window.__ModuleLoader__.load({
           }),
           bot.messages.length ? bot.messages.map((entry) => {
             if (entry.kind === 'working') {
-              const teammate = typeof bot.session?.progress?.targetBotName === 'string'
-                ? bot.session.progress.targetBotName
-                : ''
-              const action = teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working')
+              const action = workingAction(t, bot.session?.progress)
               return h(
                 'div',
                 { key: entry.id, className: 'rb-working-row', role: 'status', title: action },

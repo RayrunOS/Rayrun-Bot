@@ -19,6 +19,11 @@
   "chat": {
     "working": "正在处理",
     "workingWith": "正在和 {name} 一起处理",
+    "phaseThinking": "正在思考",
+    "phaseTool": "正在使用 {tool}",
+    "phaseProblem": "发现问题，正在调整",
+    "phaseSolving": "正在解决问题",
+    "phaseWriting": "正在整理回答",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",

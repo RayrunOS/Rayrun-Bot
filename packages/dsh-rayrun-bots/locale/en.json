@@ -19,6 +19,11 @@
   "chat": {
     "working": "Working",
     "workingWith": "Working with {name}",
+    "phaseThinking": "Thinking",
+    "phaseTool": "Using {tool}",
+    "phaseProblem": "Found a problem — adjusting",
+    "phaseSolving": "Working through the problem",
+    "phaseWriting": "Writing the reply",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",

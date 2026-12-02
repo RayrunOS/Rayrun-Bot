@@ -41,22 +41,30 @@ const UPDATE_BOT_MAX_BYTES = 16 * 1024
 const DELEGATION_MIRROR_MAX_BYTES = 32 * 1024
 const PROGRESS_NAME_MAX = 80
 const PROGRESS_ID_MAX = 80
+const PROGRESS_TOOL_MAX = 64
+const GENERAL_PHASES = new Set(['thinking', 'tool', 'problem', 'solving', 'writing'])
 
-/** Display-only delegation progress from a non-final outbox record. */
+/** Display-only progress from a non-final outbox record. */
 function progressOf(value) {
   const progress = value?.progress
   if (progress === null || typeof progress !== 'object' || Array.isArray(progress)) return undefined
-  const targetBotName = typeof progress.targetBotName === 'string' ? progress.targetBotName.trim() : ''
-  if (targetBotName === '' || targetBotName.length > PROGRESS_NAME_MAX
-    || /[\u0000-\u001f\u007f]/.test(targetBotName)) return undefined
-  const targetBotId = typeof progress.targetBotId === 'string'
-    ? progress.targetBotId.trim().slice(0, PROGRESS_ID_MAX)
-    : ''
-  return {
-    phase: progress.phase === 'summary' ? 'summary' : 'worker',
-    targetBotId,
-    targetBotName,
+  if (progress.phase === 'worker' || progress.phase === 'summary') {
+    const targetBotName = typeof progress.targetBotName === 'string' ? progress.targetBotName.trim() : ''
+    if (targetBotName === '' || targetBotName.length > PROGRESS_NAME_MAX
+      || /[\u0000-\u001f\u007f]/.test(targetBotName)) return undefined
+    const targetBotId = typeof progress.targetBotId === 'string'
+      ? progress.targetBotId.trim().slice(0, PROGRESS_ID_MAX)
+      : ''
+    return {
+      phase: progress.phase,
+      targetBotId,
+      targetBotName,
+    }
   }
+  if (!GENERAL_PHASES.has(progress.phase)) return undefined
+  const tool = typeof progress.tool === 'string' ? progress.tool.trim().slice(0, PROGRESS_TOOL_MAX) : ''
+  const safeTool = tool !== '' && !/[\u0000-\u001f\u007f]/.test(tool) ? tool : ''
+  return { phase: progress.phase, ...(safeTool === '' ? {} : { tool: safeTool }) }
 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

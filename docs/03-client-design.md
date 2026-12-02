@@ -129,9 +129,13 @@ ADR-019（2026-11-23）：本地 DSH host 对 typed 本地动作做审批与执�
 回复和切换 bot 时滚动到最新一条。
 
 Working 状态用 bot 头像的 presence 动画（蓝色 pulse ring + 轻微浮动），不再用绿点 +
-“Working…” 文本；列表、对话头、详情资料头和 working row 同步。working row 默认只显示
-动画头像，hover/focus 显示当前动作；列表 snippet 保留最后消息，不被“工作中”覆盖。
-`prefers-reduced-motion` 下退化为静态 ring。
+“Working…” 文本；列表、对话头、详情资料头和 working row 同步。working row 和列表
+snippet 显示当前阶段：`正在思考`、`正在使用 <tool>`、`发现问题，正在调整`、
+`正在解决问题`、`正在整理回答`；delegation 时仍是 `正在和 <worker> 一起处理`。
+阶段由 cloud host 从 DSH `--json` 事件派生（`turn_start`/`step_start`/`thinking` →
+思考；`tool_call` → 工具；`tool_result` 错误 → 问题；下一次工具调用 → 解决；
+`text` → 整理回答），不是模型自述。detached/rayrun_agent 没有事件流，只显示
+`正在处理`。`prefers-reduced-motion` 下退化为静态 ring。
 
 真实 bot 的 composer 支持附件：最多 5 个文件、单文件 10 MiB、总计 25 MiB。文件先经
 同源 `POST /plugins/rayrun-bots/attachments` 上传到本地 staging，`session.send` 只传

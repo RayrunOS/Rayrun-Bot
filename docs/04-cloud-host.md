@@ -159,7 +159,22 @@ host 决定/执行（ADR-019），云端凭据动作仍等待平台隔离（ADR-
   发送前以 `E_ATTACHMENTS_UNSUPPORTED` 失败关闭，不排队。
 - turn 尝试后删除本地 staging；云端副本保留到机器销毁。上传失败在写 task 前失败关闭。
 
-### 3.3.2 资料库
+### 3.3.2 工作阶段
+
+cloud host 从 DSH `--json` 的 committed session 事件派生 display-only 阶段，写入
+`running+progress` outbox（最终 result 覆盖）：
+
+- `status: turn_start` / `step_start`、`thinking` → `thinking`
+- `tool_call` → `tool` + 工具名；若上一次工具失败，则 `solving`
+- `tool_result` 错误 → `problem`；下一次工具调用/步骤 → `solving`
+- `text` → `writing`
+
+本地 `cloud-host-runtime` 只接受白名单 phase 和安全工具名，作为 `session.progress`
+暴露；客户端把阶段映射成 `正在思考`、`正在使用 <tool>`、`发现问题，正在调整`、
+`正在解决问题`、`正在整理回答`。progress 是展示信息，不是授权，也不含工具输入/输出。
+detached/rayrun_agent 没有事件流，客户端显示通用 `正在处理`。
+
+### 3.3.3 资料库
 
 - bot 被要求在 `/workspace/.rayrun/bots/<botId>/library/` 写用户可见产物；这是产品
   约定路径，不是安全边界。
