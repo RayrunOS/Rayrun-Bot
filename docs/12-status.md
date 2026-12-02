@@ -998,6 +998,24 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `start-total` 1825ms（machine-list 866ms、ensure-host 286ms、host-ready
   461ms、inbox 211ms）。测试机 `rayrun-bot-alpha4-20261128` destroy，live
   machines=0；证据 `/tmp/rayrun-alpha4-smoke/timing.log`（临时文件，不入库）。
+- 生产 API Usage/Setup 成功态（2026-12-02，Rayrun hosted `sys520084`，本机 DSH
+  `0.2.2-rc.5` + 本机 checkout）：复用保存的 base URL
+  `http://127.0.0.1:7090/v1`，用绑定 `wlp4s0` 的本地生产桥
+  `/tmp/rr-proxy.mjs` 转发到 `https://api.rayrunos.com`。DSH vault 中原 token
+  已失效（`connection.test` 401）；用保留的 hosted token 经依赖
+  `connection.save` 存入 vault（token 未打印、未进日志），之后
+  `connection.test` 返回 agents=9、sandboxes=55（原始列表，含历史）。重启
+  3080 的 DSH 以加载 Setup step 1 修复，用 headless Firefox + geckodriver
+  （1440×900）验证：Bots 徽标 `Rayrun 已连接 · ¥9.64`；详情 Usage
+  `余额 ¥9.64 · 417.5 机时`；Settings Usage
+  `余额 ¥9.64 · 417.5 机时 · 1 台云电脑`；Setup 依赖步骤之后，Rayrun 步骤
+  无需再进入下一步即显示 `已连接 · 余额 ¥9.56 · 1 台云电脑`；云电脑步骤显示
+  `使用已有云电脑 · rayrun-bot`。生产账号当时有 1 台 `rayrun-bot`
+  （`dsh-bot@1`）Running，验证期间余额从 ¥9.64 降到 ¥9.56；未创建、启动、
+  停止或销毁任何机器。验证后关闭 WebDriver、停止 7090 生产桥、删除含 launch
+  token 的临时日志；DSH 3080 保持运行。截图
+  `/tmp/bot/prod-bots-initial.png`、`prod-settings-usage.png`、
+  `prod-setup-rayrun.png`、`prod-setup-computer.png`（临时文件，不入库）。
 - dev API Usage/Setup 成功态（2026-12-02，本机 dev daemon，非生产）：
   重启 dev daemon 到 `0.0.0.0:8080`（PID `2623192`，caps 正常）；用隔离的临时
   `HOME` + `DSH_HOME` 安装 alpha.6 并链接本地 checkout 验证 setup 修复。通过
@@ -1009,7 +1027,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   临时 DSH/HOME 已清理。发现并修复：Setup 第一步原先只在 step 2 拉 `overview`，
   已连接时仍显示「未连接」并禁用 Continue；现在 step 1/2 都会拉取连接状态。
   截图 `/tmp/bot/dev-usage-success.png`、`dev-settings-usage.png`、
-  `dev-setup-computer.png`（临时文件，不入库）。生产 API 成功态仍未验证。
+  `dev-setup-computer.png`（临时文件，不入库）。生产 API 成功态见上一条。
 - 发布 `0.1.1-alpha.6`（2026-12-01）：GitHub prerelease `v0.1.1-alpha.6`
   （tag `9f1195b`）触发 `publish.yml` run `46587343963`，2m51s 成功；npm
   `alpha` 指向 `0.1.1-alpha.6`，`latest` 仍为 `0.1.0-alpha.0`。干净
@@ -1021,8 +1039,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `/tmp/bot/alpha6-ui.png`、`alpha6-settings.png`（临时文件，不入库）。alpha.6
   包含本日 UI/可访问性收口（inert、焦点归还、键盘菜单、审批 live、窄屏互斥、
   settings tabs、详情折叠、错误文案、demo/空名册/置顶标记）。2026-12-02 又在本机
-  dev API 上验证了 Usage/Setup 成功态（见下）；生产 API 仍从本机超时，生产成功态
-  未重跑。未创建或启动云电脑；临时 DSH 与临时 `DSH_HOME` 已停止/移除。
+  dev API 和生产 API 上验证了 Usage/Setup 成功态（见 §3.1）；生产验证未创建或
+  启动云电脑；临时 DSH 与临时 `DSH_HOME` 已停止/移除。
 - 发布 `0.1.1-alpha.5`（2026-11-30）：GitHub prerelease `v0.1.1-alpha.5`
   （tag `8139fff`）触发 `publish.yml` run `46455017960`，2m54s 成功；npm
   `alpha` 指向 `0.1.1-alpha.5`，`latest` 仍为 `0.1.0-alpha.0`。干净 `HOME`
@@ -1130,10 +1148,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   （同一 profile，3090）在 1440/880 验证 inert tab 顺序、焦点归还、菜单键盘路径、
   审批 live、demo 样本与「演示」标记、settings tabs、stepper 等宽；临时实例已停止，
   `/tmp/bot/ui-review/` 截图不入库。重启真实 3080 profile 后已用页面确认 host
-  `ready` 与 Settings tabs；2026-12-02 在本机 dev API 完成 Usage/Setup 成功态
-  （见上）。保存的 base URL `http://127.0.0.1:7090/v1` 是未启动的生产桥，
-  `https://api.rayrunos.com/v1` 从本机连接超时，因此生产成功态仍未验证；该次
-  dev 验证没有创建或启动云电脑。后续 P2：
+  `ready` 与 Settings tabs；2026-12-02 在本机 dev API 和生产 API 完成
+  Usage/Setup 成功态（见上）。保存的 base URL `http://127.0.0.1:7090/v1` 是
+  生产桥，启动后会转发到生产；生产验证没有创建或启动云电脑，验证后桥已停止。
+  后续 P2：
   真实空名册文案改为 `Create bot` / `finish setup`，置顶行加小 pin 图标；低余额
   阈值显示 ¥ 单位并明确“仅本次会话”，不引入 localStorage（client 契约仍禁止
   浏览器持久化）；详情面板把 Workspace 和 Instructions 收进默认折叠的 summary，

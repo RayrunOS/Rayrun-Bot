@@ -953,6 +953,23 @@
   `dev-setup-computer.png`（临时文件，不入库）。发现并修复：Setup 第一步原先只在
   step 2 拉 `overview`，已连接时仍显示「未连接」并禁用 Continue；现在 step 1/2
   都会拉取连接状态。
+- 生产 API Usage/Setup 成功态（2026-12-02，Rayrun hosted `sys520084`，本机 DSH
+  `0.2.2-rc.5` + 本机 checkout，依赖 `1.3.2`，入口 `127.0.0.1:3080`）：保存的
+  base URL 是 `http://127.0.0.1:7090/v1`，用 `/tmp/rr-proxy.mjs`（`curl
+  --interface wlp4s0`）把 7090 转发到 `https://api.rayrunos.com`。vault 中原
+  token 对生产返回 401；用保留的 hosted token 经依赖 `connection.save` 写入
+  vault（token 未打印、未进日志、未进仓库），`connection.test` 随后返回
+  agents=9、sandboxes=55（原始列表，含历史）。重启 DSH 加载 Setup step 1 修复，
+  headless Firefox + geckodriver（1440×900）验证：Bots 徽标
+  `Rayrun 已连接 · ¥9.64`；详情 Usage `余额 ¥9.64 · 417.5 机时`；Settings Usage
+  `余额 ¥9.64 · 417.5 机时 · 1 台云电脑`；Setup Rayrun 步骤未进入下一步即显示
+  `已连接 · 余额 ¥9.56 · 1 台云电脑`；云电脑步骤显示
+  `使用已有云电脑 · rayrun-bot`。账号当时有 1 台 `rayrun-bot`（`dsh-bot@1`）
+  Running，余额在验证期间从 ¥9.64 降到 ¥9.56；未创建、启动、停止或销毁任何
+  机器。验证后关闭 WebDriver、停止 7090 桥、删除含 launch token 的临时日志；
+  DSH 3080 保持运行；截图 `/tmp/bot/prod-bots-initial.png`、
+  `prod-settings-usage.png`、`prod-setup-rayrun.png`、
+  `prod-setup-computer.png`（临时文件，不入库）。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
