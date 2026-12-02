@@ -197,6 +197,7 @@ $DSH_HOME/state/rayrun-bot/
 │   ├── routines.json       # 本地 host 镜像的 routine 定义（只读；云端不写）
 │   ├── routine-results/    # 云端 routine 结果；保留最近 200 个，供本地 sync 导入
 │   ├── memory/             # 每 bot 笔记与产物
+│   ├── library/            # 用户可见产物；Library tab 通过 host list/read
 │   ├── sessions/           # session id + transcript 引用
 │   ├── queue.jsonl         # 旧草案；建议拆 inbox/state（ADR-003）
 │   ├── approvals/          # req-<id>.json、res-<id>.json

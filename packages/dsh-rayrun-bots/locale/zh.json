@@ -196,8 +196,18 @@
     "today": "今天",
     "week": "本周",
     "older": "更早",
+    "files": "文件",
+    "refresh": "刷新",
+    "loading": "正在加载资料库…",
+    "loadFailed": "无法加载资料库：{message}",
+    "retry": "重试",
+    "previewLoading": "正在加载文件…",
+    "previewFailed": "无法加载文件：{message}",
+    "previewUnavailable": "此文件类型不支持预览，请下载后打开。",
+    "download": "下载",
+    "close": "关闭",
     "empty": "还没有产物。",
-    "emptyHint": "Bot 保存在工作区里的文件会出现在这里。"
+    "emptyHint": "Bot 保存到资料库目录的文件会显示在这里。"
   },
   "routine": {
     "empty": "还没有日程。",

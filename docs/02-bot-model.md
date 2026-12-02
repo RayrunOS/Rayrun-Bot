@@ -195,8 +195,8 @@ If something is unclear, ask one question instead of guessing.
   客户端拒绝并提示从列表打开；创建失败会回读 host roster 收养已提交的 bot。
 - **Roster**：头像、显示名、职责标签、状态点。
 - **对话头部**：头像、显示名、状态；不显示 `id`。
-- **Bot 详情**：名字、职责、可编辑的字母头像与颜色、指令、电脑、Library tab；
-  非 primary 的 bot 可归档/恢复。
+- **Bot 详情**：名字、职责、可编辑的字母头像与颜色、指令、电脑、Library tab
+  （真实 bot 列出云工作区 `library/` 产物，可预览/下载）；非 primary 的 bot 可归档/恢复。
 - **消息**：纯文本；除小 monogram 外不加头像框。
 
 **Bot 不能改自己的名字、职责或头像**；这些是用户动作。Persona 不能覆盖安全不变量：
@@ -230,6 +230,8 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
   session 对象，session 由 bot host 自己写 `/workspace`；端到端未验证前回退到逐次
   headless + transcript replay（ADR-007）。
 - **Memory**：每 bot 一个目录，保存笔记、产物和会话日志；机器上权威，本地只读镜像。
+- **Library**：每 bot 的 `/workspace/.rayrun/bots/<id>/library/` 保存用户可见产物；
+  机器上权威，host 只通过 `library.list/read` 读取，不复制到本地。
 - **Transcript**：D3 计划写 `sessions/*.jsonl`，脱敏；v0.1 默认只镜像元数据，不镜像
   完整对话（[`06-local-state.md`](06-local-state.md)）。
 - **Bot 与电脑**：云电脑是 agent 的安全容器（ADR-020）；一台电脑共享给该用户的

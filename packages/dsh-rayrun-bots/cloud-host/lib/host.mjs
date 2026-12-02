@@ -675,6 +675,9 @@ export function createCloudHost(options = {}) {
       bot: { name: worker.name, label: worker.label, instructions: worker.instructions },
       text,
       machine,
+      ...(typeof worker.id === 'string' && worker.id !== ''
+        ? { libraryPath: `/workspace/.rayrun/bots/${worker.id}/library/` }
+        : {}),
     })
   }
 

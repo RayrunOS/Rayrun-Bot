@@ -1373,6 +1373,104 @@ check('attachments fail closed on upload errors and unsupported runtimes', () =>
   assert.equal(archived.json.error.code, 'E_BOT_ARCHIVED')
 }))
 
+check('library lists and reads files from the bot workspace', () => withState(async (home) => {
+  const libraryTool = {
+    async execute(args) {
+      if (args.action === 'list') return '- notes.md  12 B\n- image.png  2048 B\nd nested'
+      if (args.action === 'download') {
+        writeFileSync(args.local_path, 'hello library')
+        return 'Downloaded.'
+      }
+      throw new Error(`unexpected library action: ${args.action}`)
+    },
+  }
+  const runtime = {
+    ...FAKE_RUNTIME,
+    detached: true,
+    async start() {
+      return {
+        taskId: 'task-library',
+        sandbox: 'box',
+        localDir: path.join(home, 'bots', 'library-bot', 'workspace'),
+        timeoutSeconds: 900,
+      }
+    },
+    async status() { return { running: false } },
+    async collect() { return { text: 'done' } },
+  }
+  const { handler } = hostFor({
+    runtime,
+    tools: { get: (name) => (name === 'rayrun_files' ? libraryTool : undefined) },
+  })
+  const created = await request(handler, post('bots.create', {
+    name: 'Library Bot', label: 'Keeps artifacts', instructions: 'Save artifacts.',
+  }))
+  const botId = created.json.bot.id
+  await request(handler, post('session.send', { botId, text: 'make a note' }))
+  await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
+
+  const listed = await request(handler, post('library.list', { botId }))
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.json.entries, [
+    { name: 'image.png', size: 2048 },
+    { name: 'notes.md', size: 12 },
+  ])
+
+  const read = await request(handler, post('library.read', { botId, name: 'notes.md' }))
+  assert.equal(read.status, 200)
+  assert.equal(read.json.file.name, 'notes.md')
+  assert.equal(read.json.file.encoding, 'base64')
+  assert.equal(Buffer.from(read.json.file.data, 'base64').toString('utf8'), 'hello library')
+
+  const invalid = await request(handler, post('library.read', { botId, name: '../escape' }))
+  assert.equal(invalid.status, 400)
+  assert.equal(invalid.json.error.code, 'E_LIBRARY_INVALID')
+}))
+
+check('library fails closed for a missing file and a missing tool', () => withState(async (home) => {
+  const libraryTool = {
+    async execute(args) {
+      if (args.action === 'list') return '- notes.md  12 B'
+      const error = new Error('file not found')
+      error.status = 404
+      throw error
+    },
+  }
+  const runtime = {
+    ...FAKE_RUNTIME,
+    detached: true,
+    async start() {
+      return {
+        taskId: 'task-library-missing',
+        sandbox: 'box',
+        localDir: path.join(home, 'bots', 'missing-bot', 'workspace'),
+        timeoutSeconds: 900,
+      }
+    },
+    async status() { return { running: false } },
+    async collect() { return { text: 'done' } },
+  }
+  const { handler } = hostFor({
+    runtime,
+    tools: { get: (name) => (name === 'rayrun_files' ? libraryTool : undefined) },
+  })
+  const created = await request(handler, post('bots.create', {
+    name: 'Missing Library', label: 'Missing files', instructions: 'Save artifacts.',
+  }))
+  const botId = created.json.bot.id
+  await request(handler, post('session.send', { botId, text: 'work' }))
+  await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
+
+  const missing = await request(handler, post('library.read', { botId, name: 'missing.md' }))
+  assert.equal(missing.status, 404)
+  assert.equal(missing.json.error.code, 'E_LIBRARY_NOT_FOUND')
+
+  const noTool = hostFor({ runtime: FAKE_RUNTIME, tools: { get: () => undefined } })
+  const list = await request(noTool.handler, post('library.list', { botId }))
+  assert.equal(list.status, 503)
+  assert.equal(list.json.error.code, 'E_LIBRARY_UNAVAILABLE')
+}))
+
 let failed = 0
 for (const { name, fn } of checks) {
   try {

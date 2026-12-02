@@ -132,6 +132,10 @@ export function buildPrompt({
     ] : []),
     '',
     `Reply as ${name} to the user's latest message. Work inside the cloud computer. Do not send, publish, spend, create or destroy computers, or touch another machine without an explicit user decision; if the decision is missing, ask and stop. Never claim work you have not verified.`,
+    ...(typeof bot?.id === 'string' && bot.id !== '' ? [
+      '',
+      `Put user-facing deliverables in /workspace/.rayrun/bots/${bot.id}/library/; they appear in the Library tab. Do not put secrets there.`,
+    ] : []),
     ...(proposalHint ? [
       '',
       'Approval requests: to request one controlled action, end your reply with exactly this fenced block (the host submits it; never perform the action yourself):',

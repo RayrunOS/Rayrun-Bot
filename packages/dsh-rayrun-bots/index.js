@@ -28,6 +28,7 @@ import { openBotStore } from './lib/bots.js'
 import { resolveWorkspaceBinding, workspaceIsStale } from './lib/bot-workspace.js'
 import { openSuperagentStore } from './lib/superagent.js'
 import { createCloudHostRuntime } from './lib/cloud-host-runtime.js'
+import { createLibraryService } from './lib/library.js'
 import {
   checkDependency, supportsDetached, supportsMachineCredentials, supportsRuntimeRpc,
 } from './lib/dependency.js'
@@ -40,7 +41,7 @@ import { readJsonBody, readRawBody, sendError, sendJson } from './lib/rpc.js'
 import { createRoutineScheduler } from './lib/routine-scheduler.js'
 import { openRoutineStore } from './lib/routines.js'
 import { validateRuntime } from './lib/runtime.js'
-import { openSessionRunner } from './lib/sessions.js'
+import { openSessionRunner, openSessionStore } from './lib/sessions.js'
 import { checkForUpdate, updateCommand } from './lib/update-check.js'
 
 export const name = 'rayrun-bots'
@@ -312,6 +313,10 @@ const STATUS_BY_CODE = new Map([
   [ERROR_CODES.attachmentTooLarge, 413],
   [ERROR_CODES.attachmentUnknown, 404],
   [ERROR_CODES.attachmentsUnsupported, 409],
+  [ERROR_CODES.libraryInvalid, 400],
+  [ERROR_CODES.libraryNotFound, 404],
+  [ERROR_CODES.libraryTooLarge, 413],
+  [ERROR_CODES.libraryUnavailable, 503],
   [ERROR_CODES.runtimeUnavailable, 503],
   [ERROR_CODES.queueFull, 429],
   [ERROR_CODES.hostDown, 503],
@@ -376,6 +381,21 @@ async function sessionAction(action, payload, getService, { runtime, workspaceRe
       }
     default:
       return { ok: true, session: service.runner.status(bot.id) }
+  }
+}
+
+/** List or read one file from the bot's cloud Library. */
+async function libraryAction(action, payload, service, bot) {
+  switch (action) {
+    case 'library.list':
+      return { ok: true, entries: await service.list(bot.id) }
+    case 'library.read':
+      return { ok: true, file: await service.read(bot.id, payload.name) }
+    default: {
+      const error = new Error(`Unknown action: ${action}.`)
+      error.status = 404
+      throw error
+    }
   }
 }
 
@@ -549,6 +569,7 @@ export function apply(ctx, options = {}) {
   const hostHealth = () => health(checkDependency(profileDirectory(ctx)), runtime)
 
   let sessionService
+  let libraryService
   function sessions() {
     if (sessionService === undefined) {
       const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
@@ -673,6 +694,22 @@ export function apply(ctx, options = {}) {
       }
     }
     return sessionService
+  }
+
+  function library() {
+    if (libraryService === undefined) {
+      const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
+      const store = openSessionStore(stateRoot)
+      const config = options.cloudHost
+      libraryService = createLibraryService({
+        getTools: () => ctx.get?.('tools'),
+        getOrigin: () => webServer?.getOrigin?.(),
+        stateRoot,
+        getComputer: (botId) => store.computer(botId),
+        pinnedMachine: config !== null && typeof config === 'object' ? config.machine : undefined,
+      })
+    }
+    return libraryService
   }
 
   function computerFor(botId) {
@@ -934,6 +971,16 @@ export function apply(ctx, options = {}) {
               if (typeof payload?.action === 'string' && payload.action.startsWith('session.')) {
                 try {
                   sendJson(res, 200, await sessionAction(payload.action, payload, sessions, { runtime, workspaceRegistry }))
+                } catch (error) {
+                  sendActionError(res, error)
+                }
+                return
+              }
+              if (typeof payload?.action === 'string' && payload.action.startsWith('library.')) {
+                try {
+                  const service = sessions()
+                  const bot = service.bots.get(payload.botId)
+                  sendJson(res, 200, await libraryAction(payload.action, payload, library(), bot))
                 } catch (error) {
                   sendActionError(res, error)
                 }

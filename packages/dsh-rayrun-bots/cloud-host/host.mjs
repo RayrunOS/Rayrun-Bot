@@ -37,6 +37,7 @@ const promptFor = ({ botId, task }) => {
     bot,
     text: task.text,
     machine: process.env.DSH_BOT_MACHINE || '',
+    libraryPath: `/workspace/.rayrun/bots/${botId}/library/`,
   })
 }
 host = createCloudHost({

@@ -57,7 +57,7 @@ export function readBotFile(botRoot) {
 }
 
 /** Compose one routine prompt with bot context and the structured approval hint. */
-export function buildRoutinePrompt({ bot, text, machine = '' }) {
+export function buildRoutinePrompt({ bot, text, machine = '', libraryPath = '' }) {
   const name = typeof bot?.name === 'string' && bot.name.trim() ? bot.name.trim() : 'the bot'
   const label = typeof bot?.label === 'string' ? bot.label.trim() : ''
   const instructions = typeof bot?.instructions === 'string' ? bot.instructions.trim() : ''
@@ -70,6 +70,10 @@ export function buildRoutinePrompt({ bot, text, machine = '' }) {
     `User: ${String(text ?? '').trim()}`,
     '',
     `Reply as ${name} to the user's latest message. Work inside the cloud computer. Do not send, publish, spend, create or destroy computers, or touch another machine without an explicit user decision; if the decision is missing, ask and stop. Never claim work you have not verified.`,
+    ...(libraryPath ? [
+      '',
+      `Put user-facing deliverables in ${libraryPath}; they appear in the Library tab. Do not put secrets there.`,
+    ] : []),
     '',
     'Approval requests: to request one controlled action, end your reply with exactly this fenced block (the host submits it; never perform the action yourself):',
     '```rayrun-approval',

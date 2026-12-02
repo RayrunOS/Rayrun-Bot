@@ -159,6 +159,15 @@ host 决定/执行（ADR-019），云端凭据动作仍等待平台隔离（ADR-
   发送前以 `E_ATTACHMENTS_UNSUPPORTED` 失败关闭，不排队。
 - turn 尝试后删除本地 staging；云端副本保留到机器销毁。上传失败在写 task 前失败关闭。
 
+### 3.3.2 资料库
+
+- bot 被要求在 `/workspace/.rayrun/bots/<botId>/library/` 写用户可见产物；这是产品
+  约定路径，不是安全边界。
+- 本地 host 的 `library.list/read` 通过依赖的 `rayrun_files` list/download 该目录；
+  名称必须是 plain basename，读取上限 10 MiB，内容 base64 返回，不落本地文件。
+- 真实 bot 详情的 Library tab 调这两个 RPC；文本/图片可预览，文件可下载；空目录
+  显示空态。示例 bot 仍用页内样本。
+
 ### 3.4 Routine 调度（dev live；生产 E2E 已通过）
 
 cloudHost runtime 启用时，本地 DSH host 停用本地 scheduler，把每 bot 的

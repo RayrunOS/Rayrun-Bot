@@ -224,8 +224,18 @@ window.__ModuleLoader__.load({
     "today": "Today",
     "week": "This week",
     "older": "Older",
+    "files": "Files",
+    "refresh": "Refresh",
+    "loading": "Loading the library…",
+    "loadFailed": "Could not load the library: {message}",
+    "retry": "Retry",
+    "previewLoading": "Loading the file…",
+    "previewFailed": "Could not load this file: {message}",
+    "previewUnavailable": "Preview is not available for this file type. Download it to open.",
+    "download": "Download",
+    "close": "Close",
     "empty": "No artifacts yet.",
-    "emptyHint": "Files your bot saves in the workspace show up here."
+    "emptyHint": "Files your bot saves in its library folder show up here."
   },
   "routine": {
     "empty": "No routines yet.",
@@ -797,8 +807,18 @@ window.__ModuleLoader__.load({
     "today": "今天",
     "week": "本周",
     "older": "更早",
+    "files": "文件",
+    "refresh": "刷新",
+    "loading": "正在加载资料库…",
+    "loadFailed": "无法加载资料库：{message}",
+    "retry": "重试",
+    "previewLoading": "正在加载文件…",
+    "previewFailed": "无法加载文件：{message}",
+    "previewUnavailable": "此文件类型不支持预览，请下载后打开。",
+    "download": "下载",
+    "close": "关闭",
     "empty": "还没有产物。",
-    "emptyHint": "Bot 保存在工作区里的文件会出现在这里。"
+    "emptyHint": "Bot 保存到资料库目录的文件会显示在这里。"
   },
   "routine": {
     "empty": "还没有日程。",
@@ -1350,6 +1370,14 @@ window.__ModuleLoader__.load({
 .rb-attach { width: 28px; height: 30px; border: 0; background: transparent; color: #667085; cursor: pointer; border-radius: 8px; display: grid; place-items: center; padding: 0; flex: none; }
 .rb-attach:hover { background: #f1f4f9; color: #0e2050; }
 .rb-attach:disabled { opacity: .45; cursor: default; }
+.rb-library-file { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: 0; background: transparent; text-align: left; padding: 7px 0; border-bottom: 1px solid #eef1f6; cursor: pointer; font-size: 12.5px; color: #0f172a; }
+.rb-library-file:hover { background: #f7f8fa; }
+.rb-library-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rb-library-size { color: #667085; font-size: 11px; flex: none; }
+.rb-library-toolbar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rb-library-preview img { max-width: 100%; border-radius: 6px; margin: 8px 0; display: block; }
+.rb-library-preview pre { max-height: 240px; overflow: auto; white-space: pre-wrap; background: #fff; border: 1px solid #e4e8f0; border-radius: 6px; padding: 8px; font-size: 11px; margin: 8px 0; }
+.rb-library-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .rb-send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #0e2050; color: #fff; font-size: 13px; display: grid; place-items: center; padding: 0; flex: none; }
 .rb-send:hover { background: #16306e; }
 .rb-send:disabled { opacity: .45; cursor: default; }
@@ -2419,6 +2447,47 @@ window.__ModuleLoader__.load({
       if (size < 1024) return `${size} B`
       if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB`
       return `${(size / (1024 * 1024)).toFixed(1)} MiB`
+    }
+
+    function base64ToBytes(value) {
+      const binary = atob(String(value ?? ''))
+      const bytes = new Uint8Array(binary.length)
+      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+      return bytes
+    }
+
+    function base64ToText(value) {
+      return new TextDecoder().decode(base64ToBytes(value))
+    }
+
+    function libraryKind(name) {
+      const lower = String(name).toLowerCase()
+      if (/\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower)) return 'image'
+      if (/\.(md|markdown|txt|json|csv|tsv|log|ya?ml|js|mjs|ts|tsx|jsx|py|sh|html|css|xml|toml)$/.test(lower)) return 'text'
+      return 'other'
+    }
+
+    function libraryMime(name) {
+      const lower = String(name).toLowerCase()
+      if (lower.endsWith('.png')) return 'image/png'
+      if (/\.jpe?g$/.test(lower)) return 'image/jpeg'
+      if (lower.endsWith('.gif')) return 'image/gif'
+      if (lower.endsWith('.webp')) return 'image/webp'
+      if (lower.endsWith('.bmp')) return 'image/bmp'
+      if (lower.endsWith('.svg')) return 'image/svg+xml'
+      return 'application/octet-stream'
+    }
+
+    function downloadLibraryFile(file) {
+      const bytes = base64ToBytes(file.data)
+      const url = URL.createObjectURL(new Blob([bytes], { type: libraryMime(file.name) }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
 
     function useContainerWidth(ref) {
@@ -4816,6 +4885,144 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function RealLibrary({ t, bot }) {
+      const [state, setState] = useState({
+        loading: true,
+        error: '',
+        entries: [],
+        reload: 0,
+        preview: null,
+        previewLoading: false,
+        previewError: '',
+      })
+      useEffect(() => {
+        let cancelled = false
+        setState((current) => ({
+          ...current,
+          loading: true,
+          error: '',
+          entries: [],
+          preview: null,
+          previewLoading: false,
+          previewError: '',
+        }))
+        void (async () => {
+          try {
+            const body = await hostRpc('library.list', { botId: bot.id })
+            if (cancelled) return
+            setState((current) => ({
+              ...current,
+              loading: false,
+              error: '',
+              entries: Array.isArray(body.entries) ? body.entries : [],
+            }))
+          } catch (error) {
+            if (cancelled) return
+            setState((current) => ({
+              ...current,
+              loading: false,
+              error: String(error?.message ?? error).slice(0, 300),
+            }))
+          }
+        })()
+        return () => { cancelled = true }
+      }, [bot.id, state.reload])
+      const reload = () => setState((current) => ({ ...current, reload: current.reload + 1 }))
+      const open = async (entry) => {
+        setState((current) => ({ ...current, previewLoading: true, previewError: '', preview: null }))
+        try {
+          const body = await hostRpc('library.read', { botId: bot.id, name: entry.name })
+          setState((current) => ({ ...current, previewLoading: false, preview: body.file }))
+        } catch (error) {
+          setState((current) => ({
+            ...current,
+            previewLoading: false,
+            previewError: String(error?.message ?? error).slice(0, 300),
+          }))
+        }
+      }
+      const close = () => setState((current) => ({
+        ...current,
+        preview: null,
+        previewLoading: false,
+        previewError: '',
+      }))
+      const kind = state.preview ? libraryKind(state.preview.name) : 'other'
+      return h(
+        'div',
+        { className: 'rb-sections' },
+        h(
+          'section',
+          { className: 'rb-sec' },
+          h(
+            'h3',
+            null,
+            t('library.files'),
+            h(
+              'span',
+              { className: 'rb-routine-head' },
+              h('span', { className: 'rb-count' }, String(state.entries.length)),
+              h('button', {
+                type: 'button',
+                className: 'rb-textbtn',
+                disabled: state.loading,
+                onClick: reload,
+              }, t('library.refresh')),
+            ),
+          ),
+          state.loading ? h('div', { className: 'rb-s', role: 'status' }, t('library.loading')) : null,
+          state.error ? h(
+            'div',
+            { className: 'rb-s rb-error', role: 'alert' },
+            t('library.loadFailed', { message: state.error }),
+            h('button', { type: 'button', className: 'rb-textbtn', onClick: reload }, t('library.retry')),
+          ) : null,
+          !state.loading && !state.error && state.entries.length === 0
+            ? h(EmptyBlock, { name: 'library', title: t('library.empty'), hint: t('library.emptyHint') })
+            : null,
+          !state.loading && !state.error && state.entries.length > 0
+            ? h('div', { role: 'list' }, state.entries.map((entry) => h(
+              'button',
+              {
+                key: entry.name,
+                type: 'button',
+                className: 'rb-library-file',
+                role: 'listitem',
+                onClick: () => { void open(entry) },
+              },
+              h('span', { className: 'rb-library-name', title: entry.name }, entry.name),
+              h('span', { className: 'rb-library-size' }, entry.size === null ? '' : formatAttachmentSize(entry.size)),
+            )))
+            : null,
+        ),
+        state.previewLoading ? h('div', { className: 'rb-s', role: 'status' }, t('library.previewLoading')) : null,
+        state.previewError
+          ? h('div', { className: 'rb-s rb-error', role: 'alert' }, t('library.previewFailed', { message: state.previewError }))
+          : null,
+        state.preview ? h(
+          'section',
+          { className: 'rb-sec rb-library-preview', role: 'region', 'aria-label': state.preview.name },
+          h(
+            'div',
+            { className: 'rb-library-toolbar' },
+            h('div', { className: 'rb-t' }, state.preview.name),
+            h('span', { className: 'rb-library-size' }, formatAttachmentSize(state.preview.size)),
+          ),
+          kind === 'image'
+            ? h('img', { src: `data:${libraryMime(state.preview.name)};base64,${state.preview.data}`, alt: state.preview.name })
+            : kind === 'text'
+              ? h('pre', null, base64ToText(state.preview.data))
+              : h('div', { className: 'rb-s' }, t('library.previewUnavailable')),
+          h(
+            'div',
+            { className: 'rb-library-actions' },
+            h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: close }, t('library.close')),
+            h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('library.download')),
+          ),
+        ) : null,
+      )
+    }
+
     function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash, editRequest = null, onEditRequestHandled }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
@@ -4868,7 +5075,6 @@ window.__ModuleLoader__.load({
       const [routineBusy, setRoutineBusy] = useState(false)
       const [routineError, setRoutineError] = useState('')
       const canEditRoutines = bot.source === 'real' && !bot.archived
-      const showLibrary = bot.source !== 'real'
       const showRecent = bot.source !== 'real'
       const submitRoutine = async () => {
         const title = routineTitle.trim()
@@ -5047,13 +5253,13 @@ window.__ModuleLoader__.load({
             }, t('details.delete')),
           ),
         ) : null,
-        showLibrary ? h(
+        h(
           'div',
           { className: 'rb-tabs', role: 'tablist' },
           h('button', { type: 'button', className: tab === 'activity' ? 'rb-tab rb-active' : 'rb-tab', role: 'tab', 'aria-selected': tab === 'activity' ? 'true' : 'false', onClick: () => onTab('activity') }, t('details.activity')),
           h('button', { type: 'button', className: tab === 'library' ? 'rb-tab rb-active' : 'rb-tab', role: 'tab', 'aria-selected': tab === 'library' ? 'true' : 'false', onClick: () => onTab('library') }, t('details.library')),
-        ) : null,
-        tab !== 'library' || !showLibrary ? h(
+        ),
+        tab !== 'library' ? h(
           'div',
           { className: 'rb-sections' },
           h(ComputerBlock, {
@@ -5189,7 +5395,7 @@ window.__ModuleLoader__.load({
             ) : null,
           ),
           h(UsageBlock, { t, catalog, low, overview, configured, error: usageError, preview: usagePreview }),
-        ) : h(
+        ) : bot.source === 'real' ? h(RealLibrary, { t, bot }) : h(
           'div',
           { className: 'rb-sections' },
           bot.library.length ? groups.map(([group, labelKey]) => {

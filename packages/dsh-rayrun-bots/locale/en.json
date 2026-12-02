@@ -196,8 +196,18 @@
     "today": "Today",
     "week": "This week",
     "older": "Older",
+    "files": "Files",
+    "refresh": "Refresh",
+    "loading": "Loading the library…",
+    "loadFailed": "Could not load the library: {message}",
+    "retry": "Retry",
+    "previewLoading": "Loading the file…",
+    "previewFailed": "Could not load this file: {message}",
+    "previewUnavailable": "Preview is not available for this file type. Download it to open.",
+    "download": "Download",
+    "close": "Close",
     "empty": "No artifacts yet.",
-    "emptyHint": "Files your bot saves in the workspace show up here."
+    "emptyHint": "Files your bot saves in its library folder show up here."
   },
   "routine": {
     "empty": "No routines yet.",

@@ -24,8 +24,9 @@ Settings 的语言行把选择写回 DSH。相关：[client-plan.md](../plans/cl
    的行，带最新摘要和时间。关注状态是一个小点，不是徽章墙。
 3. **对话是 markdown。** Bot 回复读起来像同事写的更新——短段落、列表、code span——
    不是卡片 dashboard。日期变化时出现时间戳分隔。
-4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）。Library 是
-   P1；真实 bot 不显示未接通的 Recent/Library，只保留已接通的区块，不放假按钮。
+4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）和 Library。
+   Library 已在 2026-12-02 接通真实 bot：列出云工作区 `library/` 里的产物，文本/图片
+   预览、文件下载；Recent 仍是样本，真实 bot 不显示。不放假按钮。
 5. **审批是内联卡。** 外部动作停在对话里，带警告行和 `Deny` / `Allow once`；聊天列表
    给需要关注的 bot 显示一个点。v0.1 没有专用 inbox。
 6. **温暖、低对比的浅色。** 米白画布、白色卡片、细线边框、近黑文字；颜色只用于警告、
@@ -152,11 +153,13 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
   用 `?low-balance=1` 预览。Settings 中的低余额阈值仅本次会话生效，刷新后回到默认值；
   idle stop 与通知尚未持久化，不在 v0.1 设置里显示。
 
-**Library** 把产物分组为 Today / This week / Older；每行是文件、图片或链接，带一行
-灰色副标题。v0.1 为 P1。
+**Library** 对真实 bot 通过 host `library.list/read` 列出云工作区
+`.rayrun/bots/<id>/library/` 里的文件：显示文件名和大小，文本/图片可预览，文件可下载；
+没有产物时显示空态，刷新按钮重新拉取。示例 bot 的 Library 仍把样本产物分组为
+Today / This week / Older。
 
 有内容的分区在标题旁显示条目数。库内样本的 Recent/Upcoming/Library 为空时渲染虚线块；
-真实 bot 的 Recent/Library 尚未接通时不渲染空态，只显示已接通的区块，不放无效按钮。
+真实 bot 的 Recent 仍不显示，Library 显示真实空态，不放无效按钮。
 
 ### 2.4 新建 bot
 
