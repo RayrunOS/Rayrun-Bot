@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { apply } from '../index.js'
+import { ATTACHMENT_MAX_BYTES } from '../lib/attachments.js'
 import { openApprovalStore } from '../lib/approvals.js'
 import { openBotStore } from '../lib/bots.js'
 import { openSessionStore } from '../lib/sessions.js'
@@ -380,6 +381,10 @@ async function withState(fn) {
 
 function post(action, payload, headers = {}) {
   return { action, body: JSON.stringify({ action, ...payload }), headers }
+}
+
+function uploadPath(botId, name) {
+  return `${ROUTE}/attachments?botId=${encodeURIComponent(botId)}&name=${encodeURIComponent(name)}`
 }
 
 const FAKE_RUNTIME = {
@@ -1278,6 +1283,95 @@ check('a host proposal can approve a typed action and fails closed without Rayru
   assert.equal(got.json.approval.execution.state, 'failed')
 }))
 
+
+check('attachments upload, attach to a turn, and are removed after it', () => withState(async (home) => {
+  let seen
+  const runtime = {
+    ...FAKE_RUNTIME,
+    async run(input) {
+      seen = input
+      return { text: 'ok' }
+    },
+  }
+  const { handler } = hostFor({ runtime })
+  const created = await request(handler, post('bots.create', {
+    name: 'Attach Bot', label: 'Reads files', instructions: 'Read the attachment.',
+  }))
+  const botId = created.json.bot.id
+  const uploaded = await request(handler, { path: uploadPath(botId, 'Notes.txt'), body: 'hello file' })
+  assert.equal(uploaded.status, 200)
+  assert.equal(uploaded.json.attachment.name, 'Notes.txt')
+  assert.equal(uploaded.json.attachment.size, 10)
+  const directory = path.join(home, 'state', 'rayrun-bot', 'attachments', botId, uploaded.json.attachment.id)
+  assert.ok(existsSync(directory), 'the upload was staged under the state root')
+
+  const sent = await request(handler, post('session.send', {
+    botId,
+    text: '',
+    attachmentIds: [uploaded.json.attachment.id],
+  }))
+  assert.equal(sent.status, 200)
+  assert.deepEqual(sent.json.message.attachments, [
+    { id: uploaded.json.attachment.id, name: 'Notes.txt', size: 10 },
+  ])
+  const settled = await waitForSession(handler, botId, (json) => (
+    json.session?.state === 'idle' && json.messages?.some((message) => message.role === 'bot')
+  ))
+  const user = settled.json.messages.find((message) => message.role === 'user')
+  assert.deepEqual(user.attachments, sent.json.message.attachments)
+  assert.equal(seen.attachments.length, 1)
+  assert.equal(seen.attachments[0].name, 'Notes.txt')
+  assert.ok(seen.attachments[0].localPath.startsWith(directory))
+  for (let attempt = 0; attempt < 50 && existsSync(directory); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.equal(existsSync(directory), false, 'staged files are removed after the turn')
+}))
+
+check('attachments fail closed on upload errors and unsupported runtimes', () => withState(async () => {
+  const { handler } = hostFor({ runtime: { ...FAKE_RUNTIME, supportsAttachments: false } })
+  const created = await request(handler, post('bots.create', {
+    name: 'No Files', label: 'Refuses files', instructions: 'Refuse.',
+  }))
+  const botId = created.json.bot.id
+
+  const unknown = await request(handler, { path: uploadPath('missing-bot', 'x.txt'), body: 'x' })
+  assert.equal(unknown.status, 404)
+  assert.equal(unknown.json.error.code, 'E_BOT_UNKNOWN')
+
+  const tooLarge = await request(handler, {
+    path: uploadPath(botId, 'big.bin'),
+    body: 'x'.repeat(ATTACHMENT_MAX_BYTES + 1),
+  })
+  assert.equal(tooLarge.status, 413)
+  assert.equal(tooLarge.json.error.code, 'E_ATTACHMENT_TOO_LARGE')
+
+  const invalid = await request(handler, { path: uploadPath(botId, ''), body: 'x' })
+  assert.equal(invalid.status, 400)
+  assert.equal(invalid.json.error.code, 'E_ATTACHMENT_INVALID')
+
+  const cross = await request(handler, {
+    path: uploadPath(botId, 'x.txt'),
+    body: 'x',
+    headers: { origin: 'http://evil.example', host: '127.0.0.1:53109' },
+  })
+  assert.equal(cross.status, 403)
+
+  const uploaded = await request(handler, { path: uploadPath(botId, 'x.txt'), body: 'x' })
+  assert.equal(uploaded.status, 200)
+  const sent = await request(handler, post('session.send', {
+    botId,
+    text: 'read it',
+    attachmentIds: [uploaded.json.attachment.id],
+  }))
+  assert.equal(sent.status, 409)
+  assert.equal(sent.json.error.code, 'E_ATTACHMENTS_UNSUPPORTED')
+
+  await request(handler, post('bots.archive', { id: botId }))
+  const archived = await request(handler, { path: uploadPath(botId, 'x.txt'), body: 'x' })
+  assert.equal(archived.status, 409)
+  assert.equal(archived.json.error.code, 'E_BOT_ARCHIVED')
+}))
 
 let failed = 0
 for (const { name, fn } of checks) {

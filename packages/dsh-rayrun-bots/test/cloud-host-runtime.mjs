@@ -162,6 +162,37 @@ check('start uploads one task and returns a detached record', async () => {
   assert.equal(hostRuntimeName(), 'bot-host')
 })
 
+check('uploads attachments before the task and lists their cloud paths', async () => {
+  const { root, runtime, uploads } = setup()
+  const localPath = path.join(root, 'Notes.txt')
+  writeFileSync(localPath, 'hello file')
+  const started = await runtime.start({
+    bot,
+    text: '',
+    history: [],
+    messageSeq: 1,
+    botId: bot.id,
+    stateRoot: root,
+    attachments: [{
+      id: 'att-00000000-0000-4000-8000-000000000000',
+      name: 'Notes.txt',
+      size: 10,
+      storedName: 'Notes.txt',
+      localPath,
+    }],
+  })
+  const attachmentUpload = uploads.find((item) => String(item.path).includes('/uploads/'))
+  assert.ok(attachmentUpload, 'the attachment was uploaded')
+  assert.equal(attachmentUpload.local_path, localPath)
+  assert.match(attachmentUpload.path, new RegExp(`^\\.rayrun/bots/${bot.id}/uploads/${started.taskId}/att-`))
+  const inbox = uploads.find((item) => String(item.path).includes('/inbox/'))
+  assert.ok(inbox, 'the task was written')
+  assert.ok(uploads.indexOf(attachmentUpload) < uploads.indexOf(inbox), 'attachment upload precedes the inbox task')
+  const task = JSON.parse(inbox.text)
+  assert.match(task.text, /Attached files/)
+  assert.match(task.text, /Notes\.txt \(10 bytes\): \/workspace\/\.rayrun\/bots\/echo-bot\/uploads\//)
+})
+
 check('uses the machine credential when none is configured', async () => {
   const { root, runtime, state } = setup({ credentials: [], machineCredentials: ['machine-credential'] })
   await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })

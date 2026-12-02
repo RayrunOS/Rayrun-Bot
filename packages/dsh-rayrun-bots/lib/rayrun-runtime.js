@@ -20,7 +20,10 @@ const AGENT_TIMEOUT_SECONDS = 900
 const HISTORY_MAX_BYTES = 24 * 1024
 
 function formatMessage(message) {
-  if (message.role === 'user') return `User: ${message.text}`
+  const attached = Array.isArray(message.attachments) && message.attachments.length > 0
+    ? ` [attachments: ${message.attachments.map((item) => item.name).join(', ')}]`
+    : ''
+  if (message.role === 'user') return `User: ${message.text}${attached}`
   if (message.role === 'bot') return `Bot: ${message.text}`
   return `System (${message.code ?? 'error'}): ${message.text}`
 }
@@ -39,7 +42,7 @@ function resultDetail(result) {
  */
 export function buildPrompt({
   bot, text, history = [], messageSeq, proposalHint = false, proposalMachine = '',
-  approvalContext = '', roster = null, primary = false, overLimit = 0,
+  approvalContext = '', roster = null, primary = false, overLimit = 0, attachments = [],
 } = {}) {
   const name = typeof bot?.name === 'string' && bot.name.trim() ? bot.name.trim() : 'the bot'
   const label = typeof bot?.label === 'string' ? bot.label.trim() : ''
@@ -120,7 +123,13 @@ export function buildPrompt({
     transcript,
     ...(approvalContext ? ['', 'Recent approval outcomes:', approvalContext] : []),
     '',
-    `User: ${String(text ?? '').trim()}`,
+    `User: ${String(text ?? '').trim() || (Array.isArray(attachments) && attachments.length > 0 ? '(No message; see attached files.)' : '')}`,
+    ...(Array.isArray(attachments) && attachments.length > 0 ? [
+      '',
+      'Attached files (already on this computer):',
+      ...attachments.map((item) => `- ${item.name} (${item.size} bytes): ${item.path}`),
+      'Read the files before answering. Do not claim their contents without reading them.',
+    ] : []),
     '',
     `Reply as ${name} to the user's latest message. Work inside the cloud computer. Do not send, publish, spend, create or destroy computers, or touch another machine without an explicit user decision; if the decision is missing, ask and stop. Never claim work you have not verified.`,
     ...(proposalHint ? [
@@ -153,10 +162,14 @@ export function createRayrunAgentRuntime({ getTools, getOrigin, fetchImpl = glob
   return {
     contract: RUNTIME_CONTRACT_VERSION,
     name: 'rayrun-agent',
+    supportsAttachments: false,
     get available() {
       return typeof agentTool()?.execute === 'function'
     },
-    async run({ bot, text, history = [], messageSeq } = {}) {
+    async run({ bot, text, history = [], messageSeq, attachments = [] } = {}) {
+      if (Array.isArray(attachments) && attachments.length > 0) {
+        throw rayrunFailure(ERROR_CODES.attachmentsUnsupported, 'This runtime does not support file attachments; no turn was sent.')
+      }
       const tool = agentTool()
       if (typeof tool?.execute !== 'function') {
         throw rayrunFailure(ERROR_CODES.runtimeUnavailable, 'dsh-rayrun-computer is missing the rayrun_agent tool; no turn was sent.')

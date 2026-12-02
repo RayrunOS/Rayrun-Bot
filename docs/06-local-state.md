@@ -123,6 +123,9 @@ $DSH_HOME/state/rayrun-bot/
 │   ├── approval-results/    # 待上传云端的决定/执行结果 outbox
 │   ├── workspace.json       # 绑定 workspace 的镜像元数据（源 id/path、状态、计数）
 │   └── workspace/           # detached task 的本地 git checkout；绑定 bot 每次任务前镜像；.dsh/ 被忽略
+├── attachments/<botId>/<attachmentId>/
+│   ├── meta.json            # 原始文件名、大小、存储名；不含内容
+│   └── <storedName>         # 同源上传的文件，mode 600；turn 后删除
 ├── mirror/
 │   └── bots/<botId>/
 │       ├── bot.json         # 机器定义的副本（只读）
@@ -155,6 +158,7 @@ $DSH_HOME/state/rayrun-bot/
 | `bots/<id>/approval-results/<id>.json` | 本地 host（待上传云端的结果） | 本地 bridge | 否 | 上传后删除 | 否（审计） |
 | `bots/<id>/workspace.json` | host（绑定/镜像） | host | 否 | 绑定生命周期 | 是（可从源重建） |
 | `bots/<id>/workspace/` | host（初始化/镜像）/依赖的 `dsh.start`（任务 push） | 依赖 worker | 否 | 任务生命周期 | 是（任务结果进入 transcript） |
+| `attachments/<botId>/<attachmentId>/` | 本地 host（同源 upload） | host、runtime | 否 | turn 尝试后删除；崩溃后 24h prune | 是；云端副本独立 |
 | `mirror/bots/<id>/` | host | client、host | 否 | 最近状态 | 是，从机器 |
 | `cache/*.json` | host | client、host | 否 | 上述 TTL | 是 |
 

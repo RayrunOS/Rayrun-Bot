@@ -479,6 +479,23 @@ export function createCloudHostRuntime({
     }
   }
 
+  async function uploadFile(sandbox, relative, localPath) {
+    const tool = filesTool()
+    if (tool === undefined) {
+      throw rayrunFailure(ERROR_CODES.runtimeUnavailable, 'dsh-rayrun-computer is missing the rayrun_files tool; no turn was sent.')
+    }
+    try {
+      await tool.execute({
+        action: 'upload',
+        sandbox,
+        path: relative,
+        local_path: localPath,
+      }, { signal: AbortSignal.timeout(120_000) })
+    } catch (error) {
+      throw toolFailure(error)
+    }
+  }
+
   async function readFile(sandbox, relative) {
     const tool = filesTool()
     if (tool === undefined) {
@@ -520,13 +537,14 @@ export function createCloudHostRuntime({
     contract: RUNTIME_CONTRACT_VERSION,
     name: 'rayrun-cloud-host',
     detached: true,
+    supportsAttachments: true,
     get available() {
       return supported && Boolean(getOrigin?.()) && filesTool() !== undefined
     },
     get machineName() {
       return pinnedMachine ?? null
     },
-    async start({ bot, text, history = [], messageSeq, origin, botId, stateRoot } = {}) {
+    async start({ bot, text, history = [], messageSeq, origin, botId, stateRoot, attachments = [] } = {}) {
       if (typeof botId !== 'string' || botId === '') throw rayrunFailure(ERROR_CODES.runtimeUnavailable, 'botId is required.')
       const totalStartedAt = Date.now()
       // Bound and fail closed before touching the machine or the host.
@@ -536,11 +554,23 @@ export function createCloudHostRuntime({
       timing('prepare-host', prepareStartedAt, { botId })
       const taskId = `task-${randomUUID()}`
       const paths = filePaths(botId, taskId)
+      const remoteAttachments = attachments.map((item) => ({
+        ...item,
+        path: `/workspace/.rayrun/bots/${botId}/uploads/${taskId}/${item.id}-${item.storedName}`,
+      }))
+      for (const item of remoteAttachments) {
+        await uploadFile(
+          machine.name || machine.id,
+          `.rayrun/bots/${botId}/uploads/${taskId}/${item.id}-${item.storedName}`,
+          item.localPath,
+        )
+      }
       const prompt = buildPrompt({
         bot,
         text,
         history,
         messageSeq,
+        attachments: remoteAttachments,
         proposalHint: true,
         proposalMachine: machineRef(machine),
         approvalContext: approvalContextFor(stateRoot, botId),

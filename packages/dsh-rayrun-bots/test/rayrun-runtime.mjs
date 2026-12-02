@@ -86,6 +86,20 @@ check('buildPrompt follows the bot, current turn and ordered history', () => {
   assert.match(prompt, /Do not send, publish, spend/)
 })
 
+check('buildPrompt lists attachments and handles an attachment-only turn', () => {
+  const prompt = buildPrompt({
+    bot: BOT,
+    text: '',
+    history: [],
+    messageSeq: 1,
+    attachments: [{ name: 'Notes.txt', size: 10, path: '/workspace/.rayrun/bots/x/uploads/t/Notes.txt' }],
+  })
+  assert.match(prompt, /No message; see attached files\./)
+  assert.match(prompt, /Attached files \(already on this computer\):/)
+  assert.match(prompt, /Notes\.txt \(10 bytes\): \/workspace\/\.rayrun\/bots\/x\/uploads\/t\/Notes\.txt/)
+  assert.match(prompt, /Read the files before answering/)
+})
+
 check('buildPrompt bounds old history from the end', () => {
   const history = Array.from({ length: 60 }, (_, index) => ({
     seq: index + 1,
@@ -187,6 +201,24 @@ check('the adapter calls rayrun_agent with the selected existing machine', async
   assert.equal(tools.calls[0].hasSignal, true)
   assert.match(tools.calls[0].args.prompt, /current question/)
   assert.doesNotMatch(tools.calls[0].args.prompt, /later queued question/)
+})
+
+check('the adapter refuses attachments before it calls the agent', async () => {
+  const tools = toolsWith(async () => ({ finished: true, text: 'should not run' }))
+  const runtime = createRayrunAgentRuntime({
+    getOrigin: () => 'http://127.0.0.1:1234',
+    getTools: () => tools,
+    fetchImpl: fetchWith(OVERVIEW),
+  })
+  assert.equal(runtime.supportsAttachments, false)
+  await expectCode(runtime.run({
+    bot: BOT,
+    text: 'read it',
+    history: [],
+    messageSeq: 1,
+    attachments: [{ name: 'Notes.txt', size: 10, localPath: '/tmp/Notes.txt' }],
+  }), ERROR_CODES.attachmentsUnsupported)
+  assert.equal(tools.calls.length, 0)
 })
 
 check('the adapter reports unavailable when the dependency tool is missing', async () => {

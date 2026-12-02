@@ -17,7 +17,7 @@ import path from 'node:path'
 import { ensureBotWorkspace } from './bot-workspace.js'
 import { ERROR_CODES } from './errors.js'
 import { buildPrompt } from './rayrun-runtime.js'
-import { createRayrunRpc, rayrunFailure } from './rayrun-rpc.js'
+import { createRayrunRpc, dependencyFailure, rayrunFailure } from './rayrun-rpc.js'
 import { RUNTIME_CONTRACT_VERSION } from './runtime.js'
 
 const TASK_TIMEOUT_SECONDS = 900
@@ -144,6 +144,32 @@ async function providerErrorHint(getTools, detached) {
  * @param {{ getOrigin?: () => string | undefined, getTools?: () => object, fetchImpl?: Function }} options
  */
 export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = globalThis.fetch } = {}) {
+  function filesTool() {
+    try {
+      const tool = getTools?.()?.get?.('rayrun_files')
+      return typeof tool?.execute === 'function' ? tool : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  async function uploadAttachment(sandbox, relative, localPath) {
+    const tool = filesTool()
+    if (tool === undefined) {
+      throw rayrunFailure(ERROR_CODES.runtimeUnavailable, 'dsh-rayrun-computer is missing the rayrun_files tool; no turn was sent.')
+    }
+    try {
+      await tool.execute({
+        action: 'upload',
+        sandbox,
+        path: relative,
+        local_path: localPath,
+      }, { signal: AbortSignal.timeout(120_000) })
+    } catch (error) {
+      throw dependencyFailure(error)
+    }
+  }
+
   const rpc = createRayrunRpc({ getOrigin, fetchImpl })
 
   return {
@@ -151,11 +177,12 @@ export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = g
     name: 'rayrun-detached',
     detached: true,
     usesLocalWorkspace: true,
+    supportsAttachments: true,
     get available() {
       return Boolean(getOrigin?.())
     },
     async start({
-      bot, text, history = [], messageSeq, botId, stateRoot,
+      bot, text, history = [], messageSeq, botId, stateRoot, attachments = [],
       rememberedImage, rememberedComputer,
     } = {}) {
       const machine = await rpc.resolveMachine()
@@ -164,8 +191,20 @@ export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = g
         computer: rememberedComputer,
       })
       const localDir = ensureBotWorkspace(stateRoot, botId, { name: bot?.name, workspace: bot?.workspace })
+      const taskId = `task-${randomUUID()}`
+      const remoteAttachments = attachments.map((item) => ({
+        ...item,
+        path: `/workspace/.rayrun/bots/${botId}/uploads/${taskId}/${item.id}-${item.storedName}`,
+      }))
+      for (const item of remoteAttachments) {
+        await uploadAttachment(
+          machine.name || machine.id,
+          `.rayrun/bots/${botId}/uploads/${taskId}/${item.id}-${item.storedName}`,
+          item.localPath,
+        )
+      }
       const objective = [
-        buildPrompt({ bot, text, history, messageSeq }),
+        buildPrompt({ bot, text, history, messageSeq, attachments: remoteAttachments }),
         '',
         'Write the user-facing reply to `reply.md` in this task\'s result directory (`.dsh/results/<task id>/reply.md`). Do not write the reply anywhere else.',
       ].join('\n')
@@ -179,7 +218,7 @@ export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = g
         objective,
         acceptance,
         context: `The turn came from the Bots UI for bot ${botId}. reply.md is the only user-facing output.`,
-        task_id: `task-${randomUUID()}`,
+        task_id: taskId,
         timeout: TASK_TIMEOUT_SECONDS,
       }, { timeoutMs: 240_000 })
       if (typeof body.task_id !== 'string' || body.task_id.trim() === '') {

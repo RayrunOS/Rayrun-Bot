@@ -34,6 +34,8 @@
     "balanceLow": "The Rayrun balance is low. Add credit before sending.",
     "queueFull": "Too many messages are queued. Wait for a reply.",
     "messageInvalid": "That message can't be sent: it is empty, too long, or invalid.",
+    "attachmentTooLarge": "An attachment is too large (max 10 MiB per file, 25 MiB total).",
+    "attachmentsUnsupported": "File attachments need the cloud host runtime; update dsh-rayrun-computer or remove the files.",
     "historyFailed": "Could not load this conversation. Reload the page to retry.",
     "turnTimeout": "The page stopped waiting, but the cloud turn may still be running. Refresh to check the result.",
     "turnInterrupted": "The previous turn was interrupted. Send it again.",
@@ -275,7 +277,16 @@
   },
   "composer": {
     "placeholder": "Message {name}…",
-    "send": "Send"
+    "send": "Send",
+    "attach": "Attach files",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {name}",
+    "uploading": "Uploading files…",
+    "uploadFailed": "Could not upload the attachment. Try again.",
+    "fileTooLarge": "{name} is larger than 10 MiB.",
+    "totalTooLarge": "Attachments can total at most 25 MiB.",
+    "tooManyFiles": "Attach at most 5 files.",
+    "emptyFile": "{name} is empty."
   },
   "usage": {
     "balanceLine": "Balance {balance} · {hours} machine-hours",

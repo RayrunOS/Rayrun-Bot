@@ -113,7 +113,10 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 - 通知在 composer 上方以一行带点的形式出现。该行跟随电脑状态——重连中（琥珀）、
   休眠（安静）、连不上（红）——电脑在线时不存在；flash 消息会覆盖它。
 - Composer：多行输入框（Enter 发送，Shift+Enter 换行，高度随内容增长）、深色圆形发送。
-  创建 bot 后 composer 获得焦点。v0.1 不显示附件按钮。
+  创建 bot 后 composer 获得焦点。真实 bot 显示附件按钮（回形针）：最多 5 个文件、单文件
+  ≤10 MiB、总计 ≤25 MiB；选中后在上方显示文件名/大小 chip，可逐个移除；纯附件消息
+  也可以发送。发送时先上传到 host，再随消息上传到 bot 的云工作区；消息历史只显示
+  chip，不显示文件内容。示例 bot 不显示附件按钮。
 
 ### 2.3 详情面板
 
@@ -248,7 +251,7 @@ Retry。语言行提供简体中文和 English，中文在前；选择后通过 
 | `Conversation` | 中栏 | C2 | markdown 消息、日期分隔 |
 | `ApprovalCard` | 对话 | C3 | Deny / Allow once、警告、来源、元数据 |
 | `DraftCard` | 对话 | C3 | 可编辑，Discard / Send |
-| `Composer` | 中栏 | C2 | 多行输入、发送、禁用原因；v0.1 无附件 |
+| `Composer` | 中栏 | C2 | 多行输入、发送、禁用原因、附件 chip（真实 bot） |
 | `Notice` | 中栏 | C1 | composer 上方一行 |
 | `DetailsPanel` | 右栏 | C3 | 资料、标签页 |
 | `ReceiptCard` | activity | C3 | 任务、状态、时间、产物、花费 |

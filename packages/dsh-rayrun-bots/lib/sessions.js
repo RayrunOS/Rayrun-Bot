@@ -21,6 +21,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { assertBotId } from './bot-schema.js'
+import { ATTACHMENT_ID, ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_FILES, removeAttachments, resolveAttachments } from './attachments.js'
 import { ERROR_CODES } from './errors.js'
 import { writeJsonAtomic } from './local-store.js'
 import { ROUTINE_SYNTHETIC_SEQ_BASE, readRoutineResults } from './routine-results.js'
@@ -92,6 +93,39 @@ function textOf(value, field = 'text') {
   return result
 }
 
+/** Public attachment references persisted with a user message or queue item. */
+function attachmentRefs(value, field) {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length > ATTACHMENT_MAX_FILES) {
+    fail(`${field} must be an array of at most ${ATTACHMENT_MAX_FILES} attachments.`, { field })
+  }
+  return value.map((item) => {
+    if (!isObject(item) || typeof item.id !== 'string' || !ATTACHMENT_ID.test(item.id)) {
+      fail(`${field}.id is invalid.`, { field })
+    }
+    if (typeof item.name !== 'string' || item.name.trim() === '' || [...item.name].length > 200 || CONTROL.test(item.name)) {
+      fail(`${field}.name is invalid.`, { field })
+    }
+    if (!Number.isInteger(item.size) || item.size < 1 || item.size > ATTACHMENT_MAX_BYTES) {
+      fail(`${field}.size is invalid.`, { field })
+    }
+    return { id: item.id, name: item.name, size: item.size }
+  })
+}
+
+/** A user turn may be empty only when it carries attachments. */
+function userTextOf(value, field, attachments) {
+  if (typeof value !== 'string') fail(`${field} must be a string.`, { field })
+  const result = value.trim()
+  const hasAttachments = Array.isArray(attachments) && attachments.length > 0
+  if (result === '' && !hasAttachments) fail(`${field} is required.`, { field })
+  if (CONTROL.test(result)) fail(`${field} contains control characters.`, { field })
+  if (Buffer.byteLength(result, 'utf8') > MESSAGE_MAX_BYTES) {
+    fail(`${field} exceeds ${MESSAGE_MAX_BYTES} bytes.`, { field })
+  }
+  return result
+}
+
 function imageValue(value, field) {
   const image = textOf(value, field)
   if ([...image].length > IMAGE_MAX) fail(`${field} is too long.`, { field })
@@ -109,8 +143,12 @@ function validateMessage(value) {
   if (!Number.isInteger(value.seq) || value.seq < 1) fail('message.seq must be a positive integer.')
   const at = isoOf(value.at, 'message.at')
   if (!['user', 'bot', 'system'].includes(value.role)) fail('message.role is invalid.')
-  const text = textOf(value.text, 'message.text')
-  const message = { seq: value.seq, at, role: value.role, text }
+  const attachments = attachmentRefs(value.attachments, 'message.attachments')
+  if (attachments !== undefined && value.role !== 'user') {
+    fail('Only a user message may carry attachments.', { field: 'message.attachments' })
+  }
+  const text = userTextOf(value.text, 'message.text', attachments)
+  const message = { seq: value.seq, at, role: value.role, text, ...(attachments === undefined ? {} : { attachments }) }
   if (value.role === 'system') {
     if (typeof value.code !== 'string' || !value.code.startsWith('E_')) {
       fail('A system message must carry an error code.')
@@ -169,10 +207,12 @@ function validateQueueItem(value) {
   if (!isObject(value)) fail('A session queue item must be a JSON object.')
   if (!Number.isInteger(value.seq) || value.seq < 1) fail('queue.seq must be a positive integer.')
   const origin = originOf(value.origin, 'queue.origin')
+  const attachments = attachmentRefs(value.attachments, 'queue.attachments')
   return {
     seq: value.seq,
     at: isoOf(value.at, 'queue.at'),
-    text: textOf(value.text, 'queue.text'),
+    text: userTextOf(value.text, 'queue.text', attachments),
+    ...(attachments === undefined ? {} : { attachments }),
     ...(origin === undefined ? {} : { origin }),
   }
 }
@@ -430,7 +470,7 @@ export function openSessionStore(stateRoot) {
     }
   }
 
-  function enqueue(id, text, { now = Date.now(), origin = 'chat' } = {}) {
+  function enqueue(id, text, { now = Date.now(), origin = 'chat', attachments } = {}) {
     const botId = assertBotId(id)
     if (!botExists(botId)) {
       const error = new Error(`Unknown bot: ${botId}.`)
@@ -438,7 +478,8 @@ export function openSessionStore(stateRoot) {
       throw error
     }
     const at = isoNow(now)
-    const content = textOf(text)
+    const refs = attachmentRefs(attachments, 'attachments')
+    const content = userTextOf(text, 'text', refs)
     const messageOrigin = originOf(origin, 'origin') ?? 'chat'
     let session = load(botId)
     if (session === null) {
@@ -463,6 +504,7 @@ export function openSessionStore(stateRoot) {
       at,
       role: 'user',
       text: content,
+      ...(refs === undefined ? {} : { attachments: refs }),
       ...(messageOrigin === 'chat' ? {} : { origin: messageOrigin }),
     }
     appendMessage(root, botId, message)
@@ -474,7 +516,13 @@ export function openSessionStore(stateRoot) {
       lastSeq: message.seq,
       queue: [
         ...session.queue,
-        { seq: message.seq, at, text: content, ...(messageOrigin === 'chat' ? {} : { origin: messageOrigin }) },
+        {
+          seq: message.seq,
+          at,
+          text: content,
+          ...(refs === undefined ? {} : { attachments: refs }),
+          ...(messageOrigin === 'chat' ? {} : { origin: messageOrigin }),
+        },
       ],
       createdAt: session.createdAt,
       updatedAt: at,
@@ -876,8 +924,10 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
     for (;;) {
       const next = store.shift(botId)
       if (next === null) return
+      const attachmentIds = (next.item.attachments ?? []).map((item) => item.id)
       try {
         const bot = getBot(botId)
+        const attachments = resolveAttachments(stateRoot, botId, attachmentIds)
         // Give the runtime the most recent window, not the oldest one.
         const { messages } = store.history(botId, { limit: HISTORY_MAX_LIMIT, tail: true })
         if (detachedCapable()) {
@@ -890,6 +940,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
             origin: next.item.origin,
             botId,
             stateRoot,
+            attachments,
             rememberedImage: store.image(botId),
             rememberedComputer: store.computer(botId),
           })
@@ -913,6 +964,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           sessionId: next.session.sessionId,
           messageSeq: next.item.seq,
           origin: next.item.origin,
+          attachments,
         })
         if (typeof reply?.text !== 'string' || reply.text.trim() === '') {
           const error = new Error('The runtime returned no text.')
@@ -927,6 +979,8 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           settleAcceptance(botId, next.item.seq, error)
         }
         return
+      } finally {
+        removeAttachments(stateRoot, botId, attachmentIds)
       }
     }
   }

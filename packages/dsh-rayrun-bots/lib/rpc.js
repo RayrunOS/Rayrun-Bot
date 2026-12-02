@@ -21,6 +21,22 @@ export function sendError(res, status, code, message) {
   sendJson(res, status, { ok: false, error: { code, message, status } })
 }
 
+/** Read a raw request body, capped in size. */
+export async function readRawBody(req, limit) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > limit) {
+      const error = new Error('Request body too large.')
+      error.status = 413
+      throw error
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
 /** Read and parse a JSON request body, capped in size. */
 export async function readJsonBody(req, limit) {
   let body = ''

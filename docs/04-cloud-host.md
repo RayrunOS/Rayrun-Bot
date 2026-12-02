@@ -147,6 +147,18 @@ host 决定/执行（ADR-019），云端凭据动作仍等待平台隔离（ADR-
 `queue/state/<itemId>.json`。**每个文件一个写者，不做共享 JSONL 追加**；平台文件 API
 目前没有可用的 CAS（[`08-integration.md`](08-integration.md) §4）。详见 ADR-003。
 
+### 3.3.1 用户附件
+
+- 浏览器经同源 `POST /plugins/rayrun-bots/attachments?botId=…&name=…` 上传原始字节；
+  host 校验 bot、数量（≤5）、单文件（≤10 MiB）、文件名/大小后落到本地 staging；
+  `session.send` 只携带 attachment id，transcript 只保存 `{id,name,size}`。
+- runtime 在写 inbox task 前用 `rayrun_files` 把附件上传到
+  `.rayrun/bots/<botId>/uploads/<taskId>/<attachmentId>-<name>`；prompt 里给出
+  `/workspace/...` 绝对路径、文件名和大小，bot 用文件工具读取，文件不进入模型上下文。
+- `rayrun-cloud-host` 和 `rayrun-detached` 支持；1.0.x 的 `rayrun_agent` 没有文件通道，
+  发送前以 `E_ATTACHMENTS_UNSUPPORTED` 失败关闭，不排队。
+- turn 尝试后删除本地 staging；云端副本保留到机器销毁。上传失败在写 task 前失败关闭。
+
 ### 3.4 Routine 调度（dev live；生产 E2E 已通过）
 
 cloudHost runtime 启用时，本地 DSH host 停用本地 scheduler，把每 bot 的

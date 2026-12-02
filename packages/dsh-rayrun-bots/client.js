@@ -62,6 +62,8 @@ window.__ModuleLoader__.load({
     "balanceLow": "The Rayrun balance is low. Add credit before sending.",
     "queueFull": "Too many messages are queued. Wait for a reply.",
     "messageInvalid": "That message can't be sent: it is empty, too long, or invalid.",
+    "attachmentTooLarge": "An attachment is too large (max 10 MiB per file, 25 MiB total).",
+    "attachmentsUnsupported": "File attachments need the cloud host runtime; update dsh-rayrun-computer or remove the files.",
     "historyFailed": "Could not load this conversation. Reload the page to retry.",
     "turnTimeout": "The page stopped waiting, but the cloud turn may still be running. Refresh to check the result.",
     "turnInterrupted": "The previous turn was interrupted. Send it again.",
@@ -303,7 +305,16 @@ window.__ModuleLoader__.load({
   },
   "composer": {
     "placeholder": "Message {name}…",
-    "send": "Send"
+    "send": "Send",
+    "attach": "Attach files",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {name}",
+    "uploading": "Uploading files…",
+    "uploadFailed": "Could not upload the attachment. Try again.",
+    "fileTooLarge": "{name} is larger than 10 MiB.",
+    "totalTooLarge": "Attachments can total at most 25 MiB.",
+    "tooManyFiles": "Attach at most 5 files.",
+    "emptyFile": "{name} is empty."
   },
   "usage": {
     "balanceLine": "Balance {balance} · {hours} machine-hours",
@@ -624,6 +635,8 @@ window.__ModuleLoader__.load({
     "balanceLow": "Rayrun 余额偏低，请先充值。",
     "queueFull": "排队消息太多，请等回复后再发送。",
     "messageInvalid": "这条消息无法发送：为空、过长或格式无效。",
+    "attachmentTooLarge": "附件过大（单文件最多 10 MiB，总计最多 25 MiB）。",
+    "attachmentsUnsupported": "当前 runtime 不支持附件；请更新 dsh-rayrun-computer 或移除文件。",
     "historyFailed": "无法加载这段对话。刷新页面后重试。",
     "turnTimeout": "页面已停止等待，但云端回合可能仍在运行。刷新页面查看结果。",
     "turnInterrupted": "上一回合被中断了。请重新发送。",
@@ -865,7 +878,16 @@ window.__ModuleLoader__.load({
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
-    "send": "发送"
+    "send": "发送",
+    "attach": "添加附件",
+    "attachments": "附件",
+    "removeAttachment": "移除 {name}",
+    "uploading": "正在上传附件…",
+    "uploadFailed": "附件上传失败，请重试。",
+    "fileTooLarge": "{name} 超过 10 MiB。",
+    "totalTooLarge": "附件总计不能超过 25 MiB。",
+    "tooManyFiles": "最多添加 5 个附件。",
+    "emptyFile": "{name} 是空文件。"
   },
   "usage": {
     "balanceLine": "余额 {balance} · {hours} 机时",
@@ -1314,12 +1336,23 @@ window.__ModuleLoader__.load({
 .rb-notice { margin: 0 34px 8px; max-width: 760px; align-self: center; width: 100%; color: #b45309; font-size: 11.5px; display: flex; gap: 7px; align-items: center; }
 .rb-notice.rb-quiet { color: #5b6472; }
 .rb-notice.rb-error { color: #b42318; }
-.rb-composer { max-width: 760px; width: 100%; align-self: center; display: flex; align-items: flex-end; gap: 8px; border: 1px solid #e4e8f0; background: #fff; border-radius: 14px; padding: 7px 8px 7px 10px; margin: 0 34px 18px; }
+.rb-composer-wrap { max-width: 760px; width: 100%; align-self: center; display: flex; flex-direction: column; gap: 6px; margin: 0 34px 18px; }
+.rb-composer { width: 100%; display: flex; align-items: flex-end; gap: 8px; border: 1px solid #e4e8f0; background: #fff; border-radius: 14px; padding: 7px 8px 7px 10px; }
 .rb-composer textarea { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13.5px; min-width: 0; resize: none; max-height: 140px; line-height: 1.5; padding: 4px 0; }
 .rb-composer textarea:focus { outline: none; }
 .rb-composer textarea::placeholder { color: #667085; }
+.rb-attachments, .rb-attach-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-attach-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: #eef2f8; border: 1px solid #e4e8f0; border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+.rb-attach-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-attach-size { color: #667085; font-size: 11px; }
+.rb-attach-remove { border: 0; background: transparent; color: #667085; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
+.rb-attach-remove:disabled { opacity: .45; cursor: default; }
+.rb-attach { width: 28px; height: 30px; border: 0; background: transparent; color: #667085; cursor: pointer; border-radius: 8px; display: grid; place-items: center; padding: 0; flex: none; }
+.rb-attach:hover { background: #f1f4f9; color: #0e2050; }
+.rb-attach:disabled { opacity: .45; cursor: default; }
 .rb-send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #0e2050; color: #fff; font-size: 13px; display: grid; place-items: center; padding: 0; flex: none; }
 .rb-send:hover { background: #16306e; }
+.rb-send:disabled { opacity: .45; cursor: default; }
 .rb-detail { background: #f7f8fa; border-left: 1px solid #eef1f6; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: auto; }
 .rb-profile { display: grid; justify-items: center; gap: 5px; padding: 22px 16px 12px; text-align: center; }
 .rb-tabs { display: flex; justify-content: center; gap: 22px; border-bottom: 1px solid #eef1f6; padding: 4px 16px 0; }
@@ -1855,6 +1888,10 @@ window.__ModuleLoader__.load({
       E_WORKSPACE_UNAVAILABLE: 'chat.workspaceUnavailable',
       E_WORKSPACE_SYNC: 'chat.workspaceSync',
       E_WORKSPACE_BUSY: 'workspace.busy',
+      E_ATTACHMENT_INVALID: 'chat.messageInvalid',
+      E_ATTACHMENT_TOO_LARGE: 'chat.attachmentTooLarge',
+      E_ATTACHMENT_UNKNOWN: 'chat.sendFailed',
+      E_ATTACHMENTS_UNSUPPORTED: 'chat.attachmentsUnsupported',
     }
 
     const RETRYABLE_SESSION_ERRORS = new Set(['E_HOST_DOWN', 'E_RUNTIME_UNAVAILABLE', 'E_TURN_POLL_TIMEOUT'])
@@ -1917,7 +1954,14 @@ window.__ModuleLoader__.load({
     }
 
     function sessionEntry(message, t) {
-      const entry = { id: `session-${message.seq}`, at: message.at, text: message.text }
+      const entry = {
+        id: `session-${message.seq}`,
+        at: message.at,
+        text: message.text,
+        ...(Array.isArray(message.attachments) && message.attachments.length > 0
+          ? { attachments: message.attachments.map(({ id, name, size }) => ({ id, name, size })) }
+          : {}),
+      }
       if (message.role === 'user') {
         if (message.from === 'superagent') {
           return {
@@ -2243,6 +2287,8 @@ window.__ModuleLoader__.load({
         contextMenu: null,
         editRequest: null,
         composer: '',
+        attachments: [],
+        uploading: false,
         flash: null,
         live: '',
         focusComposer: false,
@@ -2362,6 +2408,17 @@ window.__ModuleLoader__.load({
       if (id.startsWith('zh')) return 'zh'
       if (id.startsWith('en')) return 'en'
       return 'zh'
+    }
+
+    const ATTACHMENT_MAX_FILES = 5
+    const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+    const ATTACHMENT_MAX_TOTAL_BYTES = 25 * 1024 * 1024
+
+    function formatAttachmentSize(size) {
+      if (!Number.isFinite(size) || size < 0) return ''
+      if (size < 1024) return `${size} B`
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB`
+      return `${(size / (1024 * 1024)).toFixed(1)} MiB`
     }
 
     function useContainerWidth(ref) {
@@ -2823,6 +2880,7 @@ window.__ModuleLoader__.load({
         setState((current) => ({
           ...current,
           selectedId: id,
+          attachments: current.selectedId === id ? current.attachments : [],
           screen: 'chat',
           tab: 'activity',
           forceList: false,
@@ -3033,17 +3091,58 @@ window.__ModuleLoader__.load({
         }
       }, [selected?.id, selected?.source, host.status])
 
+      const attachFiles = (files) => {
+        const input = Array.from(files ?? [])
+        if (input.length === 0) return
+        setState((current) => {
+          const next = [...current.attachments]
+          let total = next.reduce((sum, item) => sum + item.size, 0)
+          let flash = null
+          for (const file of input) {
+            if (next.length >= ATTACHMENT_MAX_FILES) {
+              flash = t('composer.tooManyFiles')
+              break
+            }
+            if (!(file.size > 0)) {
+              flash = t('composer.emptyFile', { name: file.name })
+              continue
+            }
+            if (file.size > ATTACHMENT_MAX_BYTES) {
+              flash = t('composer.fileTooLarge', { name: file.name })
+              continue
+            }
+            if (total + file.size > ATTACHMENT_MAX_TOTAL_BYTES) {
+              flash = t('composer.totalTooLarge')
+              break
+            }
+            next.push({ key: uid('attach'), file, name: file.name, size: file.size })
+            total += file.size
+          }
+          return { ...current, attachments: next, flash: flash ?? current.flash }
+        })
+      }
+      const removeAttachment = (key) => {
+        setState((current) => ({
+          ...current,
+          attachments: current.attachments.filter((item) => item.key !== key),
+        }))
+      }
       const send = (override) => {
         const text = typeof override === 'string' ? override.trim() : state.composer.trim()
-        if (!text || !selected || selected.working || selected.archived) return
+        const draft = typeof override === 'string' || selected?.source !== 'real' ? [] : state.attachments
+        if ((!text && draft.length === 0) || !selected || selected.working || selected.archived || state.uploading) return
         const botId = selected.id
         const workingId = uid('working')
         const userId = uid('user')
         const at = new Date().toISOString()
-        const snippet = text.length > 48 ? `${text.slice(0, 47)}…` : text
-        setState((current) => ({
+        const displayAttachments = draft.map((item) => ({ name: item.name, size: item.size }))
+        const snippetText = text || displayAttachments.map((item) => item.name).join(', ')
+        const snippet = snippetText.length > 48 ? `${snippetText.slice(0, 47)}…` : snippetText
+        const showWorking = () => setState((current) => ({
           ...current,
           composer: typeof override === 'string' ? current.composer : '',
+          attachments: typeof override === 'string' ? current.attachments : [],
+          uploading: false,
           flash: null,
           live: t('chat.sending'),
           bots: current.bots.map((bot) => {
@@ -3056,36 +3155,93 @@ window.__ModuleLoader__.load({
               snippetKey: null,
               time: clock(),
               timeKey: null,
-              messages: [...bot.messages, { id: userId, kind: 'user', text, at }, { id: workingId, kind: 'working' }],
+              messages: [
+                ...bot.messages,
+                {
+                  id: userId,
+                  kind: 'user',
+                  text,
+                  at,
+                  ...(displayAttachments.length === 0 ? {} : { attachments: displayAttachments }),
+                },
+                { id: workingId, kind: 'working' },
+              ],
             }
           }),
         }))
         if (selected.source === 'real') {
           void (async () => {
+            const attachmentIds = []
+            let workingShown = false
             try {
-              const body = await hostRpc('session.send', { botId, text })
+              if (draft.length > 0) {
+                setState((current) => ({ ...current, uploading: true, live: t('composer.uploading') }))
+                for (const item of draft) {
+                  const response = await fetch(
+                    `/plugins/rayrun-bots/attachments?botId=${encodeURIComponent(botId)}&name=${encodeURIComponent(item.name)}`,
+                    {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/octet-stream' },
+                      body: item.file,
+                    },
+                  )
+                  const body = await response.json().catch(() => null)
+                  if (!response.ok || body?.ok !== true || typeof body?.attachment?.id !== 'string') {
+                    const error = new Error(body?.error?.message || t('composer.uploadFailed'))
+                    error.code = body?.error?.code || 'E_ATTACHMENT_UPLOAD'
+                    throw error
+                  }
+                  attachmentIds.push(body.attachment.id)
+                }
+              }
+              showWorking()
+              workingShown = true
+              const body = await hostRpc('session.send', {
+                botId,
+                text,
+                ...(attachmentIds.length === 0 ? {} : { attachmentIds }),
+              })
               const cursor = Number.isInteger(body.message?.seq)
                 ? body.message.seq
                 : Number.isInteger(body.session?.lastSeq) ? body.session.lastSeq : 0
               const serverId = Number.isInteger(body.message?.seq) ? `session-${body.message.seq}` : null
+              const serverAttachments = Array.isArray(body.message?.attachments) ? body.message.attachments : null
               updateBot(botId, (bot) => ({
                 ...bot,
                 session: body.session ?? bot.session,
                 sessionCursor: cursor,
                 historyLoaded: true,
                 messages: serverId
-                  ? bot.messages.map((entry) => (entry.id === userId ? { ...entry, id: serverId } : entry))
+                  ? bot.messages.map((entry) => (entry.id === userId
+                    ? { ...entry, id: serverId, ...(serverAttachments === null ? {} : { attachments: serverAttachments }) }
+                    : entry))
                   : bot.messages,
               }))
               startPolling(botId, cursor)
             } catch (error) {
-              const message = sessionErrorText(t, error?.code, t('chat.sendFailed'))
-              updateBot(botId, (bot) => appendSessionError(bot, message, error?.code ?? 'E_INTERNAL', { retryText: text }))
-              setState((current) => ({ ...current, live: message }))
+              const message = sessionErrorText(
+                t,
+                error?.code,
+                error?.code === 'E_ATTACHMENT_UPLOAD' ? t('composer.uploadFailed') : t('chat.sendFailed'),
+              )
+              if (workingShown) {
+                updateBot(botId, (bot) => appendSessionError(bot, message, error?.code ?? 'E_INTERNAL', {
+                  retryText: text || undefined,
+                }))
+              }
+              setState((current) => ({
+                ...current,
+                uploading: false,
+                live: message,
+                flash: message,
+                composer: current.composer || text,
+                attachments: current.attachments.length > 0 ? current.attachments : draft,
+              }))
             }
           })()
           return
         }
+        showWorking()
         const timer = setTimeout(() => {
           replyTimers.current.delete(botId)
           setState((current) => ({
@@ -3667,6 +3823,10 @@ window.__ModuleLoader__.load({
         low,
         onComposer: (composer) => patch({ composer }),
         onSend: send,
+        attachments: state.attachments,
+        uploading: state.uploading,
+        onAttach: attachFiles,
+        onRemoveAttachment: removeAttachment,
         onDecide: decide,
         onContinue: () => send(t('approval.continuePrompt')),
         onView: () => flash(t('computer.desktopLater')),
@@ -4288,10 +4448,11 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Conversation({ t, state, bot, composerRef, onComposer, onSend, onDecide, onContinue, onView, onNew, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
+    function Conversation({ t, state, bot, composerRef, onComposer, onSend, attachments = [], uploading = false, onAttach, onRemoveAttachment, onDecide, onContinue, onView, onNew, machine, onStop, showListButton, showDetailButton, primaryIntro = false, setupMessage = '', rosterFull = false, onDismissPrimaryIntro, onSetup, onToggleList, onToggleDetail }) {
       const name = botName(bot, t)
       const job = botJob(bot, t)
       const threadRef = useRef(null)
+      const fileRef = useRef(null)
       useEffect(() => {
         const thread = threadRef.current
         if (thread) thread.scrollTop = thread.scrollHeight
@@ -4402,6 +4563,14 @@ window.__ModuleLoader__.load({
                   entry.origin === 'routine'
                     ? h('div', { className: 'rb-chip' }, t('routine.origin'))
                     : null,
+                  Array.isArray(entry.attachments) && entry.attachments.length > 0
+                    ? h('div', { className: 'rb-attach-list', role: 'list' }, entry.attachments.map((item, index) => h(
+                      'span',
+                      { key: `${entry.id}-${index}`, className: 'rb-attach-chip', role: 'listitem' },
+                      h('span', { className: 'rb-attach-name', title: item.name }, item.name),
+                      h('span', { className: 'rb-attach-size' }, formatAttachmentSize(item.size)),
+                    )))
+                    : null,
                   textOf(entry, t),
                 ),
               )
@@ -4466,23 +4635,81 @@ window.__ModuleLoader__.load({
         bot.archived ? h('div', { className: 'rb-archived-banner', role: 'status' }, t('chat.archived')) : null,
         h(
           'div',
-          { className: 'rb-composer' },
-          h('textarea', {
-            ref: composerRef,
-            rows: 1,
-            value: state.composer,
-            disabled: !!bot.working || bot.archived,
-            placeholder: bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
-            'aria-label': bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
-            onChange: (event) => onComposer(event.target.value),
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault()
-                onSend()
-              }
-            },
-          }),
-          h('button', { type: 'button', className: 'rb-send', disabled: !!bot.working || bot.archived, title: t('composer.send'), 'aria-label': t('composer.send'), onClick: onSend }, '↑'),
+          { className: 'rb-composer-wrap' },
+          attachments.length > 0 ? h(
+            'div',
+            { className: 'rb-attachments', role: 'list', 'aria-label': t('composer.attachments') },
+            attachments.map((item) => h(
+              'span',
+              { key: item.key, className: 'rb-attach-chip', role: 'listitem' },
+              h('span', { className: 'rb-attach-name', title: item.name }, item.name),
+              h('span', { className: 'rb-attach-size' }, formatAttachmentSize(item.size)),
+              h('button', {
+                type: 'button',
+                className: 'rb-attach-remove',
+                title: t('composer.removeAttachment', { name: item.name }),
+                'aria-label': t('composer.removeAttachment', { name: item.name }),
+                disabled: !!bot.working || bot.archived,
+                onClick: () => onRemoveAttachment?.(item.key),
+              }, '×'),
+            )),
+          ) : null,
+          h(
+            'div',
+            { className: 'rb-composer' },
+            h('input', {
+              ref: fileRef,
+              type: 'file',
+              multiple: true,
+              style: { display: 'none' },
+              onChange: (event) => {
+                const files = Array.from(event.target.files ?? [])
+                event.target.value = ''
+                if (files.length > 0) onAttach?.(files)
+              },
+            }),
+            bot.source === 'real' ? h('button', {
+              type: 'button',
+              className: 'rb-attach',
+              title: t('composer.attach'),
+              'aria-label': t('composer.attach'),
+              disabled: !!bot.working || bot.archived || uploading || attachments.length >= ATTACHMENT_MAX_FILES,
+              onClick: () => fileRef.current?.click(),
+            }, h('svg', {
+              viewBox: '0 0 24 24',
+              width: 16,
+              height: 16,
+              'aria-hidden': 'true',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            }, h('path', { d: 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48' }))) : null,
+            h('textarea', {
+              ref: composerRef,
+              rows: 1,
+              value: state.composer,
+              disabled: !!bot.working || bot.archived,
+              placeholder: bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
+              'aria-label': bot.archived ? t('chat.archived') : t('composer.placeholder', { name }),
+              onChange: (event) => onComposer(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  onSend()
+                }
+              },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'rb-send',
+              disabled: !!bot.working || bot.archived || uploading || (!state.composer.trim() && attachments.length === 0),
+              title: t('composer.send'),
+              'aria-label': t('composer.send'),
+              onClick: onSend,
+            }, '↑'),
+          ),
         ),
       )
     }
@@ -5239,6 +5466,10 @@ window.__ModuleLoader__.load({
         composerRef: ctx.composerRef,
         onComposer: ctx.onComposer,
         onSend: ctx.onSend,
+        attachments: ctx.attachments,
+        uploading: ctx.uploading,
+        onAttach: ctx.onAttach,
+        onRemoveAttachment: ctx.onRemoveAttachment,
         onDecide: ctx.onDecide,
         onContinue: ctx.onContinue,
         onView: ctx.onView,

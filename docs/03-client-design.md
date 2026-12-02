@@ -128,6 +128,15 @@ ADR-019（2026-11-23）：本地 DSH host 对 typed 本地动作做审批与执�
 约 1.2 秒后出现模拟回复和 pending 审批卡，不调用 host，也不发送任何东西。对话在发送、
 回复和切换 bot 时滚动到最新一条。
 
+真实 bot 的 composer 支持附件：最多 5 个文件、单文件 10 MiB、总计 25 MiB。文件先经
+同源 `POST /plugins/rayrun-bots/attachments` 上传到本地 staging，`session.send` 只传
+attachment id；runtime 在发出 turn 前把文件上传到 bot 的云工作区
+（`.rayrun/bots/<botId>/uploads/<taskId>/<attachmentId>-<name>`），prompt 里给出
+`/workspace/...` 绝对路径和文件名/大小。transcript 只持久化 `{id,name,size}`，不保存
+内容；turn 尝试后删除本地 staging，崩溃留下的目录 24h 后 prune。cloudHost 与 detached
+支持；1.0.x `rayrun_agent` 在发送前失败关闭 `E_ATTACHMENTS_UNSUPPORTED`。示例 bot 不显示
+附件按钮。
+
 带 `expiresMin` 的后台审批每分钟递减一次；归零后转为 expired、去掉动作，并同步列表的
 attention、snippet 与时间。chat 来源没有 TTL，显示 `waits for you`。预览里的后台审批从
 1 分钟开始，便于看到过期。

@@ -15,6 +15,9 @@
  * token stays in the Harness vault on this side and never reaches the page.
  */
 import { appendFileSync, readFileSync } from 'node:fs'
+import {
+  ATTACHMENT_MAX_BYTES, pruneAttachments, publicAttachments, resolveAttachments, stageAttachment,
+} from './lib/attachments.js'
 import { createApprovalActionExecutor, normalizeApprovalAction } from './lib/approval-actions.js'
 import { createCloudApprovalBridge } from './lib/cloud-approval-bridge.js'
 import { CLOUD_HOST_IMAGE, openComputerUpdater } from './lib/computer-update.js'
@@ -33,7 +36,7 @@ import { resolveStateRoot } from './lib/local-store.js'
 import { createRayrunDetachedRuntime } from './lib/rayrun-detached-runtime.js'
 import { createRayrunAgentRuntime } from './lib/rayrun-runtime.js'
 import { createRayrunRpc } from './lib/rayrun-rpc.js'
-import { readJsonBody, sendError, sendJson } from './lib/rpc.js'
+import { readJsonBody, readRawBody, sendError, sendJson } from './lib/rpc.js'
 import { createRoutineScheduler } from './lib/routine-scheduler.js'
 import { openRoutineStore } from './lib/routines.js'
 import { validateRuntime } from './lib/runtime.js'
@@ -305,6 +308,10 @@ const STATUS_BY_CODE = new Map([
   [ERROR_CODES.routineUnknown, 404],
   [ERROR_CODES.routineInvalid, 400],
   [ERROR_CODES.sessionInvalid, 400],
+  [ERROR_CODES.attachmentInvalid, 400],
+  [ERROR_CODES.attachmentTooLarge, 413],
+  [ERROR_CODES.attachmentUnknown, 404],
+  [ERROR_CODES.attachmentsUnsupported, 409],
   [ERROR_CODES.runtimeUnavailable, 503],
   [ERROR_CODES.queueFull, 429],
   [ERROR_CODES.hostDown, 503],
@@ -348,8 +355,20 @@ async function sessionAction(action, payload, getService, { runtime, workspaceRe
     }
   }
   switch (action) {
-    case 'session.send':
-      return { ok: true, ...(await service.runner.sendAccepted(bot.id, payload.text)) }
+    case 'session.send': {
+      const attachments = resolveAttachments(service.stateRoot, bot.id, payload.attachmentIds)
+      if (attachments.length > 0 && runtime?.supportsAttachments === false) {
+        const error = new Error('The current runtime does not support file attachments.')
+        error.code = ERROR_CODES.attachmentsUnsupported
+        throw error
+      }
+      return {
+        ok: true,
+        ...(await service.runner.sendAccepted(bot.id, payload.text, {
+          attachments: publicAttachments(attachments),
+        })),
+      }
+    }
     case 'session.history':
       return {
         ok: true,
@@ -534,8 +553,10 @@ export function apply(ctx, options = {}) {
     if (sessionService === undefined) {
       const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
       const bots = openBotStore(stateRoot)
+      try { pruneAttachments(stateRoot) } catch { /* staging cleanup is best effort */ }
       sessionService = {
         bots,
+        stateRoot,
         runner: openSessionRunner({
           stateRoot,
           runtime,
@@ -836,6 +857,34 @@ export function apply(ctx, options = {}) {
             }
 
             if (method === 'POST') {
+              if (url.pathname === `${ROUTE}/attachments`) {
+                try {
+                  const service = sessions()
+                  const bot = service.bots.get(url.searchParams.get('botId') ?? '')
+                  if (bot.deletedAt !== undefined) {
+                    const error = new Error('The bot is archived; restore it before attaching files.')
+                    error.code = ERROR_CODES.botArchived
+                    throw error
+                  }
+                  let bytes
+                  try {
+                    bytes = await readRawBody(req, ATTACHMENT_MAX_BYTES)
+                  } catch (error) {
+                    if (error?.status === 413) error.code = ERROR_CODES.attachmentTooLarge
+                    throw error
+                  }
+                  sendJson(res, 200, {
+                    ok: true,
+                    attachment: stageAttachment(service.stateRoot, bot.id, {
+                      name: url.searchParams.get('name') ?? '',
+                      bytes,
+                    }),
+                  })
+                } catch (error) {
+                  sendActionError(res, error)
+                }
+                return
+              }
               const payload = await readJsonBody(req, MAX_BODY)
               if (payload?.action === 'health') {
                 sendJson(res, 200, hostHealth())

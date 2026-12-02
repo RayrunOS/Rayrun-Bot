@@ -121,6 +121,50 @@ check('start posts a bounded dsh.start and returns its task id', async () => {
   assert.doesNotMatch(JSON.stringify(fetchImpl.calls), /Bearer\s|RAYRUN_TOKEN|sk-[A-Za-z0-9]{16,}/)
 })
 
+check('uploads attachments before dsh.start and lists their cloud paths', async () => {
+  const stateRoot = setup()
+  const localPath = path.join(stateRoot, 'Notes.txt')
+  writeFileSync(localPath, 'hello file')
+  const uploads = []
+  const fetchImpl = fakeFetch()
+  const runtime = createRayrunDetachedRuntime({
+    getOrigin: () => 'http://127.0.0.1:1234',
+    fetchImpl,
+    getTools: () => ({
+      get: (name) => (name === 'rayrun_files' ? {
+        async execute(args) {
+          uploads.push(args)
+          return 'uploaded'
+        },
+      } : undefined),
+    }),
+  })
+  await runtime.start({
+    bot: { id: 'echo', name: 'Echo', label: 'Echoes', instructions: 'Reply briefly.' },
+    text: '',
+    history: [],
+    messageSeq: 1,
+    botId: 'echo',
+    stateRoot,
+    attachments: [{
+      id: 'att-00000000-0000-4000-8000-000000000000',
+      name: 'Notes.txt',
+      size: 10,
+      storedName: 'Notes.txt',
+      localPath,
+    }],
+  })
+  assert.equal(uploads.length, 1)
+  assert.equal(uploads[0].action, 'upload')
+  assert.equal(uploads[0].local_path, localPath)
+  assert.match(uploads[0].path, /^\.rayrun\/bots\/echo\/uploads\/task-/)
+  const startCall = fetchImpl.calls.find((call) => call.body.action === 'dsh.start')
+  assert.match(startCall.body.task_id, /^task-/)
+  assert.match(uploads[0].path, new RegExp(`^\\.rayrun/bots/echo/uploads/${startCall.body.task_id}/att-`))
+  assert.match(startCall.body.objective, /Attached files/)
+  assert.match(startCall.body.objective, /Notes\.txt \(10 bytes\): \/workspace\/\.rayrun\/bots\/echo\/uploads\//)
+})
+
 check('a bound workspace is mirrored into the local checkout before start', async () => {
   const stateRoot = setup()
   const source = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-bound-source-'))
