@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-01。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-02。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -998,6 +998,18 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `start-total` 1825ms（machine-list 866ms、ensure-host 286ms、host-ready
   461ms、inbox 211ms）。测试机 `rayrun-bot-alpha4-20261128` destroy，live
   machines=0；证据 `/tmp/rayrun-alpha4-smoke/timing.log`（临时文件，不入库）。
+- dev API Usage/Setup 成功态（2026-12-02，本机 dev daemon，非生产）：
+  重启 dev daemon 到 `0.0.0.0:8080`（PID `2623192`，caps 正常）；用隔离的临时
+  `HOME` + `DSH_HOME` 安装 alpha.6 并链接本地 checkout 验证 setup 修复。通过
+  dev admin 创建只读 scoped token（`sandbox:read`、`billing:read`，未打印）。
+  页面显示 `Rayrun 已连接 · ¥239.39`，Usage 为 `余额 ¥239.39 · 280.4 机时`，
+  Settings Usage 为 `余额 ¥239.39 · 280.4 机时 · 1 台云电脑`；Setup 第一步显示
+  `已连接` 和同一余额/机器数，第二步显示已有机器 `budget-int-test`。未启动、
+  停止、创建或销毁机器；未启动 7090 生产桥。临时 token 已 DELETE（204），
+  临时 DSH/HOME 已清理。发现并修复：Setup 第一步原先只在 step 2 拉 `overview`，
+  已连接时仍显示「未连接」并禁用 Continue；现在 step 1/2 都会拉取连接状态。
+  截图 `/tmp/bot/dev-usage-success.png`、`dev-settings-usage.png`、
+  `dev-setup-computer.png`（临时文件，不入库）。生产 API 成功态仍未验证。
 - 发布 `0.1.1-alpha.6`（2026-12-01）：GitHub prerelease `v0.1.1-alpha.6`
   （tag `9f1195b`）触发 `publish.yml` run `46587343963`，2m51s 成功；npm
   `alpha` 指向 `0.1.1-alpha.6`，`latest` 仍为 `0.1.0-alpha.0`。干净
@@ -1008,9 +1020,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   Settings tabs 与「已就绪 · v0.1.1-alpha.6」均来自 npm 产物；截图
   `/tmp/bot/alpha6-ui.png`、`alpha6-settings.png`（临时文件，不入库）。alpha.6
   包含本日 UI/可访问性收口（inert、焦点归还、键盘菜单、审批 live、窄屏互斥、
-  settings tabs、详情折叠、错误文案、demo/空名册/置顶标记）。真实 Rayrun Usage/Setup 成功态
-  未重跑：本地 7090 未运行、生产 API 从本机超时；未创建或启动云电脑。临时 DSH
-  与临时 `DSH_HOME` 已停止/移除。
+  settings tabs、详情折叠、错误文案、demo/空名册/置顶标记）。2026-12-02 又在本机
+  dev API 上验证了 Usage/Setup 成功态（见下）；生产 API 仍从本机超时，生产成功态
+  未重跑。未创建或启动云电脑；临时 DSH 与临时 `DSH_HOME` 已停止/移除。
 - 发布 `0.1.1-alpha.5`（2026-11-30）：GitHub prerelease `v0.1.1-alpha.5`
   （tag `8139fff`）触发 `publish.yml` run `46455017960`，2m54s 成功；npm
   `alpha` 指向 `0.1.1-alpha.5`，`latest` 仍为 `0.1.0-alpha.0`。干净 `HOME`
@@ -1118,9 +1130,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   （同一 profile，3090）在 1440/880 验证 inert tab 顺序、焦点归还、菜单键盘路径、
   审批 live、demo 样本与「演示」标记、settings tabs、stepper 等宽；临时实例已停止，
   `/tmp/bot/ui-review/` 截图不入库。重启真实 3080 profile 后已用页面确认 host
-  `ready` 与 Settings tabs；真实 Rayrun Usage/Setup 成功态仍被环境阻塞：保存的
-  base URL `http://127.0.0.1:7090/v1` 没有服务监听，`https://api.rayrunos.com/v1`
-  从本机连接超时，因此没有做真实成功态截图，也没有创建或启动云电脑。后续 P2：
+  `ready` 与 Settings tabs；2026-12-02 在本机 dev API 完成 Usage/Setup 成功态
+  （见上）。保存的 base URL `http://127.0.0.1:7090/v1` 是未启动的生产桥，
+  `https://api.rayrunos.com/v1` 从本机连接超时，因此生产成功态仍未验证；该次
+  dev 验证没有创建或启动云电脑。后续 P2：
   真实空名册文案改为 `Create bot` / `finish setup`，置顶行加小 pin 图标；低余额
   阈值显示 ¥ 单位并明确“仅本次会话”，不引入 localStorage（client 契约仍禁止
   浏览器持久化）；详情面板把 Workspace 和 Instructions 收进默认折叠的 summary，

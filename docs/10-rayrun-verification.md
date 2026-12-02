@@ -939,6 +939,21 @@
   `/tmp/matrix-live-evidence.json` 与截图
   `/tmp/bot/delegation-worker-working.png`（临时文件，不入库）。
 
+- dev API Usage/Setup 成功态（2026-12-02，本机 dev daemon，不带生产）：
+  `rayrun-daemon` 重启到 `0.0.0.0:8080`（PID `2623192`，caps 正常）；用隔离的临时
+  `HOME` + `DSH_HOME` 安装 alpha.6，并链接本地 checkout 验证 setup 修复。通过 dev
+  admin 创建一个只读 scoped token（`sandbox:read`、`billing:read`，名称
+  `rayrun-bot-ui-verify`），不打印 token/password；验证后已 DELETE（204）。Bots
+  页面显示 `Rayrun 已连接 · ¥239.39`，Usage 为 `余额 ¥239.39 · 280.4 机时`，
+  Settings Usage 为 `余额 ¥239.39 · 280.4 机时 · 1 台云电脑`；Setup 第一步（修复后）
+  显示 `已连接` 和同一余额/机器数，第二步显示已有机器 `budget-int-test`。未启动、
+  停止、创建或销毁任何机器；未启动 `127.0.0.1:7090` 的生产桥。临时 DSH/HOME、
+  scoped token 和截图环境已清理；截图
+  `/tmp/bot/dev-usage-success.png`、`dev-settings-usage.png`、
+  `dev-setup-computer.png`（临时文件，不入库）。发现并修复：Setup 第一步原先只在
+  step 2 拉 `overview`，已连接时仍显示「未连接」并禁用 Continue；现在 step 1/2
+  都会拉取连接状态。
+
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
 > 函数；Bots 页面层 setup/Open 与 roster 是在本机 DSH web 页面里用

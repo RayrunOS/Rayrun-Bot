@@ -5396,7 +5396,7 @@ window.__ModuleLoader__.load({
               ? Boolean(name.trim() && job.trim())
               : false
       useEffect(() => {
-        if (step !== 2) return undefined
+        if (step !== 1 && step !== 2) return undefined
         let cancelled = false
         setMachineLoading(true)
         setMachineError('')

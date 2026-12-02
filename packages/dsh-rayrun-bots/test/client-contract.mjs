@@ -695,6 +695,7 @@ assert.match(client, /composer\.style\.height = 'auto'/)
 assert.equal(client.includes("t('composer.attach')"), false)
 assert.match(client, /'aria-required': 'true'/)
 assert.match(client, /Boolean\(name\.trim\(\) && job\.trim\(\)\)/)
+assert.match(client, /if \(step !== 1 && step !== 2\) return undefined/)
 assert.match(client, /disabled: busy \|\| !name\.trim\(\) \|\| !job\.trim\(\)/)
 // Context menu has a keyboard path and roving focus.
 assert.match(client, /event\.key !== 'ContextMenu'/)
