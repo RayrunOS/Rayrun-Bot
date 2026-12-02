@@ -17,8 +17,8 @@
     "demoSnippet": "示例对话"
   },
   "chat": {
-    "working": "正在处理…",
-    "workingWith": "正在和 {name} 一起处理…",
+    "working": "正在处理",
+    "workingWith": "正在和 {name} 一起处理",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",

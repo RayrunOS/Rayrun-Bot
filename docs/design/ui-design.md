@@ -119,6 +119,13 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
   也可以发送。发送时先上传到 host，再随消息上传到 bot 的云工作区；消息历史只显示
   chip，不显示文件内容。示例 bot 不显示附件按钮。
 
+- **Working presence（2026-12-02）。** 工作状态用 bot 头像的 presence 动画表示：头像出现
+  蓝色 pulse ring 和轻微上下浮动；不再用绿点 + “Working…” 文本，也不做 spinner/三点。
+  列表行、对话头、详情资料头和 working row 同步；working row 默认只显示动画头像，
+  hover/focus 时显示当前动作（`Working` / `Working with <worker>`），并保留
+  `role=status`/title 供辅助技术读取。列表 snippet 保留最后一条消息，不再被“工作中”
+  覆盖；`prefers-reduced-motion` 下退化为静态 ring。
+
 ### 2.3 详情面板
 
 资料头（头像、名字、`job · computer`），然后是 `Activity | Library` 标签页。真实 bot 的

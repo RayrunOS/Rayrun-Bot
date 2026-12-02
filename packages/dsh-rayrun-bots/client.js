@@ -45,8 +45,8 @@ window.__ModuleLoader__.load({
     "demoSnippet": "Sample conversation"
   },
   "chat": {
-    "working": "Working…",
-    "workingWith": "Working with {name}…",
+    "working": "Working",
+    "workingWith": "Working with {name}",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",
@@ -628,8 +628,8 @@ window.__ModuleLoader__.load({
     "demoSnippet": "示例对话"
   },
   "chat": {
-    "working": "正在处理…",
-    "workingWith": "正在和 {name} 一起处理…",
+    "working": "正在处理",
+    "workingWith": "正在和 {name} 一起处理",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "来自 {from}，发给 {to}",
     "simulatedReply": "完成。这是预览里的模拟回复；下面的审批也只在本页。",
@@ -1272,7 +1272,15 @@ window.__ModuleLoader__.load({
 .rb-search { margin: 0 16px 8px; }
 .rb-search input { width: 100%; background: #fff; border: 1px solid #e4e8f0; border-radius: 9px; padding: 6px 10px; font-size: 13px; }
 .rb-current { display: grid; justify-items: center; gap: 5px; padding: 6px 16px 16px; text-align: center; }
-.rb-avatar { border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #1d4ed8; background: #e3eafc; flex: none; }
+.rb-avatar { border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #1d4ed8; background: #e3eafc; flex: none; position: relative; }
+.rb-avatar.rb-state-working { animation: rb-presence-bob 1.8s ease-in-out infinite; }
+.rb-avatar.rb-state-working::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #1d4ed8; animation: rb-presence-pulse 1.4s ease-out infinite; pointer-events: none; }
+@keyframes rb-presence-pulse { 0% { transform: scale(.92); opacity: .85; } 70% { transform: scale(1.2); opacity: 0; } 100% { opacity: 0; } }
+@keyframes rb-presence-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rb-avatar.rb-state-working { animation: none; }
+  .rb-avatar.rb-state-working::after { animation: none; opacity: .5; }
+}
 .rb-avatar.rb-big { width: 52px; height: 52px; font-size: 18px; }
 .rb-avatar.rb-mid { width: 34px; height: 34px; font-size: 12px; }
 .rb-avatar.rb-sm { width: 26px; height: 26px; font-size: 10px; }
@@ -1292,7 +1300,6 @@ window.__ModuleLoader__.load({
 .rb-nm { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
 .rb-pin { color: #667085; flex: none; }
 .rb-sn { color: #667085; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rb-row-working .rb-sn { color: #15803d; }
 .rb-tm { color: #667085; font-size: 11px; }
 .rb-dot { width: 6px; height: 6px; border-radius: 50%; background: #8a93a3; flex: none; display: inline-block; }
 .rb-dot.rb-needs { background: #b45309; }
@@ -1499,6 +1506,8 @@ window.__ModuleLoader__.load({
 .rb-primary-banner p { margin: 0; color: #5b6472; font-size: 11.5px; line-height: 1.5; }
 .rb-primary-banner-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .rb-working-row { display: flex; align-items: center; gap: 8px; color: #5b6472; font-size: 13px; }
+.rb-working-hint { opacity: 0; transition: opacity .15s ease; }
+.rb-working-row:hover .rb-working-hint, .rb-working-row:focus-within .rb-working-hint { opacity: 1; }
 .rb-error-row { max-width: 760px; width: 100%; align-self: center; display: grid; gap: 3px; margin: 2px 0; padding: 9px 12px; border: 1px solid #f3d1d1; border-radius: 10px; background: #fff5f5; color: #9b1c1c; font-size: 12.5px; }
 .rb-error-detail { font-size: 11px; opacity: .85; overflow-wrap: anywhere; }
 .rb-error-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; opacity: .75; }
@@ -2560,11 +2569,11 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Avatar({ size, name, avatar, text, className }) {
+    function Avatar({ size, name, avatar, text, className, state }) {
       return h(
         'div',
         {
-          className: `rb-avatar rb-${size}${className ? ` ${className}` : ''}`,
+          className: `rb-avatar rb-${size}${className ? ` ${className}` : ''}${state ? ` rb-state-${state}` : ''}`,
           style: avatarStyle(name, avatar),
           'aria-hidden': 'true',
         },
@@ -4226,10 +4235,16 @@ window.__ModuleLoader__.load({
           ) : null,
           rows.length ? rows.map((bot) => {
             const name = botName(bot, t)
-            const working = bot.id === workingBotId
-            const snippet = working ? t('attention.working') : botSnippet(bot, t)
+            const working = bot.working === true || bot.id === workingBotId
+            const teammate = typeof bot.session?.progress?.targetBotName === 'string'
+              ? bot.session.progress.targetBotName
+              : ''
+            const actionText = working
+              ? (teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working'))
+              : ''
+            const snippet = botSnippet(bot, t)
             const attention = working ? t('attention.working') : attentionText(bot, t)
-            const dot = working ? 'working' : (bot.attention || (bot.unread ? 'unread' : null))
+            const dot = working ? null : (bot.attention || (bot.unread ? 'unread' : null))
             const ariaParts = [name, snippet, bot.pinned ? t('list.pinned') : '', attention].filter(Boolean)
             return h(
               'button',
@@ -4262,8 +4277,9 @@ window.__ModuleLoader__.load({
                 },
                 'aria-current': bot.id === activeId ? 'true' : undefined,
                 'aria-label': ariaParts.join('. '),
+                title: working ? actionText : undefined,
               },
-              h(Avatar, { size: 'mid', name, avatar: bot.avatar }),
+              h(Avatar, { size: 'mid', name, avatar: bot.avatar, state: working ? 'working' : null }),
               h(
                 'div',
                 { style: { minWidth: 0 } },
@@ -4558,7 +4574,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-chat-head' },
-          h(Avatar, { size: 'sm', name, avatar: bot.avatar }),
+          h(Avatar, { size: 'sm', name, avatar: bot.avatar, state: bot.working ? 'working' : null }),
           h(
             'div',
             { className: 'rb-chat-title' },
@@ -4592,11 +4608,12 @@ window.__ModuleLoader__.load({
               const teammate = typeof bot.session?.progress?.targetBotName === 'string'
                 ? bot.session.progress.targetBotName
                 : ''
+              const action = teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working')
               return h(
                 'div',
-                { key: entry.id, className: 'rb-working-row', role: 'status' },
-                h('span', { className: 'rb-dot rb-working', 'aria-hidden': 'true' }),
-                teammate ? t('chat.workingWith', { name: teammate }) : t('chat.working'),
+                { key: entry.id, className: 'rb-working-row', role: 'status', title: action },
+                h(Avatar, { size: 'sm', name, avatar: bot.avatar, state: 'working' }),
+                h('span', { className: 'rb-working-hint' }, action),
               )
             }
             if (entry.kind === 'error') {
@@ -5111,7 +5128,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rb-profile' },
-          h(Avatar, { size: 'big', name, avatar: bot.avatar }),
+          h(Avatar, { size: 'big', name, avatar: bot.avatar, state: bot.working ? 'working' : null }),
           h('div', { className: 'rb-name' }, name),
           h('div', { className: 'rb-sub' }, t('details.jobComputer', { job, computer: computerName })),
         ),

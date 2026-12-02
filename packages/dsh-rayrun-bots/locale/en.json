@@ -17,8 +17,8 @@
     "demoSnippet": "Sample conversation"
   },
   "chat": {
-    "working": "Working…",
-    "workingWith": "Working with {name}…",
+    "working": "Working",
+    "workingWith": "Working with {name}",
     "fromSuperagent": "Superagent",
     "delegationFromTo": "From {from} to {to}",
     "simulatedReply": "Done. This reply is simulated in the preview; the approval below is also local.",

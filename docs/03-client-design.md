@@ -128,6 +128,11 @@ ADR-019（2026-11-23）：本地 DSH host 对 typed 本地动作做审批与执�
 约 1.2 秒后出现模拟回复和 pending 审批卡，不调用 host，也不发送任何东西。对话在发送、
 回复和切换 bot 时滚动到最新一条。
 
+Working 状态用 bot 头像的 presence 动画（蓝色 pulse ring + 轻微浮动），不再用绿点 +
+“Working…” 文本；列表、对话头、详情资料头和 working row 同步。working row 默认只显示
+动画头像，hover/focus 显示当前动作；列表 snippet 保留最后消息，不被“工作中”覆盖。
+`prefers-reduced-motion` 下退化为静态 ring。
+
 真实 bot 的 composer 支持附件：最多 5 个文件、单文件 10 MiB、总计 25 MiB。文件先经
 同源 `POST /plugins/rayrun-bots/attachments` 上传到本地 staging，`session.send` 只传
 attachment id；runtime 在发出 turn 前把文件上传到 bot 的云工作区
