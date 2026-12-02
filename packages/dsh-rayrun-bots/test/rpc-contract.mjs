@@ -945,8 +945,9 @@ check('cloud teammate updates are applied and invalid ones fail closed', () => w
     { botId: targetId, patch: { name: '小溪' } },
     { botId: targetId, patch: { name: 'System' } },
     { botId: targetId, patch: { instructions: `Use ${secretLike}.` } },
+    { botId: targetId, patch: { avatar: { kind: 'monogram', letter: 'X', hue: 42 } } },
   )
-  for (const [index, text] of ['one', 'two', 'three'].entries()) {
+  for (const [index, text] of ['one', 'two', 'three', 'four'].entries()) {
     const sent = await request(handler, post('session.send', { botId: senderId, text }))
     assert.equal(sent.status, 200)
     await waitForSession(
@@ -957,10 +958,14 @@ check('cloud teammate updates are applied and invalid ones fail closed', () => w
   }
   const bots = openBotStore(path.join(home, 'state', 'rayrun-bot'))
   assert.equal(bots.get(targetId).name, '小溪')
+  assert.deepEqual(bots.get(targetId).avatar, { kind: 'monogram', letter: 'X', hue: 42 })
   const history = await request(handler, post('session.history', { botId: senderId, tail: true }))
   const notices = history.json.messages.flatMap((message) => (Array.isArray(message.notices) ? message.notices : []))
   assert.deepEqual(notices.find((notice) => notice.code === 'teammate-updated')?.data, {
     name: '小溪', id: targetId, label: 'Writes docs',
+  })
+  assert.deepEqual(notices.find((notice) => notice.data?.avatar)?.data.avatar, {
+    kind: 'monogram', letter: 'X', hue: 42,
   })
   const failed = notices.filter((notice) => notice.code === 'teammate-update-failed')
   assert.equal(failed.length, 2)

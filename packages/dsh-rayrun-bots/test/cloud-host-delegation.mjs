@@ -283,13 +283,19 @@ check('a create-bot block in the summary turn is stripped and ignored', async ()
 
 check('a primary update-bot block writes the patch without running a worker', async () => {
   const { host } = makeHost({
-    agent: async () => 'Renaming.\n\n```rayrun-update-bot\n{"bot":"weekly-watch","name":"Numbers Watch"}\n```',
+    agent: async () => 'Renaming.\n\n```rayrun-update-bot\n{"bot":"weekly-watch","name":"Numbers Watch","avatar":{"kind":"monogram","letter":"N","hue":210}}\n```',
   })
   inbox(host, PRIMARY, '0001.json', TASK)
   const result = await host.processNext()
   assert.equal(result.reply, 'Renaming.')
   const outbox = readJson(path.join(host.pathsFor(PRIMARY).outbox, `${TASK.id}.json`))
-  assert.deepEqual(outbox.updates, [{ botId: WORKER, patch: { name: 'Numbers Watch' } }])
+  assert.deepEqual(outbox.updates, [{
+    botId: WORKER,
+    patch: {
+      name: 'Numbers Watch',
+      avatar: { kind: 'monogram', letter: 'N', hue: 210 },
+    },
+  }])
   assert.equal(Object.hasOwn(outbox, 'bots'), false)
   assert.equal(delegationRecords(host, PRIMARY).length, 0)
   assert.match(readFileSync(host.paths.log, 'utf8'), /bot-update/)
@@ -304,6 +310,10 @@ check('invalid update-bot blocks are visible and never carried to the outbox', a
     `{"bot":"weekly-watch","instructions":"Use ${secretLike}."}`,
     '{"bot":"weekly-watch"}',
     '{"bot":"weekly-watch","reason":"not allowed"}',
+    '{"bot":"weekly-watch","avatar":{"kind":"image","letter":"A","hue":1}}',
+    '{"bot":"weekly-watch","avatar":{"kind":"monogram","letter":"AB","hue":1}}',
+    '{"bot":"weekly-watch","avatar":{"kind":"monogram","letter":"A","hue":400}}',
+    '{"bot":"weekly-watch","avatar":{"kind":"monogram","letter":"A","hue":1,"extra":1}}',
   ]
   for (const [index, body] of cases.entries()) {
     const { host } = makeHost({

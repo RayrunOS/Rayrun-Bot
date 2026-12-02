@@ -134,6 +134,8 @@ check('buildPrompt adds the teammate roster and delegate block for the primary',
   assert.match(prompt, /Handle simple tasks yourself/)
   assert.match(prompt, /rayrun-create-bot/)
   assert.match(prompt, /rayrun-update-bot/)
+  assert.match(prompt, /"avatar":\{"kind":"monogram","letter":"A","hue":210\}/)
+  assert.match(prompt, /at least one of name, label, instructions or avatar is required/)
   assert.doesNotMatch(prompt, /Only check the numbers|Only edit docs/)
 })
 

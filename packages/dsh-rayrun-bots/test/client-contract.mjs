@@ -522,6 +522,9 @@ assert.match(client, /rb-working-hint/)
 assert.match(client, /state: working \? 'working' : null/)
 assert.match(client, /title: working \? actionText : undefined/)
 assert.match(client, /const snippet = working \? actionText : botSnippet\(bot, t\)/)
+// A teammate-updated notice can carry a new monogram avatar.
+assert.match(client, /data\.avatar\.kind === 'monogram'/)
+assert.match(client, /avatar: patch\.avatar \?\? bot\.avatar/)
 // Phase labels come from deterministic DSH events, not model-authored status.
 assert.match(client, /function workingAction\(t, progress\)/)
 assert.match(client, /chat\.phaseThinking/)

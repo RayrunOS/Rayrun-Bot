@@ -105,8 +105,8 @@ secret-like 的 instructions/reason；cloud host 与本地 host 都校验（2026
   回写 roster/UI，下一次 sync 会覆盖（issue #8）。
 - 重命名/改职责/改指令/改头像：Bots 详情 → **Edit profile**（`bots.update`，含
   `avatar`）；primary 和 worker 都可直接编辑，不必进 Setup。也可以在对话中让 primary
-  使用 `rayrun-update-bot` block（host 校验后由本地 host 应用）。云端镜像由保存后的
-  `routines.sync` 刷新。
+  使用 `rayrun-update-bot` block 修改 worker 的 name/label/instructions/avatar
+  （host 校验后由本地 host 应用）。云端镜像由保存后的 `routines.sync` 刷新。
 
 ### 2.4 `routines.json`
 
@@ -199,9 +199,10 @@ If something is unclear, ask one question instead of guessing.
   （真实 bot 列出云工作区 `library/` 产物，可预览/下载）；非 primary 的 bot 可归档/恢复。
 - **消息**：纯文本；除小 monogram 外不加头像框。
 
-**Bot 不能改自己的名字、职责或头像**；这些是用户动作。Persona 不能覆盖安全不变量：
-审批失败即拒绝、凭据留在用户侧、不自动 destroy、无遥测。Persona 文案不含密钥或系统
-内部信息。
+**Bot 不能改自己的名字、职责或头像**；这些是用户动作。主 Bot 可以按用户请求修改
+其他 teammate 的 name/label/instructions/avatar，但这是受 host 校验的动作，不改变
+这条规则。Persona 不能覆盖安全不变量：审批失败即拒绝、凭据留在用户侧、不自动 destroy、
+无遥测。Persona 文案不含密钥或系统内部信息。
 
 完整文案、语气与 UI 位置见 [`design/bot-persona.md`](design/bot-persona.md)。
 

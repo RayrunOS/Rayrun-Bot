@@ -1105,7 +1105,11 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
               const name = typeof bot?.name === 'string' && bot.name.trim() !== '' ? bot.name : String(input?.patch?.name ?? '').slice(0, 80)
               const id = typeof bot?.id === 'string' && bot.id !== '' ? bot.id : String(input?.botId ?? '').slice(0, 64)
               const label = typeof bot?.label === 'string' && bot.label.trim() !== '' ? bot.label : String(input?.patch?.label ?? '').slice(0, 120)
-              notices.push({ code: 'teammate-updated', data: { name, id, label } })
+              const avatar = input?.patch?.avatar !== undefined && bot?.avatar !== undefined ? bot.avatar : undefined
+              notices.push({
+                code: 'teammate-updated',
+                data: { name, id, label, ...(avatar === undefined ? {} : { avatar }) },
+              })
             } catch (error) {
               notices.push({
                 code: 'teammate-update-failed',

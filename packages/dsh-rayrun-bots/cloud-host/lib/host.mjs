@@ -35,7 +35,7 @@ const INSTRUCTIONS_MAX_BYTES = 8 * 1024
 const DELEGATION_DEADLINE_MS = 10 * 60 * 1000
 const DELEGATE_TASK_MAX_BYTES = 8 * 1024
 const CREATE_BOT_FIELDS = new Set(['id', 'name', 'label', 'instructions', 'reason'])
-const UPDATE_BOT_FIELDS = new Set(['bot', 'name', 'label', 'instructions'])
+const UPDATE_BOT_FIELDS = new Set(['bot', 'name', 'label', 'instructions', 'avatar'])
 const CREATE_BOT_MAX_BYTES = 16 * 1024
 const CREATE_BOT_RESERVED_ID = /^superagent(?:-|$)/
 const CREATE_BOT_RESERVED_NAME = /^(?:superagent|system|admin|rayrun)(?:\b|$)/i
@@ -222,7 +222,7 @@ function parseUpdateBot(reply, roster, botId) {
   if (!isObject(value)) return { text: cleaned, bot: null, error: 'the update-bot block must be an object' }
   const keys = Object.keys(value)
   if (keys.some((key) => !UPDATE_BOT_FIELDS.has(key))) {
-    return { text: cleaned, bot: null, error: 'the update-bot block must contain only bot, name, label and instructions' }
+    return { text: cleaned, bot: null, error: 'the update-bot block must contain only bot, name, label, instructions and avatar' }
   }
   if (typeof value.bot !== 'string') return { text: cleaned, bot: null, error: 'the update-bot target is required' }
   const target = value.bot.trim()
@@ -258,8 +258,24 @@ function parseUpdateBot(reply, roster, botId) {
     }
     patch.instructions = value.instructions
   }
+  if (value.avatar !== undefined) {
+    const avatar = value.avatar
+    if (!isObject(avatar)
+      || Object.keys(avatar).some((key) => !['kind', 'letter', 'hue'].includes(key))
+      || avatar.kind !== 'monogram'
+      || typeof avatar.letter !== 'string'
+      || [...avatar.letter].length !== 1
+      || avatar.letter.trim() === ''
+      || CONTROL.test(avatar.letter)
+      || !Number.isInteger(avatar.hue)
+      || avatar.hue < 0
+      || avatar.hue > 359) {
+      return { text: cleaned, bot: null, error: 'the new teammate avatar is invalid' }
+    }
+    patch.avatar = { kind: 'monogram', letter: avatar.letter, hue: avatar.hue }
+  }
   if (Object.keys(patch).length === 0) {
-    return { text: cleaned, bot: null, error: 'the update-bot block needs name, label or instructions' }
+    return { text: cleaned, bot: null, error: 'the update-bot block needs name, label, instructions or avatar' }
   }
   if (CREATE_BOT_SECRET.some((pattern) => pattern.test(patch.instructions ?? ''))) {
     return { text: cleaned, bot: null, error: 'the teammate update contains secret-like content' }

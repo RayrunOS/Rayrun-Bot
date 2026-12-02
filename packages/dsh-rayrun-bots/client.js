@@ -1964,10 +1964,17 @@ window.__ModuleLoader__.load({
           if (notice?.code !== 'teammate-updated' && notice?.code !== 'teammate-created') continue
           const data = notice.data && typeof notice.data === 'object' ? notice.data : {}
           if (typeof data.id !== 'string') continue
+          const avatar = data.avatar && typeof data.avatar === 'object'
+            && data.avatar.kind === 'monogram'
+            && typeof data.avatar.letter === 'string'
+            && Number.isInteger(data.avatar.hue)
+            ? { kind: 'monogram', letter: data.avatar.letter, hue: data.avatar.hue }
+            : null
           patches.push({
             id: data.id,
             name: typeof data.name === 'string' && data.name.trim() !== '' ? data.name : null,
             label: typeof data.label === 'string' && data.label.trim() !== '' ? data.label : null,
+            avatar,
           })
         }
       }
@@ -3101,6 +3108,7 @@ window.__ModuleLoader__.load({
                     ...bot,
                     name: patch.name ?? bot.name,
                     job: patch.label ?? bot.job,
+                    avatar: patch.avatar ?? bot.avatar,
                   }
                 }),
               }))
@@ -3164,6 +3172,7 @@ window.__ModuleLoader__.load({
                     ...bot,
                     name: patch.name ?? bot.name,
                     job: patch.label ?? bot.job,
+                    avatar: patch.avatar ?? bot.avatar,
                   }
                 }),
               }))

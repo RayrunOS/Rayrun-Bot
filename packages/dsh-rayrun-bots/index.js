@@ -660,10 +660,12 @@ export function apply(ctx, options = {}) {
             if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
               invalid('The cloud host requested an invalid teammate update patch.')
             }
-            const fields = ['name', 'label', 'instructions']
+            const fields = ['name', 'label', 'instructions', 'avatar']
             const keys = Object.keys(patch)
             if (keys.length === 0 || keys.some((key) => !fields.includes(key))
-              || keys.some((key) => typeof patch[key] !== 'string')) {
+              || ['name', 'label', 'instructions'].some((key) => patch[key] !== undefined && typeof patch[key] !== 'string')
+              || (patch.avatar !== undefined
+                && (patch.avatar === null || typeof patch.avatar !== 'object' || Array.isArray(patch.avatar)))) {
               invalid('The cloud host requested an invalid teammate update patch.')
             }
             const clean = {}
@@ -688,6 +690,7 @@ export function apply(ctx, options = {}) {
               }
               clean.instructions = patch.instructions
             }
+            if (patch.avatar !== undefined) clean.avatar = patch.avatar
             return bots.update(target.id, clean)
           },
         }),
