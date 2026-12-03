@@ -149,15 +149,16 @@ token 输入与 “stores it in the DSH vault” 文案，未输入 token。关�
 `taskkill /T /F` 结束 DSH web 整棵树，`electron` 与 `DeepSeek Harness` 计数为 0；
 shell 日志中没有 `token=`。
 
-Windows 便携目录（2026-12-03）：把 Electron 目录复制为 `RayrunBot`，把
-`electron.exe` 改名为 `Rayrun Bot.exe`，应用文件放进 `resources/app`，即可双击
-运行；该次未设置 `RAYRUN_DSH_CMD`，壳自动解析到
-`%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`，
-加载已有受管 profile 的 Bots。它仍依赖机器上已安装的 DSH，不是独立分发产物。
+Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app` 组成
+`Rayrun Bot.exe`；官方 DSH Desktop 运行时的副本放在 `resources/dsh`，壳优先解析
+该副本的 `dsh.cmd`（`RAYRUN_DSH_CMD` 仍可覆盖），之后才回退到已安装的
+DeepSeek Harness 或 PATH。验证：把已安装的 DeepSeek Harness 目录改名后启动
+便携版，壳日志显示 `resources\dsh\...\dsh.cmd`，Bots 正常加载。目录约 1.7 GB；
+这是 spike 的绿色目录，不是签名安装器。
 
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
 renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入 Setup 的复验；
-Node/DSH runtime 与插件打包进 App。
+插件随包分发（目前首次启动从 npm 安装）与签名安装器/自动更新。
 
 ## 5. 安全不变量
 
@@ -204,8 +205,8 @@ Node/DSH runtime 与插件打包进 App。
 
 1. （完成）建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
 2. （完成）在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
-3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；把 Node + DSH web +
-   插件打包进 App 仍未完成。
+3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；DSH runtime 已随便携
+   目录分发，插件首次启动从 npm 安装；签名安装器仍未做。
 4. （部分完成）S2 受管 DSH_HOME/profile、首启 Setup 与脱敏日志已接入，本机
    Linux 和 Windows 壳侧已验证；下一步用真实 Rayrun 账号走完向导与费用确认，
    并发布下一版插件使 `?setup=1` 生效。

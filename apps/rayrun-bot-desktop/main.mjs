@@ -62,7 +62,10 @@ function createWindow() {
 
 async function boot() {
   const window = createWindow()
-  const command = findDshCommand()
+  const bundledDsh = process.platform === 'win32' && process.resourcesPath
+    ? path.join(process.resourcesPath, 'dsh', 'resources', 'runtime', 'cli', 'bin', 'dsh.cmd')
+    : null
+  const command = findDshCommand({ bundled: bundledDsh })
   log('DSH command', command)
 
   try {

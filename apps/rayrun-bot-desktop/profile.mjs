@@ -36,13 +36,13 @@ export function managedPaths(shellRoot) {
 }
 
 /**
- * Resolve the DSH CLI: the explicit override, the Windows Desktop install, then
- * `dsh` on PATH. A packaged app still needs an installed DSH until the runtime
- * is bundled.
+ * Resolve the DSH CLI: the explicit override, the bundled runtime, the Windows
+ * Desktop install, then `dsh` on PATH.
  */
-export function findDshCommand({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
+export function findDshCommand({ env = process.env, platform = process.platform, exists = existsSync, bundled = null } = {}) {
   const override = String(env.RAYRUN_DSH_CMD ?? '').trim()
   if (override) return override
+  if (bundled && exists(bundled)) return bundled
   if (platform === 'win32' && env.LOCALAPPDATA) {
     const desktop = path.win32.join(
       env.LOCALAPPDATA,
