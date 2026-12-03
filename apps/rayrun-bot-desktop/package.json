@@ -1,0 +1,15 @@
+{
+  "name": "rayrun-bot-desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rayrun Bot native desktop shell (ADR-024).",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "44.7.0"
+  }
+}

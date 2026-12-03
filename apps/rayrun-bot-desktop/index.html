@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rayrun Bot</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: #e7ecf5;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.24), transparent 36rem),
+          #0b1220;
+      }
+      main {
+        width: min(34rem, calc(100vw - 4rem));
+      }
+      .mark {
+        width: 3rem;
+        height: 3rem;
+        border-radius: 0.9rem;
+        display: grid;
+        place-items: center;
+        background: #2563eb;
+        font-weight: 700;
+        font-size: 1.25rem;
+        margin-bottom: 1.5rem;
+      }
+      h1 {
+        font-size: 2rem;
+        letter-spacing: -0.03em;
+        margin: 0 0 0.75rem;
+      }
+      p {
+        color: #9aa8c2;
+        line-height: 1.6;
+        margin: 0 0 0.75rem;
+      }
+      .note {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(154, 168, 194, 0.2);
+        font-size: 0.85rem;
+        color: #7483a0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark">R</div>
+      <h1>Rayrun Bot</h1>
+      <p>Your bots live on your own Rayrun cloud computer and think with your DeepSeek key.</p>
+      <p>This is the native shell spike. The DSH runtime and Bots surface are not connected yet.</p>
+      <div class="note">S0 window check — no browser tab, address bar, or localhost.</div>
+    </main>
+  </body>
+</html>

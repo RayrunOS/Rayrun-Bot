@@ -77,6 +77,14 @@ Rayrun Bot.exe (Electron shell, our code)
 S0/S1 是当前阻塞点：先证明 Electron 窗口能加载 DSH Web 且不出现 localhost，
 再谈向导和发行。不要先做安装器 UI 或品牌动画。
 
+### 4.1 S0 实测（2026-12-03，通过）
+
+Windows 11 VM 上运行 Electron 44.7.0 portable + `apps/rayrun-bot-desktop` 的最小
+窗口：窗口标题为 **Rayrun Bot**，只有应用窗口，没有浏览器 chrome、地址栏或
+localhost；页面渲染了 Rayrun Bot 的 S0 占位内容。虚拟机的 VNC/GPU 环境下需要
+`app.disableHardwareAcceleration()` 才能正常绘制；这是测试环境适配，不是产品
+要求。S0 只证明窗口形态，DSH runtime、Bots、向导、安装器都还没接。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
