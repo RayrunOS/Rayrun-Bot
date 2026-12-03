@@ -1283,7 +1283,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   通过 `RAYRUN_DSH_CMD` 启动已安装的 DSH 0.2.2-rc.5 `dsh web`，在窗口内加载
   Bots，重开保留 web profile；Windows 下关窗会同步终止 DSH host 整棵进程树。
   尚未把 Node/DSH runtime/两个插件打包进 App；S2 首启/费用、S3 安装器/签名/更新
-  未开始。计划见 [原生壳计划](plans/native-shell-plan.md) §4.2。
+  未开始。S2 前置已验证：受管 profile 设 `credentialOnboarding: false` 可关闭
+  DSH 的 DeepSeek 登录弹窗，但壳尚未管理自己的 DSH_HOME/profile。计划见
+  [原生壳计划](plans/native-shell-plan.md) §4.2–4.3。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

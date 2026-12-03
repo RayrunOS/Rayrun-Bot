@@ -99,6 +99,22 @@ spike 中发现并修复：`dsh web` 经 `cmd.exe` 包装启动，只杀包装�
 上已安装的 DSH CLI；把 Node + DSH runtime + 两个插件打包进 App 仍是 S1 的未完成
 部分。
 
+### 4.3 S2 前置发现（2026-12-03）
+
+插件自带的 Setup 四步（依赖、Rayrun token、云电脑与费用、第一个 bot）在壳窗口
+内可用。DSH 自身会在首屏弹出 “Get started”（DeepSeek 登录或 API key），对
+Rayrun 用户是误导；DSH models 插件为此提供配置项 `credentialOnboarding`，其注释
+明确说“当原生壳自己负责凭据引导时关闭浏览器 API-key 步骤”。在受管 profile 的
+`cordis.patch.yml` 里对 `ui-settings-models` 设 `credentialOnboarding: false`
+后，该弹窗不再出现；Windows VM 已验证。
+
+DSH 的 “Preview Notice” 仍会出现一次，由用户在
+`ui-settings-general.welcomeNoticeVersion` 里显式确认；这是上游的产品声明，
+不预置、不绕过。
+
+S2 仍未接入壳：受管 DSH_HOME/profile 及上述 patch 的初始化、首启直接进入
+Setup、费用确认的端到端验证都待做。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
