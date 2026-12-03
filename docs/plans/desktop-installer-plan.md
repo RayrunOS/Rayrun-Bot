@@ -155,14 +155,21 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
 - DSH Desktop `0.2.2-rc.5` 在这台 VM 上启动时报
   `The application could not start or stopped unexpectedly. fetch failed`；
   诊断日志 `crash-2026-12-03T10-15-34-169Z-main.log` 里是
-  `TypeError: fetch failed` / `ECONNRESET`。加日志复跑后，真正的主进程错误是
+  `TypeError: fetch failed` / `ECONNRESET`。**重装、fresh desktop profile、
+  无第三方 bundle** 后仍稳定复现（新日志
+  `crash-2026-12-03T10-46-48-299Z-main.log`），所以不是插件或旧 profile 导致。
+- 加 `ELECTRON_ENABLE_LOGGING` 并把 stdout 重定向到文件时，还看到
   `DesktopHostFatalError: Unexpected token '���', "���{\n    "n"... is not valid JSON`
-  （host IPC 消息不是合法 JSON）；host 子进程本身能启动 `dsh web` 并打印
-  `dsh web: http://127.0.0.1:<port>/?token=...`。移除两个第三方 bundle、重置
-  `%APPDATA%\@deepseek-ai\dsh-desktop`、新建 desktop profile、QEMU `ipv6=off`
-  后仍然复现。因此这是 **DSH Desktop/Windows host IPC 的阻塞**，不是插件导致；
-  **Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots 证据来自
-  同一 Windows 上的 `dsh web` profile，不是 Desktop profile。
+  （host IPC 消息不是合法 JSON）。但这是诊断/重定向条件下的观察，不能单独当作
+  正常启动的根因。
+- 用 Desktop 自带 Electron node 手工 spawn host，并按父进程协议发送
+  `desktop-auth`：host 正常发送 `starting` / `ready`，带
+  `dsh-desktop-session` cookie 拉取 ready URL 返回 **303** 和 `dsh-auth-*`
+  set-cookie；host 本身也能启动 `dsh web`。因此 host 和认证握手可用，失败在
+  Desktop 主进程的启动 fetch 路径，具体 URL 仍未定位。
+- 结论：**Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots
+  证据来自同一 Windows 上的 `dsh web` profile，不是 Desktop profile。该阻塞
+  不是插件导致，但仍需 DSH 上游或另一个 Desktop 版本解决。
 - 未测：DSH N→N+1 升级、插件升级/坏哈希回滚、离线安装、再分发条款和
   DSH analytics。卸载只验证了应用目录移除和 `.dsh`/profile 保留，未复验
   `dsh` 命令 PATH 项与 workspace 清理。
