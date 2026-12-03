@@ -172,11 +172,12 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
   `TimeoutError: The operation was aborted due to timeout`。host 同时警告
   `desktop-product-telemetry` 的 `serviceVersion` 缺失，`product-analytics`
   pending；这与报告端点超时一致。
-- 强制跳过初始 analytics 后再启动，应用越过了该错误，但出现第二个 DSH
-  web-boot 错误：
+- 强制跳过初始 analytics 后再启动，补丁版又出现 web-boot 错误
   `desktop web: failed to load plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=...`
-  （`crash-2026-12-03T11-02-54-226Z-web-boot.log`）。因此 Desktop 在 Windows
-  上至少有两个启动问题；这不是本仓库插件导致的。
+  （`crash-2026-12-03T11-02-54-226Z-web-boot.log`）。这个第二错误**没有在原版
+  app.asar 上复现**，可能是补丁/重打包产物，不能单独归因于 DSH；原版 asar 已
+  恢复并校验 SHA-256。可以确认的是第一条 `/api/productAnalytics/report` 超时，
+  它不是本仓库插件导致的。
 - 结论：**Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots
   证据来自同一 Windows 上的 `dsh web` profile，不是 Desktop profile。该阻塞
   需要 DSH 上游修复或换一个 Desktop 版本；自编译/打补丁只能用于诊断，不能作为
