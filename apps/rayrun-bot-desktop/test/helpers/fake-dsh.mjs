@@ -28,7 +28,12 @@ if (argv[0] === 'plugin') {
   const dependencies = {}
   for (const spec of specs) {
     const at = spec.indexOf('@')
-    dependencies[spec.slice(0, at)] = spec.slice(at + 1)
+    if (at > 0) {
+      dependencies[spec.slice(0, at)] = spec.slice(at + 1)
+      continue
+    }
+    const match = /^(.+)-(\\d+\\.\\d+\\.\\d+.*)$/.exec(path.basename(spec, '.tgz'))
+    if (match) dependencies[match[1]] = match[2]
   }
   const profile = path.join(process.env.DSH_HOME, 'profiles', 'web')
   mkdirSync(profile, { recursive: true })

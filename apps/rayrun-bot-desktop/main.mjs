@@ -5,7 +5,7 @@ import { app, BrowserWindow, shell } from 'electron'
 import { stopUsedComputers } from './cleanup.mjs'
 import { startDshWeb } from './host.mjs'
 import { redactToken } from './log.mjs'
-import { ensureManagedProfile, findDshCommand } from './profile.mjs'
+import { MANAGED_PLUGINS, bundledPluginSources, ensureManagedProfile, findDshCommand } from './profile.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 app.disableHardwareAcceleration()
@@ -67,6 +67,10 @@ function bundledDshPath() {
     : null
 }
 
+function managedPluginSpecs() {
+  return bundledPluginSources(process.resourcesPath) ?? MANAGED_PLUGINS
+}
+
 async function boot() {
   if (process.argv.includes('--uninstall-cleanup')) return runUninstallCleanup()
   const window = createWindow()
@@ -79,7 +83,12 @@ async function boot() {
   log('DSH command', command)
 
   try {
-    const { dshHome, patchFile, firstRun } = await ensureManagedProfile({ shellRoot, command, log })
+    const { dshHome, patchFile, firstRun } = await ensureManagedProfile({
+      shellRoot,
+      command,
+      log,
+      installSpecs: managedPluginSpecs(),
+    })
     host = await startDshWeb({
       command,
       args: ['--patch', patchFile],
@@ -121,7 +130,7 @@ async function runUninstallCleanup() {
   try {
     const command = findDshCommand({ bundled: bundledDshPath() })
     if (!command) throw new Error('no DSH runtime is available')
-    const { dshHome, patchFile } = await ensureManagedProfile({ shellRoot, command, log })
+    const { dshHome, patchFile } = await ensureManagedProfile({ shellRoot, command, log, install: false })
     host = await startDshWeb({
       command,
       args: ['--patch', patchFile],

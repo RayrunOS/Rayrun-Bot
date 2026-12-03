@@ -121,16 +121,18 @@ DSH 的 “Preview Notice” 仍会出现一次，由用户在
 壳现在管理自己的 DSH_HOME：Windows 在 `%LOCALAPPDATA%\RayrunBot\dsh-home`，其他
 平台在 Electron `userData` 下；用户自己的 `~/.dsh` profile 不被读取或修改。首次
 启动（无受管 profile 或缺插件）执行
-`dsh plugin --profile web add dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6`，
-之后按 pin 检查依赖；缺包或版本不符才重装。每次启动写 `managed-patch.yml`，通过
-`dsh web --patch` 在 profile 层之后叠加
-`ui-settings-models.credentialOnboarding: false`，不预置 DSH 的 Preview Notice。
+`dsh plugin --profile web add`；优先使用 `resources/plugins` 下的两个 tarball
+（`dsh-rayrun-computer-1.3.2.tgz`、`dsh-rayrun-bots-0.1.1-alpha.6.tgz`），没有时
+回退到同版本的 npm pin。之后按 node_modules 里安装的版本检查；缺包或版本不符才
+重装。每次启动写 `managed-patch.yml`，通过 `dsh web --patch` 在 profile 层之后
+叠加 `ui-settings-models.credentialOnboarding: false`，不预置 DSH 的 Preview
+Notice。
 
 首次启动在认证跳转完成后用 `?setup=1` 再打开一次 Bots，直接进入 Setup；客户端只
-把 `setup=1` 当作初始 screen，普通 web profile 的默认路径不变。该客户端支持仍在
-当前 checkout：npm `0.1.1-alpha.6` 尚未包含它，而壳仍 pin 已发布的 alpha.6，所以
-今天用 alpha.6 首启会落在 Bots（primary 首启说明和 setup 横幅）；发布下一版插件并
-升级 pin 后自动进入 Setup。Rayrun token 仍由 Setup 经同源 RPC 写 host vault；
+把 `setup=1` 当作初始 screen，普通 web profile 的默认路径不变。便携包内的 bots
+tarball 是当前 checkout 的构建，已包含该参数，VM 上首启直接进入 Setup；按 npm
+`0.1.1-alpha.6` 安装（没有包内 tarball）时仍会停在 Bots（primary 首启说明和 setup
+横幅），等下一版插件发布。Rayrun token 仍由 Setup 经同源 RPC 写 host vault；
 DeepSeek key 交给 Rayrun credential，不进入页面或工作区。费用确认沿用插件 Setup
 的计费文案和显式 Create 按钮；Rayrun 不提供建机前单价，因此不显示具体金额。启动
 或插件安装失败时窗口回到壳失败页，日志里的 `token=` 查询参数在写入前脱敏。
@@ -149,6 +151,13 @@ token 输入与 “stores it in the DSH vault” 文案，未输入 token。关�
 `taskkill /T /F` 结束 DSH web 整棵树，`electron` 与 `DeepSeek Harness` 计数为 0；
 shell 日志中没有 `token=`。
 
+Windows 便携包插件本地安装（2026-12-03）：`resources/plugins/` 放两个 tarball
+（bots 为当前 checkout，computer 为 1.3.2）；全新受管 profile 的 `dsh plugin add`
+使用本地 tarball，pnpm 日志 `downloaded 0`，安装 **1.8s**（此前 npm 路径 1m36s）。
+profile 记录 `file:` 依赖；第二次启动按 node_modules 里的版本判断已就绪，不重装。
+包内 bots tarball 含 `?setup=1`，便携版首启直接进入 Setup（Dependency 步骤显示
+v1.3.2 / v0.1.1-alpha.6 Ready）。
+
 Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app` 组成
 `Rayrun Bot.exe`；官方 DSH Desktop 运行时的副本放在 `resources/dsh`，壳解析该
 副本的 `dsh.cmd`（`RAYRUN_DSH_CMD` 仍可覆盖）；两者都没有时失败关闭，不再回退
@@ -165,8 +174,8 @@ Windows 便携卸载（2026-12-03）：`Uninstall Rayrun Bot.cmd` 默认通过�
 uninstall 5/5。
 
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
-renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入 Setup 的复验；
-插件随包分发（目前首次启动从 npm 安装）与签名安装器/自动更新。
+renderer/页面的实测；npm alpha.6 路径的下一版插件发布与 pin 升级；签名安装器/
+自动更新与插件随包版本更新机制。
 
 ## 5. 安全不变量
 
@@ -214,7 +223,7 @@ renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入
 1. （完成）建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
 2. （完成）在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
 3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；DSH runtime 已随便携
-   目录分发，插件首次启动从 npm 安装；签名安装器仍未做。
+   目录分发，插件也随包 tarball 本地安装；签名安装器仍未做。
 4. （部分完成）S2 受管 DSH_HOME/profile、首启 Setup 与脱敏日志已接入，本机
    Linux 和 Windows 壳侧已验证；下一步用真实 Rayrun 账号走完向导与费用确认，
    并发布下一版插件使 `?setup=1` 生效。

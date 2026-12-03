@@ -3,12 +3,13 @@
  *
  * The shell owns its DSH_HOME under the app data directory and keeps the
  * user's own ~/.dsh profile untouched. On first use it installs the two pinned
- * plugins into the web profile; on every start it writes an overlay that turns
- * off DSH's own DeepSeek sign-in wizard because the Bots setup screen collects
- * the Rayrun token and DeepSeek credential instead.
+ * plugins into the web profile, preferring tarballs shipped under
+ * resources/plugins so a portable package works offline. On every start it
+ * writes an overlay that turns off DSH's own DeepSeek sign-in wizard because
+ * the Bots setup screen collects the Rayrun token and DeepSeek credential.
  *
- * Pins mirror docs/version-matrix.md. The shell does not download or bundle the
- * DSH runtime itself yet; `command` is the installed DSH CLI.
+ * Pins mirror docs/version-matrix.md. `command` is the bundled or overridden
+ * DSH CLI.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -57,6 +58,14 @@ function pinVersion(spec) {
   return at > 0 ? spec.slice(at + 1) : null
 }
 
+/** Tarballs shipped in resources/plugins, in MANAGED_PLUGINS order, or null. */
+export function bundledPluginSources(resourcesPath, exists = existsSync) {
+  if (!resourcesPath) return null
+  const directory = path.join(resourcesPath, 'plugins')
+  const sources = MANAGED_PLUGINS.map((spec) => path.join(directory, `${pinName(spec)}-${pinVersion(spec)}.tgz`))
+  return sources.every((file) => exists(file)) ? sources : null
+}
+
 /** Whether the web profile has each pinned plugin installed at the pinned version. */
 export function profileHasPlugins(dshHome, plugins = MANAGED_PLUGINS) {
   const profile = path.join(dshHome, 'profiles', 'web')
@@ -70,7 +79,7 @@ export function profileHasPlugins(dshHome, plugins = MANAGED_PLUGINS) {
   return plugins.every((spec) => {
     const name = pinName(spec)
     const version = pinVersion(spec)
-    if (typeof dependencies[name] !== 'string' || (version && dependencies[name] !== version)) return false
+    if (typeof dependencies[name] !== 'string') return false
     try {
       const installed = JSON.parse(readFileSync(path.join(profile, 'node_modules', name, 'package.json'), 'utf8'))
       return !version || installed?.version === version
@@ -80,7 +89,15 @@ export function profileHasPlugins(dshHome, plugins = MANAGED_PLUGINS) {
   })
 }
 
-export async function ensureManagedProfile({ shellRoot, command, env = process.env, log = () => {}, timeoutMs = 600_000 }) {
+export async function ensureManagedProfile({
+  shellRoot,
+  command,
+  env = process.env,
+  log = () => {},
+  timeoutMs = 600_000,
+  installSpecs = MANAGED_PLUGINS,
+  install = true,
+}) {
   if (!shellRoot) throw new Error('the shell state directory is not set')
   if (!command) throw new Error('RAYRUN_DSH_CMD is not set')
 
@@ -88,8 +105,9 @@ export async function ensureManagedProfile({ shellRoot, command, env = process.e
   mkdirSync(dshHome, { recursive: true })
   const firstRun = !profileHasPlugins(dshHome)
   if (firstRun) {
-    log('installing managed plugins', MANAGED_PLUGINS.join(' '))
-    await runDsh(command, ['plugin', '--profile', 'web', 'add', ...MANAGED_PLUGINS], {
+    if (!install) throw new Error('managed DSH profile is missing the pinned plugins')
+    log('installing managed plugins', installSpecs.join(' '))
+    await runDsh(command, ['plugin', '--profile', 'web', 'add', ...installSpecs], {
       env: { ...env, DSH_HOME: dshHome },
       log,
       timeoutMs,

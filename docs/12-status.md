@@ -142,17 +142,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   仅文案，无行为变更。
 - 原生壳 S2 壳侧（2026-12-03，代码/契约 + 本机 Linux 联调）：壳在
   `%LOCALAPPDATA%\RayrunBot\dsh-home`（非 Windows 用 Electron `userData`）维护受管
-  DSH_HOME；首次启动或无 pin 插件时用
-  `dsh plugin --profile web add dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6`
-  安装，之后按 pin 检查，仅缺包/版本不符才重装。每次启动写 `managed-patch.yml`，
+  DSH_HOME；首次启动或无 pin 插件时用 `dsh plugin --profile web add` 安装：优先
+  `resources/plugins` 下的两个 tarball，否则用 npm pin；之后按 node_modules 里
+  安装的版本检查，仅缺包/版本不符才重装。每次启动写 `managed-patch.yml`，
   经 `dsh web --patch` 叠加 `ui-settings-models.credentialOnboarding: false`；不改
   用户自己的 `~/.dsh` profile，不预置 DSH Preview Notice。认证跳转后首启用
-  `?setup=1` 重新打开 Bots（客户端只改初始 screen），直接进入 Setup；该客户端
-  支持在当前 checkout，npm `0.1.1-alpha.6` 尚未包含，壳仍 pin 已发布的 alpha.6，
-  所以 alpha.6 首启会落在 Bots（primary 首启说明和 setup 横幅），下一版插件发布
-  并升级 pin 后自动生效。启动或安装失败回到壳失败页；日志中的 `token=` 查询参数
-  写入前脱敏。本机 Linux（DSH 0.2.2-rc.5、Node 24.15.0）：全新根目录真实安装
-  两包 1.63s；`dsh web --patch`
+  `?setup=1` 重新打开 Bots（客户端只改初始 screen）；便携包内的 bots tarball 是
+  当前 checkout 构建，已包含该参数，VM 首启直接进入 Setup；按 npm
+  `0.1.1-alpha.6` 安装时仍会停在 Bots，等下一版插件发布。启动或安装失败回到壳
+  失败页；日志中的 `token=` 查询参数写入前脱敏。本机 Linux（DSH 0.2.2-rc.5、
+  Node 24.15.0）：全新根目录真实安装两包 1.63s；`dsh web --patch`
   认证 303 后带 cookie 加载 `?setup=1` 返回 200，页面含两个 bundle 且注入
   `"credentialOnboarding":false`。Windows 11 VM（Electron 44.7.0、DSH Desktop
   0.2.2-rc.5 CLI）部分通过：全新 `%LOCALAPPDATA%\RayrunBot` 真实安装两包
@@ -161,7 +160,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   页面停在 Bots；Setup Dependency 步骤显示 `Installed · v1.3.2`、
   `Rayrun Bot host · Ready · v0.1.1-alpha.6`，Rayrun 步骤未输入 token；关窗后
   taskkill 结束 DSH web 树，`electron` 与 `DeepSeek Harness` 计数为 0，日志无
-  `token=`。Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app`
+  `token=`。Windows 便携包本地插件安装（2026-12-03）：全新受管 profile 从
+  `resources\plugins` 的两个 tarball 安装，pnpm `downloaded 0`、**1.8s**（此前
+  npm 路径 1m36s）；profile 记录 `file:` 依赖，第二次启动按 node_modules 版本
+  判断已就绪、不重装；包内 bots tarball 含 `?setup=1`，首启直接进入 Setup。
+  Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app`
   组成 `C:\Users\Rayrun\RayrunBot\Rayrun Bot.exe`，官方 DSH Desktop 运行时副本
   放在 `resources/dsh`，壳解析该副本（未设 `RAYRUN_DSH_CMD` 时日志显示
   `resources\dsh\...\dsh.cmd`）；两者都没有时失败关闭，不回退到已安装的 DSH。
@@ -171,14 +174,15 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   bot 使用的 Running 云电脑（只 stop，绝不 destroy），删除应用目录/快捷方式并
   保留 `%LOCALAPPDATA%\RayrunBot`；`--purge` 删除数据，`--no-cloud` 跳过云
   操作。VM smoke 通过：purge 删除应用/数据/快捷方式，默认模式保留数据；无 token
-  的 cleanup 返回空列表并退出 0。测试：desktop `profile` 7/7、`host` 5/5、
+  的 cleanup 返回空列表并退出 0。测试：desktop `profile` 11/11、`host` 5/5、
   `cleanup` 3/3、`uninstall` 5/5、`client-contract`（新增 `setup=1` 断言），
   全量 `npm test` 43/43。未做：真实 Rayrun token 的向导、
-  余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、下一版插件发布后的
-  自动 Setup 复验、插件随包分发与签名安装器。费用沿用插件计费文案和显式 Create
+  余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、npm alpha.6 路径的
+  下一版插件发布与 pin 升级、签名安装器。费用沿用插件计费文案和显式 Create
   按钮；Rayrun 无建机前单价，不显示具体金额。截图
   `/tmp/bot/s2-bots2.png`、`s2-notice-gone.png`、`s2-setup-open.png`、
-  `s2-setup-rayrun.png`、`s2-desktop-after-close.png`（临时文件，不入库）。
+  `s2-setup-rayrun.png`、`s2-desktop-after-close.png`、`offline-firstrun.png`、
+  `offline-secondrun.png`（临时文件，不入库）。
 - Superagent 更新 teammate 头像（2026-12-02，代码/契约）：`rayrun-update-bot` block
   增加 `avatar`（`{kind:"monogram", letter:<one visible character>, hue:0-359}`）；
   cloud host 校验 avatar 字段，本地 host 应用到 `bot.json`；`teammate-updated` notice
@@ -1327,11 +1331,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。Windows 便携
   目录 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，在已安装 DeepSeek Harness
   改名后仍加载 Bots（约 1.7 GB 绿色目录）；无 bundle 且无 `RAYRUN_DSH_CMD` 时
-  失败关闭，不回退到已安装 DSH。便携卸载默认 stop bot 使用的 Running 云电脑
-  （不 destroy），可 `--purge` 删数据或 `--no-cloud` 跳过云操作。真实 Rayrun
-  账号的向导与费用确认、token 不进 renderer 的实测、插件随包分发与签名安装器/
-  自动更新仍未完成。计划见
-  [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
+  失败关闭，不回退到已安装 DSH。两个插件也随包（`resources/plugins` tarball）
+  本地安装（1.8s），首启直接进入 Setup。便携卸载默认 stop bot 使用的 Running
+  云电脑（不 destroy），可 `--purge` 删数据或 `--no-cloud` 跳过云操作。真实
+  Rayrun 账号的向导与费用确认、token 不进 renderer 的实测、签名安装器/自动更新
+  仍未完成。计划见 [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

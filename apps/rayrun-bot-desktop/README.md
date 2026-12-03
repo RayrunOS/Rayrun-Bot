@@ -10,17 +10,19 @@ released app.
 
 Current state: S2 shell integration is in place and the shell-side Windows 11 VM
 run passed; the real Rayrun account flow is still open. The shell owns a DSH home
-under the app data directory, installs
-the pinned `dsh-rayrun-computer` and `dsh-rayrun-bots` into its web profile, and
-starts an installed DSH web host with a managed overlay that turns off DSH's
-DeepSeek sign-in wizard. `RAYRUN_DSH_CMD` overrides the DSH command; otherwise the
-shell uses a bundled runtime under `resources/dsh`. There is no fallback to an
-installed DeepSeek Harness: without either source the shell fails closed. On first
-run it reopens Bots with `?setup=1` so the Bots setup wizard is the first screen;
-the published `dsh-rayrun-bots@0.1.1-alpha.6` does not read that parameter yet, so
-the pin moves to the next plugin release before this path is live. A portable
-Windows folder can be assembled from an Electron distribution plus
-`resources/app`; placing the official DSH runtime under `resources/dsh` makes it
+under the app data directory, installs the pinned `dsh-rayrun-computer` and
+`dsh-rayrun-bots` into its web profile, and starts an installed DSH web host with
+a managed overlay that turns off DSH's DeepSeek sign-in wizard. The install uses
+the tarballs under `resources/plugins` when both are present, so a portable
+package works offline; otherwise it falls back to the pinned npm specs.
+`RAYRUN_DSH_CMD` overrides the DSH command; otherwise the shell uses a bundled
+runtime under `resources/dsh`. There is no fallback to an installed DeepSeek
+Harness: without either source the shell fails closed. On first run it reopens
+Bots with `?setup=1` so the Bots setup wizard is the first screen; the portable
+package ships a checkout build of `dsh-rayrun-bots@0.1.1-alpha.6` that reads the
+parameter, while the npm alpha.6 install path still needs the next plugin
+release. A portable Windows folder can be assembled from an Electron distribution
+plus `resources/app`; `resources/dsh` and `resources/plugins` make it
 self-contained. Shipping Node, the DSH runtime, and both plugins as a signed
 installer is still open; `npm start` needs Electron and `RAYRUN_DSH_CMD` because
 the checkout has no bundled runtime.
