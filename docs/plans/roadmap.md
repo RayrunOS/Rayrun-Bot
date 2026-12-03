@@ -92,26 +92,25 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
 - 消息路径没有项目方托管组件，也不把用户 token 送到项目服务器；
 - 未配置 IM 时，浏览器路径继续可用。
 
-## v1.0 — 预配置 DSH 发行版与稳定性
+## v1.0 — Rayrun Bot 原生发行版与稳定性
 
-目标：交付 B1，一个 Rayrun 品牌的安装器，把官方 DSH 和两个插件装进桌面 profile，
-用户打开 DSH 时 Bots 已就绪，不需要手动装插件。DSH 保留官方更新器；插件通过我们的
-签名 manifest/bootstrap 更新。B2 是自定义 DSH 桌面构建、一个签名更新单元，只有在
-profile 持久化、完整品牌化或 analytics 让 B1 不够时才作为升级路径。不做轻量壳；
-永不重写聊天 UI。执行计划见[桌面安装器计划](desktop-installer-plan.md)。
+目标：交付 **ADR-024 方案 A**：一个 Rayrun 品牌的签名原生 App，自己的窗口、图标和
+安装器，内置官方 DSH web runtime 和两个插件；用户看不到浏览器标签、地址栏或
+localhost。DSH core 不 fork；DSH web 按固定版本打包，shell 负责更新与回滚。
+B1（官方 DSH Desktop 修复后）复审保留，B2 作为完整品牌/单一签名更新单元的升级
+路径。不做浏览器启动器作为普通人版；永不重写聊天 UI。执行计划见
+[原生壳计划](native-shell-plan.md)。
 
 稳定 v1.0 还包含（按容量）：
 
 - 文档化的版本兼容矩阵（DSH × 云镜像 × 包）；
-- 发布与安装打磨（npm 预发布、provenance 与 dist-tag 已落地；安装器与更新故事
-  仍待做）；v1.0 发行版是 B1，见
-  [桌面发行版](../design/desktop-distribution.md)（ADR-014）；
-- 构建安装器前先做 spike D-S1a：DSH 更新后的 profile 持久化、安装器再分发条款、
-  无人值守/离线安装与回滚、卸载、analytics（执行手册见
-  [桌面安装器计划](desktop-installer-plan.md) §4，设计清单见设计文档 §5.7）。2026-11-21 的
-  Rayrun web-profile 实测覆盖插件安装/合成/渲染、移除、离线 tarball 安装、损坏包
-  fail-stop，以及 DSH 更新后的 profile 持久化；`profiles/desktop`、安装器、回滚、
-  App 卸载、再分发和 analytics 仍需要官方 Windows/macOS 桌面（设计文档 §5.8）；
+- 发布与安装打磨（npm 预发布、provenance 与 dist-tag 已落地；原生 App 安装器与
+  更新故事仍待做）；v1.0 发行版是 ADR-024 原生壳，见
+  [原生壳计划](native-shell-plan.md)；
+- 原生壳 S0/S1 先在 Windows VM 验证独立窗口、无地址栏/localhost、DSH web +
+  插件加载；S2 接首启向导和费用确认；S3 做安装器、签名、更新、卸载与回滚。
+  D-S1a 已证明官方 DSH Desktop 0.2.2-rc.5 启动失败（见
+  [桌面安装器计划](desktop-installer-plan.md) §4.5），所以不能用 B1 作为唯一路径；
 - 公开、带日期的状态文档，与已发布代码一致（[12-status.md](../12-status.md)）。
 
 退出标准：

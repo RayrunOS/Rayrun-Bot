@@ -980,6 +980,62 @@ ensure 一个 primary，并支持委派和自动创建 worker。需要把“协�
 [`research/superagent-review-2026-11-29.md`](../research/superagent-review-2026-11-29.md)；
 用户 2026-11-29 的自动创建与 8 人上限决定。
 
+<a id="adr-024"></a>
+### ADR-024 — 普通人版原生壳（Windows 优先）
+
+**状态：** Accepted（2026-12-03，用户决定；作为普通人默认分发路径，替代 ADR-014
+的 B1 默认地位）
+
+**问题。** ADR-014 的 B1 依赖官方 DSH Desktop。D-S1a 在 Windows 11 上发现
+DSH Desktop `0.2.2-rc.5` 启动失败：本地 `productAnalytics/report` 超时，补丁版
+又出现 client-module web-boot 失败；官方修复时间不可控。用户同时明确：普通人
+打开产品时应看到有名字的独立窗口，而不是浏览器标签页、地址栏或 localhost；
+密钥和付费云电脑不能和普通网页混在一起。B1 暂时不可用，纯 web 启动器又被用户
+拒绝。
+
+**选项。**
+
+1. 继续等官方 DSH Desktop 修复 B1。（拒绝：不能作为唯一路径。）
+2. B2：fork/编译 DSH Desktop，修 telemetry/client-module 启动问题。（作为后续
+   候选；第一版成本过高，需要 Windows 构建机和长期跟随 DSH。）
+3. Rayrun Bot 原生壳：自己的签名 App 窗口，内置官方 DSH web runtime + 两个
+   插件；不 fork DSH core，不暴露浏览器或 localhost。（选中。）
+4. Web 启动器：安装器 + 浏览器打开 `dsh web`。（仅开发者预览；普通人版拒绝。）
+
+**决策（2026-12-03）。**
+
+- 普通人版是 **Rayrun Bot 原生 App**（Windows 先，macOS 后）：自己的名称、
+  图标、窗口、安装器和更新；没有地址栏、浏览器标签或可见 localhost。
+- Shell 是本仓库的新产品层，暂定 Electron（Chromium 与 DSH Web UI 兼容，
+  Node 运行时直接）；Tauri/WebView2 只在 spike 证明更合适时切换。DSH core
+  不 fork、不 vendor、不复制；使用固定版本的官方 DSH web 包/CLI。
+- DSH web host 在 shell 内以 loopback 随机端口启动；shell 取得 token URL 并用
+  受控 `WebContentsView` 加载 Bots。渲染层不显示 URL，也不接触 Rayrun token。
+- DSH_HOME/profile 放在 shell 数据目录；Rayrun token 留在 Harness vault/host，
+  DeepSeek key 走 Rayrun credential injection；审批仍在本地 host。外部 Rayrun/
+  DeepSeek/云桌面页面用系统浏览器打开，App 内明确标注。
+- 更新单元是 Rayrun Bot shell；DSH 和插件按固定版本打包，shell 负责更新与回滚。
+  这不是官方 DSH Desktop 更新器，也不是 B1。
+- ADR-014 的 B1 保留为“官方 DSH Desktop 修复后的候选路径”；B2 保留为需要完整
+  品牌/单一签名更新单元时的升级路径。普通人默认路径以本 ADR 为准。
+- 在原生 App 发布前，README/侧边栏不得把当前插件预览描述成完整 App。
+
+**后果。**
+
+- 新增 `apps/rayrun-bot-desktop/`（或等价目录）和 Electron 依赖；它不属于
+  `packages/dsh-rayrun-bots` 的零依赖插件包，也不进插件 npm tarball。
+- 需要 Windows 构建机/CI、代码签名、更新源、卸载和回滚；Windows 先签收，
+  macOS 另行决策。
+- 版本矩阵增加 shell/DSH web/插件/云端镜像四者组合；DSH 升级需要重新验证
+  shell 兼容性。
+- 安全不变量不变：本地审批、token 不出 host、无项目方中继、默认无遥测。
+- 官方 DSH Desktop 修好后重新评估是否回归 B1；不把两条路径同时作为默认。
+
+**证据。** 用户 2026-12-03 反馈与决定；[`plans/native-shell-plan.md`](../plans/native-shell-plan.md)；
+[`plans/desktop-installer-plan.md`](../plans/desktop-installer-plan.md) §4.5；
+[`12-status.md`](../12-status.md) §3.1/§4；D-S1a 的 `/api/productAnalytics/report`
+超时证据。
+
 ## 建议顺序
 
 1. **先定 ADR-015 与 ADR-016。** 它们决定控制面/执行面的分层与权威；没有它们，

@@ -12,7 +12,11 @@
 > [`../01-system-architecture.md`](../01-system-architecture.md)；部署现状见
 > [`../09-deployment.md`](../09-deployment.md)；决策登记见
 > [`../adr/architecture-decisions.md`](../adr/architecture-decisions.md) ADR-014。
-> v0.1 仍是“插件 + 用户自己的 DSH”；本文属于 v1.0。
+> **2026-12-03 更新：ADR-024 把普通人版默认路径改为 Rayrun Bot 原生壳
+> （官方 DSH web runtime + 两个插件，不 fork DSH core）；B1 保留为官方 DSH
+> Desktop 修复后的候选，B2 保留为升级路径。** 本文的 B1/B2/C 分析仍有效，
+> 但普通人版执行计划以 [`../plans/native-shell-plan.md`](../plans/native-shell-plan.md)
+> 为准。v0.1 仍是“插件 + 用户自己的 DSH”。
 
 ## 0. 与现有文档的关系
 
@@ -445,6 +449,7 @@ manifest、Ed25519 验签、SHA-256、版本矩阵、暂存、原子切换和回
 
 ## 13. 相关文档
 
+- [`../plans/native-shell-plan.md`](../plans/native-shell-plan.md) ADR-024 原生壳执行计划
 - [`../plans/desktop-installer-plan.md`](../plans/desktop-installer-plan.md) B1 执行计划与 D-S1a 手册
 - [`../00-product-direction.md`](../00-product-direction.md) v1.0
 - [`../01-system-architecture.md`](../01-system-architecture.md)

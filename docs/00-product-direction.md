@@ -77,12 +77,13 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
 | 分级 | 定义 | 产品形态 | 安装/运行 | 状态 |
 | --- | --- | --- | --- | --- |
 | A | 已有 DSH、能接受命令行或插件管理 | 插件包 | `dsh plugin add` 或 DSH plugin market；运行 `dsh web` / DSH 桌面 | v0.1 当前形态 |
-| B | 不会/不想用 DSH CLI，但愿意自带 Rayrun 和 DeepSeek 账号 | Rayrun Bot 桌面安装器（B1） | 一个签名安装包；首启向导 | v1.0 计划，见[桌面安装器计划](plans/desktop-installer-plan.md) |
+| B | 不会/不想用 DSH CLI，但愿意自带 Rayrun 和 DeepSeek 账号 | **Rayrun Bot 原生 App**（ADR-024 方案 A） | 一个签名安装包；独立 App 窗口；首启向导 | v1.0 计划，见[原生壳计划](plans/native-shell-plan.md) |
 | C | 不愿自带账号/key，希望注册即用 | 托管 SaaS / 转售 | 网页或手机 App | 明确不做 |
 
-B 类仍然要自己注册 Rayrun、拿 DeepSeek key、确认云电脑费用；安装器解决“不会装”，
-不解决“两个账号 + 两张账单”。C 类会引入项目方账号、中继或 key 托管，违反 D1/D2，
-不是当前产品形态。
+B 类仍然要自己注册 Rayrun、拿 DeepSeek key、确认云电脑费用；原生 App 解决“不会装、
+不像一个产品”，不解决“两个账号 + 两张账单”。B 类不能是浏览器标签页或可见
+localhost；ADR-024 用原生壳 + 官方 DSH web runtime，不 fork DSH core。C 类会引入
+项目方账号、中继或 key 托管，违反 D1/D2，不是当前产品形态。
 
 ### 3.1 v0.1 首选：需要长期 / 后台跑 Agent 的开发者与小团队
 
@@ -212,14 +213,15 @@ v0.1 的完成标准是 [`plans/mvp-plan.md`](plans/mvp-plan.md) §2 的 A1–A1
 | --- | --- | --- |
 | v0.1 | 闭环保通 | 双插件、一台电脑、bot 注册表、续接、审批、成本栏、打包与 A1–A12 |
 | v0.2 | 手机上也能批 | 用户自己的 IM bot token（Telegram / Feishu）；无项目方中继；浏览器路径保持可用 |
-| v1.0 | 桌面发行版 | 预配置 DSH 发行包（B1）：安装器装好官方 DSH 和两个插件，打开即用；B2 自定义整包更新是升级路径；薄壳不做。设计见 [桌面发行版](design/desktop-distribution.md)（ADR-014） |
+| v1.0 | 桌面发行版 | **Rayrun Bot 原生壳（ADR-024）**：签名 App 窗口 + 官方 DSH web runtime + 两个插件；无浏览器/地址栏/localhost；B1 官方 DSH Desktop 修复后复审，B2 保留为升级路径。设计见 [原生壳计划](plans/native-shell-plan.md) |
 | 不计划 | 见 [`plans/roadmap.md`](plans/roadmap.md) “Not planned” | 多租户 SaaS、托管账号、团队/RBAC、市场、移动 App、provider 抽象、转售计费、多区域/SLA |
 
 v0.1 的估算与排序见 [`plans/mvp-plan.md`](plans/mvp-plan.md)；里程碑摘要见
-[`plans/roadmap.md`](plans/roadmap.md)。估时是工程判断，不是承诺。v1.0 的桌面发行版
-已定为 **B1：预配置 DSH 发行包（bootstrap 安装器）**；B2 自定义整包更新是升级路径，
-薄壳不做，见 [桌面发行版](design/desktop-distribution.md) 和
-[ADR-014](adr/architecture-decisions.md#adr-014)。它不是 v0.1 承诺。
+[`plans/roadmap.md`](plans/roadmap.md)。估时是工程判断，不是承诺。v1.0 的普通人
+产品形态已由 [ADR-024](adr/architecture-decisions.md#adr-024) 定为 **Rayrun Bot
+原生壳**（官方 DSH web runtime + 两个插件；Windows 先）；B1 官方 DSH Desktop 修复
+后复审，B2 保留为升级路径，见[原生壳计划](plans/native-shell-plan.md)。它不是
+v0.1 承诺。
 
 ---
 
@@ -237,7 +239,7 @@ v0.1 的估算与排序见 [`plans/mvp-plan.md`](plans/mvp-plan.md)；里程碑�
 | D8 | v0.1 是 DSH 插件 + `dsh web` | 不重写聊天；桌面壳是 v1.0 的可选赌注 |
 | D9 | v0.1 只接 Rayrun + DeepSeek | 一个后端做透，不提前做 provider 抽象 |
 | D10 | 不做 bot/skill 市场 | 先把运行、审批和成本跑通，不引入双边市场 |
-| D11 | v1.0 走 B1 预配置 DSH 发行包 | 用户下载即带好两个插件；DSH 保持官方 updater，B2 只在必须整包签名时升级 |
+| D11 | v1.0 走 ADR-024 原生壳 | 用户下载即得到独立 App；官方 DSH web runtime + 两个插件在壳内；B1 官方 DSH Desktop 修复后复审，B2 保留为升级路径 |
 | D12 | Bots 是默认产品表面 | Rayrun Bot 品牌；打开即进入 Bots，DSH 是宿主；Bots 内提供返回 DSH Conversation 的小按钮（ADR-017/022） |
 
 ---

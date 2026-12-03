@@ -1277,6 +1277,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `fetch failed` 阻塞 Desktop profile UI，安装器签名、更新/回滚、离线、卸载、
   再分发条款与 DSH analytics 未验证。计划见
   [桌面安装器计划](plans/desktop-installer-plan.md)。
+- Rayrun Bot 原生壳（ADR-024 方案 A，普通人默认路径）：未构建。计划用自己的
+  Electron/原生窗口 + 官方 DSH web runtime + 两个插件，隐藏浏览器/localhost；
+  S0 独立窗口、S1 DSH web 加载、S2 首启/费用、S3 安装器/签名/更新均未开始。
+  计划见[原生壳计划](plans/native-shell-plan.md)。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

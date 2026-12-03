@@ -1,0 +1,126 @@
+# Rayrun Bot 原生壳计划（方案 A）
+
+> 状态：2026-12-03。**Proposal / 未实现。** 本文把 ADR-024 的“普通人版原生壳”
+> 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
+> 看不到浏览器、地址栏或 localhost。
+> 产品方向见[产品方向](../00-product-direction.md)；替代关系见
+> [ADR-024](../adr/architecture-decisions.md#adr-024)；D-S1a 结果见
+> [桌面安装器计划](desktop-installer-plan.md) §4.5；实现状态以
+> [`12-status.md`](../12-status.md) 为准。
+
+## 1. 为什么不是 B1，也不是浏览器启动器
+
+普通人版的产品表面必须是：
+
+- 有名字、图标、独立窗口的 **Rayrun Bot.exe**；
+- 签名安装器，发布者信息清楚；
+- 没有地址栏、没有 localhost、没有浏览器标签页；
+- 密钥、云电脑、付款确认都在应用内；
+- 关闭再打开，bot/session/history 还在；
+- 外部链接明确标注“会用浏览器打开”。
+
+D-S1a 已证明官方 DSH Desktop `0.2.2-rc.5` 在 Windows 上启动失败
+（`/api/productAnalytics/report` 超时；补丁版还有 client-module web-boot 失败），
+所以 B1 暂时不可用。Web 启动器又不满足上面的窗口和信任要求。方案 A 因此是：
+**自己的原生壳 + 官方 DSH web runtime**，不 fork、不 vendor DSH core。
+
+## 2. 架构
+
+```
+Rayrun Bot.exe (Electron shell, our code)
+  ├─ window / tray / setup / updates / signing
+  ├─ bundled Node 24 (sidecar)
+  ├─ pinned DSH runtime: @deepseek-ai/dsh (web profile)
+  │    └─ official DSH web host on 127.0.0.1:<random>
+  ├─ plugins: dsh-rayrun-bots + dsh-rayrun-computer (pinned)
+  ├─ DSH_HOME under %LOCALAPPDATA%\RayrunBot\dsh-home
+  └─ WebContentsView loads the authenticated Bots URL
+       (no location bar; URL never shown)
+```
+
+- **Shell 是我们的代码。** Electron 先做：Chromium 与 DSH Web UI 兼容，Node 运行时
+  和打包路径最直接。Tauri/WebView2 作为后续候选，只有在 Electron 的安装体积或
+  安全边界不可接受时才切换；切换前必须用真实 Windows 验证。
+- **DSH 是依赖，不是 fork。** 使用官方 npm/CLI 包，按版本固定；不把 DSH 源码复制
+  进本仓库，不修改 DSH 的签名更新器。
+- **不显示 localhost。** Shell 启动 host 后取得 token URL，用受控 WebContentsView
+  加载；窗口 chrome 只显示 Rayrun Bot。渲染层不接触 Rayrun token。
+- **状态。** DSH_HOME 和 shell 设置放在 `%LOCALAPPDATA%\RayrunBot`；Rayrun token
+  留在 Harness vault/host；DeepSeek key 走 Rayrun credential injection；审批仍在
+  本地 host。
+- **外部页面。** Rayrun 注册、DeepSeek key 创建、云电脑桌面等需要浏览器的步骤，
+  用系统浏览器打开并明确提示“这是外部页面”；回到 App 后继续向导。
+
+## 3. 首启体验
+
+1. 双击签名安装器 → 安装到当前用户 → 创建 Rayrun Bot 快捷方式。
+2. 打开 Rayrun Bot.exe：自己的窗口，标题和图标是 Rayrun Bot。
+3. 首启向导（App 内）：
+   - 连接 Rayrun（粘贴 token；token 只进 host vault）；
+   - 添加 DeepSeek key（存为 Rayrun credential）；
+   - 采用已有云电脑或新建（显示费用并确认，绝不自动 destroy）；
+   - 创建第一个 bot。
+4. 以后打开 App 直接回到 Bots；关闭窗口后 session 和 transcript 保留。
+5. 设置里提供“重新运行设置”“退出登录”“卸载说明”，以及外部 Rayrun/DeepSeek
+   官方链接。
+
+## 4. Spike 阶段
+
+| 阶段 | 内容 | 验证 |
+| --- | --- | --- |
+| S0 | Electron shell 空白窗口 + 自带图标/标题；启动/关闭 | Windows VM：独立窗口，无地址栏 |
+| S1 | 打包 Node 24 + 官方 DSH web + 两个插件；启动 host，解析 token URL，加载 Bots | Windows VM：窗口内出现 Bots；关闭重开 profile 保留 |
+| S2 | 首启向导与费用确认；Rayrun token/DeepSeek key 只在 host；审批卡 | 真实 Rayrun 账号；token 不出现在 renderer/日志；创建前显示费用 |
+| S3 | 安装器/签名/自动更新/卸载/恢复；版本矩阵 | 干净 Windows VM；升级、失败回滚、卸载保留用户数据 |
+| S4 | macOS 评估 | 另行决策；Windows 先签收 |
+
+S0/S1 是当前阻塞点：先证明 Electron 窗口能加载 DSH Web 且不出现 localhost，
+再谈向导和发行。不要先做安装器 UI 或品牌动画。
+
+## 5. 安全不变量
+
+- Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
+- DeepSeek key 只经 Rayrun credential injection；不写 workspace、日志、fixture。
+- 审批仍在本地 host；shell 不代理审批、不新增默认放行。
+- 不新增项目方账号、中继或控制面；shell 只连接用户自己的 Rayrun/DeepSeek。
+- 外部浏览器页面与 App 内页面视觉上明确分开；App 内不显示用户看不懂的 localhost。
+- 不 fork/vendor DSH core；DSH 版本、插件版本和 shell 版本都进版本矩阵。
+- 默认无遥测；shell 不收集 prompt、key 或 workspace 内容。
+
+## 6. 依赖与构建
+
+- 新 app 目录（暂定 `apps/rayrun-bot-desktop/`）不属于插件 npm 包，不影响
+  `packages/dsh-rayrun-bots` 的零依赖。
+- Electron 是产品依赖；需要用户明确同意后加入。构建 Windows 安装包需要
+  Windows/Windows CI、代码签名证书和更新源。
+- DSH runtime 使用官方 npm 包并固定版本；插件 tarball 从本仓库发布产物取，
+  不复制 `dsh-rayrun-computer` 源码。
+- 安装器只从固定 HTTPS 源取产物并校验签名/哈希；失败回滚。
+
+## 7. 验收标准
+
+- 干净 Windows：双击安装 → 打开 Rayrun Bot 独立窗口 → 向导 → 第一个 bot，
+  全程不需要终端、DSH CLI 或手动浏览器标签。
+- 窗口内不出现地址栏、localhost 或开发者后台；外部链接有明确提示。
+- 关闭 App 再打开，bot、session、history 和设置仍在。
+- Rayrun token 不在页面、日志或 RPC 响应；审批仍在本地。
+- 安装器/更新失败可回滚；卸载保留用户数据并说明云电脑计费。
+- 版本矩阵记录 shell、DSH、插件、云端镜像。
+
+## 8. 未决项
+
+| 问题 | 影响 | 何时决定 |
+| --- | --- | --- |
+| Electron vs Tauri | 安装体积、WebView 兼容、维护成本 | S0/S1 spike 后 |
+| DSH npm 包固定版本 | 运行时和插件兼容 | S1 前 |
+| Windows 构建机/CI 与签名证书 | 能否发行 | S3 前 |
+| 自动更新源与回滚 | 普通用户升级 | S3 |
+| macOS 是否同期 | 范围 | S4 |
+| DSH 官方 Desktop 修复后是否回归 B1 | 产品路线 | 上游有稳定版后复审 |
+
+## 9. 下一步
+
+1. 建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
+2. 在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
+3. 打包 Node + DSH web + 插件，加载 Bots（S1）。
+4. S0/S1 通过后才写安装器、签名和更新。
