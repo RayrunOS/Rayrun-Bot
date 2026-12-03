@@ -10,7 +10,7 @@
  * Pins mirror docs/version-matrix.md. The shell does not download or bundle the
  * DSH runtime itself yet; `command` is the installed DSH CLI.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { killTree, spawnCommand } from './process-tree.mjs'
 
@@ -33,6 +33,30 @@ export function managedPaths(shellRoot) {
     dshHome: path.join(shellRoot, 'dsh-home'),
     patchFile: path.join(shellRoot, 'managed-patch.yml'),
   }
+}
+
+/**
+ * Resolve the DSH CLI: the explicit override, the Windows Desktop install, then
+ * `dsh` on PATH. A packaged app still needs an installed DSH until the runtime
+ * is bundled.
+ */
+export function findDshCommand({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
+  const override = String(env.RAYRUN_DSH_CMD ?? '').trim()
+  if (override) return override
+  if (platform === 'win32' && env.LOCALAPPDATA) {
+    const desktop = path.win32.join(
+      env.LOCALAPPDATA,
+      'Programs',
+      'DeepSeek Harness',
+      'resources',
+      'runtime',
+      'cli',
+      'bin',
+      'dsh.cmd',
+    )
+    if (exists(desktop)) return desktop
+  }
+  return 'dsh'
 }
 
 function pinName(spec) {

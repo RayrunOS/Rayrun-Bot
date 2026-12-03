@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { MANAGED_PATCH, MANAGED_PLUGINS, ensureManagedProfile, managedPaths, profileHasPlugins } from '../profile.mjs'
+import { MANAGED_PATCH, MANAGED_PLUGINS, ensureManagedProfile, findDshCommand, managedPaths, profileHasPlugins } from '../profile.mjs'
 import { fakeDsh } from './helpers/fake-dsh.mjs'
 
 const checks = []
@@ -90,6 +90,15 @@ check('an install failure rejects and leaves no overlay', async () => {
 check('a missing command is rejected', async () => {
   const { root } = setup()
   await assert.rejects(ensureManagedProfile({ shellRoot: root, command: '' }), /RAYRUN_DSH_CMD is not set/)
+})
+
+check('resolves the DSH command from the override, the Windows install, then PATH', () => {
+  assert.equal(findDshCommand({ env: { RAYRUN_DSH_CMD: '  C:\\tools\\dsh.cmd  ' }, platform: 'win32' }), 'C:\\tools\\dsh.cmd')
+  const local = 'C:\\Users\\u\\AppData\\Local'
+  const desktop = 'C:\\Users\\u\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd'
+  assert.equal(findDshCommand({ env: { LOCALAPPDATA: local }, platform: 'win32', exists: (file) => file === desktop }), desktop)
+  assert.equal(findDshCommand({ env: { LOCALAPPDATA: local }, platform: 'win32', exists: () => false }), 'dsh')
+  assert.equal(findDshCommand({ env: {}, platform: 'linux', exists: () => false }), 'dsh')
 })
 
 let failed = 0

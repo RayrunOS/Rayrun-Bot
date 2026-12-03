@@ -161,8 +161,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   页面停在 Bots；Setup Dependency 步骤显示 `Installed · v1.3.2`、
   `Rayrun Bot host · Ready · v0.1.1-alpha.6`，Rayrun 步骤未输入 token；关窗后
   taskkill 结束 DSH web 树，`electron` 与 `DeepSeek Harness` 计数为 0，日志无
-  `token=`。测试：desktop `profile` 6/6、`host` 5/5、`client-contract`（新增
-  `setup=1` 断言），全量 `npm test` 41/41。未做：真实 Rayrun token 的向导、
+  `token=`。Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app`
+  组成 `C:\Users\Rayrun\RayrunBot\Rayrun Bot.exe`，未设 `RAYRUN_DSH_CMD` 时
+  自动解析 Desktop CLI（`DSH command ...dsh.cmd`）并加载已有受管 profile；
+  桌面快捷方式已建。它仍依赖已安装的 DSH，不是独立分发产物。测试：desktop
+  `profile` 7/7、`host` 5/5、`client-contract`（新增 `setup=1` 断言），全量
+  `npm test` 41/41。未做：真实 Rayrun token 的向导、
   余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、下一版插件发布后的
   自动 Setup 复验、Node/DSH runtime 打包。费用沿用插件计费文案和显式 Create
   按钮；Rayrun 无建机前单价，不显示具体金额。截图
@@ -1313,10 +1317,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   S2 壳侧已接入（2026-12-03）：受管 DSH_HOME 安装 pin 的两个插件、`--patch` 关闭
   DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（客户端支持待下一版插件
   发布）、日志 token 脱敏；本机 Linux 与 Windows 11 VM 壳侧联调通过（受管
-  profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。真实 Rayrun
-  账号的向导与费用确认、token 不进 renderer 的实测、Node/DSH runtime 打包、
-  S3 安装器/签名/更新仍未完成。计划见
-  [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
+  profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。Windows 便携
+  目录 `Rayrun Bot.exe` 未设 `RAYRUN_DSH_CMD` 时自动解析已安装 DSH 并加载
+  Bots；仍依赖本机 DSH，不是独立分发产物。真实 Rayrun 账号的向导与费用确认、
+  token 不进 renderer 的实测、Node/DSH runtime 打包、S3 安装器/签名/更新仍未
+  完成。计划见 [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

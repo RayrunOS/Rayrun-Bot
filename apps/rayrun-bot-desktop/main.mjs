@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, shell } from 'electron'
 import { startDshWeb } from './host.mjs'
 import { redactToken } from './log.mjs'
-import { ensureManagedProfile } from './profile.mjs'
+import { ensureManagedProfile, findDshCommand } from './profile.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 app.disableHardwareAcceleration()
@@ -62,12 +62,8 @@ function createWindow() {
 
 async function boot() {
   const window = createWindow()
-  const command = process.env.RAYRUN_DSH_CMD
-  if (!command) {
-    log('RAYRUN_DSH_CMD not set; staying on the shell page')
-    await showFailure(window)
-    return
-  }
+  const command = findDshCommand()
+  log('DSH command', command)
 
   try {
     const { dshHome, patchFile, firstRun } = await ensureManagedProfile({ shellRoot, command, log })

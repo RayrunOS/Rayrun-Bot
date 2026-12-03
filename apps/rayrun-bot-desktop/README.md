@@ -12,13 +12,16 @@ Current state: S2 shell integration is in place and the shell-side Windows 11 VM
 run passed; the real Rayrun account flow is still open. The shell owns a DSH home
 under the app data directory, installs
 the pinned `dsh-rayrun-computer` and `dsh-rayrun-bots` into its web profile, and
-starts an installed DSH web host through `RAYRUN_DSH_CMD` with a managed overlay
-that turns off DSH's DeepSeek sign-in wizard. On first run it reopens Bots with
-`?setup=1` so the Bots setup wizard is the first screen; the published
+starts an installed DSH web host with a managed overlay that turns off DSH's
+DeepSeek sign-in wizard. `RAYRUN_DSH_CMD` overrides the DSH command; otherwise the
+shell uses the Windows Desktop install under `%LOCALAPPDATA%\Programs\DeepSeek
+Harness`, then `dsh` on `PATH`. On first run it reopens Bots with `?setup=1` so the
+Bots setup wizard is the first screen; the published
 `dsh-rayrun-bots@0.1.1-alpha.6` does not read that parameter yet, so the pin moves
-to the next plugin release before this path is live. Bundling Node, the DSH
-runtime, and both plugins into the app is still open; `npm start` needs Electron
-installed in this directory.
+to the next plugin release before this path is live. A portable Windows folder can
+be assembled from an Electron distribution plus `resources/app`; it still needs
+an installed DSH. Bundling Node, the DSH runtime, and both plugins into the app is
+still open; `npm start` needs Electron installed in this directory.
 
 The shell log is `shell-window.log` next to `dsh-home`; DSH web token query
 values are redacted before anything is written.

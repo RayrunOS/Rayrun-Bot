@@ -149,6 +149,12 @@ token 输入与 “stores it in the DSH vault” 文案，未输入 token。关�
 `taskkill /T /F` 结束 DSH web 整棵树，`electron` 与 `DeepSeek Harness` 计数为 0；
 shell 日志中没有 `token=`。
 
+Windows 便携目录（2026-12-03）：把 Electron 目录复制为 `RayrunBot`，把
+`electron.exe` 改名为 `Rayrun Bot.exe`，应用文件放进 `resources/app`，即可双击
+运行；该次未设置 `RAYRUN_DSH_CMD`，壳自动解析到
+`%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`，
+加载已有受管 profile 的 Bots。它仍依赖机器上已安装的 DSH，不是独立分发产物。
+
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
 renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入 Setup 的复验；
 Node/DSH runtime 与插件打包进 App。
