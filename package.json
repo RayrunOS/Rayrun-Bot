@@ -23,7 +23,7 @@
     "sandbox"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 packages/dsh-rayrun-bots/test/*.mjs tools/update-poc/test/update.mjs tools/rayrun-deploy/test/contract.mjs"
+    "test": "node --test --test-concurrency=1 packages/dsh-rayrun-bots/test/*.mjs apps/rayrun-bot-desktop/test/*.mjs tools/update-poc/test/update.mjs tools/rayrun-deploy/test/contract.mjs"
   },
   "workspaces": [
     "packages/*"

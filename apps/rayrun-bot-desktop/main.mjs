@@ -1,16 +1,22 @@
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, shell } from 'electron'
 import { startDshWeb } from './host.mjs'
+import { redactToken } from './log.mjs'
+import { ensureManagedProfile } from './profile.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 app.disableHardwareAcceleration()
 
-const logPath = path.join(app.getPath('userData'), 'shell-window.log')
+const shellRoot = process.platform === 'win32' && process.env.LOCALAPPDATA
+  ? path.join(process.env.LOCALAPPDATA, 'RayrunBot')
+  : app.getPath('userData')
+const logPath = path.join(shellRoot, 'shell-window.log')
 const log = (...parts) => {
   try {
-    appendFileSync(logPath, `${new Date().toISOString()} ${parts.join(' ')}\n`)
+    mkdirSync(shellRoot, { recursive: true })
+    appendFileSync(logPath, `${new Date().toISOString()} ${parts.map(redactToken).join(' ')}\n`)
   } catch {}
 }
 
@@ -59,15 +65,38 @@ async function boot() {
   const command = process.env.RAYRUN_DSH_CMD
   if (!command) {
     log('RAYRUN_DSH_CMD not set; staying on the shell page')
+    await showFailure(window)
     return
   }
 
   try {
-    host = await startDshWeb({ command, log })
-    log('DSH web ready')
+    const { dshHome, patchFile, firstRun } = await ensureManagedProfile({ shellRoot, command, log })
+    host = await startDshWeb({
+      command,
+      args: ['--patch', patchFile],
+      env: { ...process.env, DSH_HOME: dshHome },
+      log,
+    })
+    log('DSH web ready', firstRun ? '(first run)' : '')
     await window.loadURL(host.url)
+    if (firstRun) {
+      // The token URL redirects to the bare page and drops its query, so open
+      // Setup on a second load, after the first one set the auth cookie.
+      const setupUrl = new URL(host.url)
+      setupUrl.search = 'setup=1'
+      await window.loadURL(setupUrl.toString())
+    }
   } catch (error) {
-    log('DSH web failed', String(error))
+    log('DSH web failed', String(error?.message ?? error))
+    await showFailure(window)
+  }
+}
+
+async function showFailure(window) {
+  try {
+    await window.loadFile(path.join(root, 'index.html'), { query: { failed: '1' } })
+  } catch (error) {
+    log('failure page failed', String(error))
   }
 }
 

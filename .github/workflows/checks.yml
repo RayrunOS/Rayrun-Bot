@@ -46,13 +46,24 @@ jobs:
           else
             git diff --check "$BEFORE_SHA" "$HEAD_SHA"
           fi
-      - name: Syntax-check the plugin halves
+      - name: Syntax-check the plugin halves and the desktop shell
         run: |
           node --check packages/dsh-rayrun-bots/index.js
           node --check packages/dsh-rayrun-bots/client.js
+          node --check apps/rayrun-bot-desktop/main.mjs
+          node --check apps/rayrun-bot-desktop/host.mjs
+          node --check apps/rayrun-bot-desktop/profile.mjs
+          node --check apps/rayrun-bot-desktop/process-tree.mjs
+          node --check apps/rayrun-bot-desktop/log.mjs
       - name: Run the plain-Node checks
         run: |
           for test in packages/dsh-rayrun-bots/test/*.mjs; do
+            echo "--- $test"
+            node "$test"
+          done
+      - name: Run the desktop shell checks
+        run: |
+          for test in apps/rayrun-bot-desktop/test/*.mjs; do
             echo "--- $test"
             node "$test"
           done

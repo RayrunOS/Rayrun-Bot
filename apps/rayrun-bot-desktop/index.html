@@ -57,9 +57,15 @@
     <main>
       <div class="mark">R</div>
       <h1>Rayrun Bot</h1>
-      <p>Your bots live on your own Rayrun cloud computer and think with your DeepSeek key.</p>
-      <p>This is the native shell spike. The DSH runtime and Bots surface are not connected yet.</p>
-      <div class="note">S0 window check — no browser tab, address bar, or localhost.</div>
+      <p id="status">Starting your bots on your own Rayrun cloud computer.</p>
+      <p>Your Rayrun token and DeepSeek key stay in the local host, not in this page.</p>
+      <div class="note" id="note">No browser tab, address bar, or localhost.</div>
     </main>
+    <script>
+      if (new URLSearchParams(location.search).get('failed') === '1') {
+        document.getElementById('status').textContent = 'Rayrun Bot could not start.'
+        document.getElementById('note').textContent = 'Quit and open it again. Details are in shell-window.log in the app data folder.'
+      }
+    </script>
   </body>
 </html>

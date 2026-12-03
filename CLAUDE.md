@@ -130,6 +130,11 @@
 git diff --check
 node --check packages/dsh-rayrun-bots/index.js
 node --check packages/dsh-rayrun-bots/client.js
+node --check apps/rayrun-bot-desktop/main.mjs
+node --check apps/rayrun-bot-desktop/host.mjs
+node --check apps/rayrun-bot-desktop/profile.mjs
+node --check apps/rayrun-bot-desktop/process-tree.mjs
+node --check apps/rayrun-bot-desktop/log.mjs
 node packages/dsh-rayrun-bots/test/manifest-check.mjs
 node packages/dsh-rayrun-bots/test/locale-audit.mjs
 node packages/dsh-rayrun-bots/test/rpc-contract.mjs
@@ -165,6 +170,8 @@ node packages/dsh-rayrun-bots/test/approval-executor.mjs
 node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs
 node packages/dsh-rayrun-bots/test/package-contents.mjs
 node packages/dsh-rayrun-bots/test/publish-workflow.mjs
+node apps/rayrun-bot-desktop/test/profile.mjs
+node apps/rayrun-bot-desktop/test/host.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 ```
@@ -192,7 +199,7 @@ node tools/rayrun-deploy/test/contract.mjs
 
 | 命令 | 说明 |
 | --- | --- |
-| `npm test` | 串行运行全部 `packages/dsh-rayrun-bots/test/*.mjs` 与两个 tools 测试（`node --test`） |
+| `npm test` | 串行运行全部 `packages/dsh-rayrun-bots/test/*.mjs`、`apps/rayrun-bot-desktop/test/*.mjs` 与两个 tools 测试（`node --test`） |
 | `git diff --check` | 检查尾随空白与冲突标记 |
 | `node --check packages/dsh-rayrun-bots/index.js` | host half 语法检查 |
 | `node --check packages/dsh-rayrun-bots/client.js` | client half 语法检查 |
@@ -231,6 +238,8 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs` | 云端 proposal 导入/去重/上限、结果脱敏、停机排队 |
 | `node packages/dsh-rayrun-bots/test/package-contents.mjs` | npm tarball 内容：host/client/locale/lib/bundle 与排除项 |
 | `node packages/dsh-rayrun-bots/test/publish-workflow.mjs` | npm publish workflow：OIDC、只发 `packages/dsh-rayrun-bots`、prerelease 不移动 `latest` |
+| `node apps/rayrun-bot-desktop/test/profile.mjs` | 原生壳受管 DSH_HOME：pin 安装、重装、overlay、缺失命令/安装失败关闭 |
+| `node apps/rayrun-bot-desktop/test/host.mjs` | 原生壳 `dsh web`：token URL、launcher 选项顺序、DSH_HOME、退出/超时失败关闭、日志脱敏 |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |

@@ -1,15 +1,19 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { killTree, spawnCommand } from './process-tree.mjs'
 
 const URL_PATTERN = /dsh web:\s+(http:\/\/\S+)/
 
-export function startDshWeb({ command, env = process.env, timeoutMs = 60_000, log = () => {} }) {
+/**
+ * `args` are launcher options placed right after `web`; the DSH launcher parses
+ * its own options before the app's, so `--patch` must come before `--no-open`.
+ */
+export function startDshWeb({ command, args = [], env = process.env, timeoutMs = 60_000, log = () => {} }) {
   if (!command) return Promise.reject(new Error('RAYRUN_DSH_CMD is not set'))
 
-  const child = spawn(
-    `"${command}" web --no-open --host 127.0.0.1 --port 0`,
+  const child = spawnCommand(
+    command,
+    ['web', ...args, '--no-open', '--host', '127.0.0.1', '--port', '0'],
     {
       env,
-      shell: true,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -25,19 +29,8 @@ export function startDshWeb({ command, env = process.env, timeoutMs = 60_000, lo
     stopped = true
     settled = true
     clearTimeout(timer)
-    if (process.platform === 'win32' && child.pid) {
-      log('stopping DSH web tree', String(child.pid))
-      try {
-        const stdout = execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { encoding: 'utf8' })
-        log('taskkill done', stdout.trim())
-      } catch (error) {
-        log('taskkill failed', String(error), String(error.stderr ?? '').trim())
-      }
-    } else {
-      try {
-        child.kill()
-      } catch {}
-    }
+    log('stopping DSH web')
+    killTree(child, log)
   }
 
   return new Promise((resolve, reject) => {

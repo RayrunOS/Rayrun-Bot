@@ -22,7 +22,7 @@
 | [`11-dsh-rayrun-computer-issues.md`](11-dsh-rayrun-computer-issues.md) | `dsh-rayrun-computer` 的契约、错误、API 与安全问题登记 |
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | v0.1 范围、验收任务、工作分解 |
 | [`plans/desktop-installer-plan.md`](plans/desktop-installer-plan.md) | v1.0 B1 桌面安装器：D-S1a、安装器 MVP、首启与更新计划（未实现） |
-| [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳：架构、spike、安装器与验收（spike 进行中，S0/S1 通过） |
+| [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳：架构、spike、安装器与验收（spike 进行中，S0/S1 通过，S2 壳侧已接入） |
 | [`plans/vault-plan.md`](plans/vault-plan.md) | 保险库 / model-invisible 联合设计方案（Proposed） |
 | [`adr/architecture-decisions.md`](adr/architecture-decisions.md) | 未决架构决策与 ADR 登记 |
 | [`../CLAUDE.md`](../CLAUDE.md) | 编码 agent 的工程指令；不放状态 |
@@ -94,7 +94,7 @@ ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1。
 | --- | --- | --- |
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
 | [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 部分通过（Windows 11 VM）；Desktop 外壳启动 fetch 失败、升级/离线/再分发条款待验证 | §4.5、§6 |
-| [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A；Electron 壳和已安装 DSH web 的 S0/S1 已通过，运行时打包与 S2/S3 待做 | §4、§7 |
+| [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A；Electron 壳和已安装 DSH web 的 S0/S1 已通过，S2 壳侧（受管 profile、首启 Setup）已接入并在本机 Linux 与 Windows 11 VM 验证；真实账号流程、运行时打包与 S3 待做 | §4、§7 |
 | [Superagent 规模计划](plans/superagent-scale-plan.md) | **Proposal**：50 bots/6 per group；per-group machine、两级 hierarchy、并发调度待决策 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |

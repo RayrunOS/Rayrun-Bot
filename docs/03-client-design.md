@@ -247,7 +247,8 @@ bot，同名创建提示从列表打开。details 面板的 Upcoming 显示空�
 library 目录），Recent 仍不显示。可用 `?first-run=1` 预览
 （仅页内预览，不会连 host）；
 `?computer=live|reconnecting|sleeping|unreachable` 预览电脑状态，`?low-balance=1`
-预览低余额提示。
+预览低余额提示。原生壳首启用 `?setup=1` 把 Setup 设为初始 screen；该参数不改变
+普通 web profile 的默认入口。
 
 **失败状态**（每个一句提示 + 一个下一步；错误行先显示人话，原始 code 以小字放在
 下面，不把 code 当作主文案；Usage 和 Setup 的内部网络错误统一显示可执行文案，

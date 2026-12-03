@@ -140,6 +140,34 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   插件/成本说明；client meta description/notice 明确插件与 Rayrun/DeepSeek key
   依赖。测试：`locale-audit` 510 keys、`client-contract`，全量 `npm test` 39/39。
   仅文案，无行为变更。
+- 原生壳 S2 壳侧（2026-12-03，代码/契约 + 本机 Linux 联调）：壳在
+  `%LOCALAPPDATA%\RayrunBot\dsh-home`（非 Windows 用 Electron `userData`）维护受管
+  DSH_HOME；首次启动或无 pin 插件时用
+  `dsh plugin --profile web add dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6`
+  安装，之后按 pin 检查，仅缺包/版本不符才重装。每次启动写 `managed-patch.yml`，
+  经 `dsh web --patch` 叠加 `ui-settings-models.credentialOnboarding: false`；不改
+  用户自己的 `~/.dsh` profile，不预置 DSH Preview Notice。认证跳转后首启用
+  `?setup=1` 重新打开 Bots（客户端只改初始 screen），直接进入 Setup；该客户端
+  支持在当前 checkout，npm `0.1.1-alpha.6` 尚未包含，壳仍 pin 已发布的 alpha.6，
+  所以 alpha.6 首启会落在 Bots（primary 首启说明和 setup 横幅），下一版插件发布
+  并升级 pin 后自动生效。启动或安装失败回到壳失败页；日志中的 `token=` 查询参数
+  写入前脱敏。本机 Linux（DSH 0.2.2-rc.5、Node 24.15.0）：全新根目录真实安装
+  两包 1.63s；`dsh web --patch`
+  认证 303 后带 cookie 加载 `?setup=1` 返回 200，页面含两个 bundle 且注入
+  `"credentialOnboarding":false`。Windows 11 VM（Electron 44.7.0、DSH Desktop
+  0.2.2-rc.5 CLI）部分通过：全新 `%LOCALAPPDATA%\RayrunBot` 真实安装两包
+  1m36s；`managed-patch.yml` 正确；Bots 加载且 DSH 的 DeepSeek 登录弹窗未出现
+  （Preview Notice 仍出现一次）；首启第二次 `?setup=1` 加载发生但 alpha.6 忽略，
+  页面停在 Bots；Setup Dependency 步骤显示 `Installed · v1.3.2`、
+  `Rayrun Bot host · Ready · v0.1.1-alpha.6`，Rayrun 步骤未输入 token；关窗后
+  taskkill 结束 DSH web 树，`electron` 与 `DeepSeek Harness` 计数为 0，日志无
+  `token=`。测试：desktop `profile` 6/6、`host` 5/5、`client-contract`（新增
+  `setup=1` 断言），全量 `npm test` 41/41。未做：真实 Rayrun token 的向导、
+  余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、下一版插件发布后的
+  自动 Setup 复验、Node/DSH runtime 打包。费用沿用插件计费文案和显式 Create
+  按钮；Rayrun 无建机前单价，不显示具体金额。截图
+  `/tmp/bot/s2-bots2.png`、`s2-notice-gone.png`、`s2-setup-open.png`、
+  `s2-setup-rayrun.png`、`s2-desktop-after-close.png`（临时文件，不入库）。
 - Superagent 更新 teammate 头像（2026-12-02，代码/契约）：`rayrun-update-bot` block
   增加 `avatar`（`{kind:"monogram", letter:<one visible character>, hue:0-359}`）；
   cloud host 校验 avatar 字段，本地 host 应用到 `bot.json`；`teammate-updated` notice
@@ -1282,10 +1310,13 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   地址栏/localhost；`app.disableHardwareAcceleration()` 是 VM/VNC 测试适配。S1
   通过 `RAYRUN_DSH_CMD` 启动已安装的 DSH 0.2.2-rc.5 `dsh web`，在窗口内加载
   Bots，重开保留 web profile；Windows 下关窗会同步终止 DSH host 整棵进程树。
-  尚未把 Node/DSH runtime/两个插件打包进 App；S2 首启/费用、S3 安装器/签名/更新
-  未开始。S2 前置已验证：受管 profile 设 `credentialOnboarding: false` 可关闭
-  DSH 的 DeepSeek 登录弹窗，但壳尚未管理自己的 DSH_HOME/profile。计划见
-  [原生壳计划](plans/native-shell-plan.md) §4.2–4.3。
+  S2 壳侧已接入（2026-12-03）：受管 DSH_HOME 安装 pin 的两个插件、`--patch` 关闭
+  DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（客户端支持待下一版插件
+  发布）、日志 token 脱敏；本机 Linux 与 Windows 11 VM 壳侧联调通过（受管
+  profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。真实 Rayrun
+  账号的向导与费用确认、token 不进 renderer 的实测、Node/DSH runtime 打包、
+  S3 安装器/签名/更新仍未完成。计划见
+  [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

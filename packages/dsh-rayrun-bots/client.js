@@ -11,6 +11,7 @@
  *
  * Preview states with these DSH page URL parameters: ?first-run=1,
  * ?low-balance=1, ?computer=live|reconnecting|sleeping|unreachable.
+ * A native shell opens the setup wizard first with ?setup=1.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-rayrun-bots',
@@ -20,6 +21,7 @@ window.__ModuleLoader__.load({
     const { useEffect, useRef, useState } = React
     const PREVIEW = new URLSearchParams(window.location.search)
     const FIRST_RUN_PREVIEW = PREVIEW.get('first-run') === '1'
+    const OPEN_SETUP = PREVIEW.get('setup') === '1'
     const DEMO_PREVIEW = PREVIEW.get('preview') === '1'
     const LOW_BALANCE_PREVIEW = PREVIEW.get('low-balance') === '1'
     const COMPUTER_PREVIEW = ['live', 'reconnecting', 'sleeping', 'unreachable'].includes(PREVIEW.get('computer'))
@@ -2320,7 +2322,7 @@ window.__ModuleLoader__.load({
 
     function createState() {
       return {
-        screen: 'chat',
+        screen: OPEN_SETUP ? 'setup' : 'chat',
         selectedId: DEMO_PREVIEW && !FIRST_RUN_PREVIEW ? 'nora' : null,
         demo: DEMO_PREVIEW && !FIRST_RUN_PREVIEW,
         tab: 'activity',
