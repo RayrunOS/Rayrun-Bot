@@ -156,6 +156,14 @@ Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app` 组成
 名后启动便携版，壳日志显示 `resources\dsh\...\dsh.cmd`，Bots 正常加载。目录约
 1.7 GB；这是 spike 的绿色目录，不是签名安装器。
 
+Windows 便携卸载（2026-12-03）：`Uninstall Rayrun Bot.cmd` 默认通过应用的隐藏
+模式（`--uninstall-cleanup`）停止此应用 bot 使用的 Running 云电脑（只 stop，
+绝不 destroy），删除应用目录和桌面快捷方式，保留 `%LOCALAPPDATA%\RayrunBot`；
+`--purge` 再删除该数据，`--no-cloud` 跳过云操作。没有 Rayrun 凭据或网络时卸载
+继续并提示手动检查电脑状态。VM smoke：purge 模式删除应用/数据/快捷方式；默认
+模式保留数据；cleanup 在无 token 时返回空列表并退出 0。测试：cleanup 3/3、
+uninstall 5/5。
+
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
 renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入 Setup 的复验；
 插件随包分发（目前首次启动从 npm 安装）与签名安装器/自动更新。

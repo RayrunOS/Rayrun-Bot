@@ -28,4 +28,13 @@ the checkout has no bundled runtime.
 The shell log is `shell-window.log` next to `dsh-home`; DSH web token query
 values are redacted before anything is written.
 
+## Uninstall
+
+The portable folder ships `Uninstall Rayrun Bot.cmd`. It stops the cloud
+computers used by this app's bots (stop only; it never destroys a computer),
+removes the app folder and the desktop shortcut, and keeps
+`%LOCALAPPDATA%\RayrunBot`. `--purge` also removes that data; `--no-cloud`
+skips the stop. The app runs hidden with `--uninstall-cleanup` so the Rayrun
+token stays in the local vault.
+
 Build and acceptance details are in `docs/plans/native-shell-plan.md`.

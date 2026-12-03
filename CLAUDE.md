@@ -172,6 +172,8 @@ node packages/dsh-rayrun-bots/test/package-contents.mjs
 node packages/dsh-rayrun-bots/test/publish-workflow.mjs
 node apps/rayrun-bot-desktop/test/profile.mjs
 node apps/rayrun-bot-desktop/test/host.mjs
+node apps/rayrun-bot-desktop/test/cleanup.mjs
+node apps/rayrun-bot-desktop/test/uninstall.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 ```
@@ -240,6 +242,8 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/publish-workflow.mjs` | npm publish workflow：OIDC、只发 `packages/dsh-rayrun-bots`、prerelease 不移动 `latest` |
 | `node apps/rayrun-bot-desktop/test/profile.mjs` | 原生壳受管 DSH_HOME：pin 安装、重装、overlay、缺失命令/安装失败关闭 |
 | `node apps/rayrun-bot-desktop/test/host.mjs` | 原生壳 `dsh web`：token URL、launcher 选项顺序、DSH_HOME、退出/超时失败关闭、日志脱敏 |
+| `node apps/rayrun-bot-desktop/test/cleanup.mjs` | 卸载 cleanup：只 stop bot 使用的 Running 电脑、去重、无电脑不查询、RPC 失败关闭 |
+| `node apps/rayrun-bot-desktop/test/uninstall.mjs` | 便携卸载契约：默认保留数据、`--purge` 删除、快捷方式、只停包内 DSH、不 destroy、不直连 Rayrun |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |

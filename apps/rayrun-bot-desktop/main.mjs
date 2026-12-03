@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, shell } from 'electron'
+import { stopUsedComputers } from './cleanup.mjs'
 import { startDshWeb } from './host.mjs'
 import { redactToken } from './log.mjs'
 import { ensureManagedProfile, findDshCommand } from './profile.mjs'
@@ -60,12 +61,16 @@ function createWindow() {
   return window
 }
 
-async function boot() {
-  const window = createWindow()
-  const bundledDsh = process.platform === 'win32' && process.resourcesPath
+function bundledDshPath() {
+  return process.platform === 'win32' && process.resourcesPath
     ? path.join(process.resourcesPath, 'dsh', 'resources', 'runtime', 'cli', 'bin', 'dsh.cmd')
     : null
-  const command = findDshCommand({ bundled: bundledDsh })
+}
+
+async function boot() {
+  if (process.argv.includes('--uninstall-cleanup')) return runUninstallCleanup()
+  const window = createWindow()
+  const command = findDshCommand({ bundled: bundledDshPath() })
   if (!command) {
     log('no DSH runtime; set RAYRUN_DSH_CMD or use a package with resources/dsh')
     await showFailure(window)
@@ -93,6 +98,41 @@ async function boot() {
   } catch (error) {
     log('DSH web failed', String(error?.message ?? error))
     await showFailure(window)
+  }
+}
+
+async function runUninstallCleanup() {
+  const window = new BrowserWindow({
+    show: false,
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+  })
+  let host
+  let timer
+  let done = false
+  const finish = (code, message) => {
+    if (done) return
+    done = true
+    clearTimeout(timer)
+    if (message) log('uninstall cleanup', message)
+    host?.stop()
+    app.exit(code)
+  }
+  timer = setTimeout(() => finish(1, 'timed out'), 120_000)
+  try {
+    const command = findDshCommand({ bundled: bundledDshPath() })
+    if (!command) throw new Error('no DSH runtime is available')
+    const { dshHome, patchFile } = await ensureManagedProfile({ shellRoot, command, log })
+    host = await startDshWeb({
+      command,
+      args: ['--patch', patchFile],
+      env: { ...process.env, DSH_HOME: dshHome },
+      log,
+    })
+    await window.loadURL(host.url)
+    const result = await window.webContents.executeJavaScript(`(${stopUsedComputers.toString()})()`)
+    finish(0, JSON.stringify(result))
+  } catch (error) {
+    finish(1, `failed: ${String(error?.message ?? error)}`)
   }
 }
 
