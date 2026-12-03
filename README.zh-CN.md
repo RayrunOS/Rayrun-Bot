@@ -17,10 +17,22 @@ bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自�
 
 </div>
 
-> **Pre-alpha。** v0.1 还没有交付，三分钟首次运行路径还没有做端到端计时，bot 层
-> 也不是生产可用的产品，不面向普通用户。今天能做什么、还缺什么、哪些组合真正
+> **这是 DeepSeek Harness 的插件，不是独立助手。**
+> 你需要先装 DSH，准备 Rayrun 账号和 API token，以及 DeepSeek API key。如果你还不会
+> 用 DSH，这个 preview 不是合适的起点：先装 DSH，再回来。
+>
+> **什么会计费：** 云电脑 Running 时由 Rayrun 计费；停止后磁盘/存储可能仍计费（以
+> Rayrun 控制台为准）。模型用量记在你的 DeepSeek 账号。创建或启动电脑会花机时。
+> Stop 是安全的；destroy 不可逆。本项目不收款、没有中继，也不会自动 destroy 电脑。
+>
+> **术语：** Rayrun API 把云电脑叫 "sandbox"；Bots UI 叫“云电脑”。每人一台，由你的
+> bot 共享；它是 agent 的容器，不是 bot 的安全沙箱。
+
+> **Pre-alpha。** v0.1 还没有交付。bot 层不是生产可用的产品，也不面向普通用户。
+> 三分钟首次运行门已在维护者账号上达到，但尚未对所有账号和镜像签收。今天能做什么、
+> 还缺什么、哪些组合真正
 > 验证过，以 [docs/12-status.md](docs/12-status.md) 为准。本页和该文档不一致时，
-> 以状态文档为准。下面的短述截至 2026-12-01。
+> 以状态文档为准。下面的短述截至 2026-12-03。
 
 <p align="center">
   <img src="docs/mockups/conversation.png" width="920" alt="Bots 对话的设计预览">
@@ -36,7 +48,13 @@ bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自�
 
 ## 安装
 
-先安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。
+### 开始之前
+
+1. **安装 DeepSeek Harness**（桌面 App 或 `dsh web`），确认 `dsh --version`。
+   按 DSH 官方仓库的安装说明操作；本包只是 bot 层。
+2. **准备 Rayrun 账号和 API token。** token 在 Bots 设置里粘贴，存进 Harness vault。
+3. **准备 DeepSeek API key。** 它会成为云电脑的模型凭据，注入 agent 进程。
+
 本包声明 `engines.dsh` 为 `>=0.2.0-rc.2 <0.3.0`。下面这条命令在 DSH `0.2.2-rc.5`
 上验证过。实际验证过的组合见 [docs/version-matrix.md](docs/version-matrix.md)。
 
@@ -57,20 +75,12 @@ npm_config_registry=https://registry.npmjs.org \
 3. 如果这台电脑还没有 DeepSeek credential，设置步骤可以把你的 key 存成 Rayrun credential。key 注入 agent 进程，不进入工作区，也不进入聊天。
 4. 创建一个 bot 并发送一条消息。默认名册是空的；只有显式 `?preview=1` 的页面会显示示例 bot，它们只是页内演示，不会在云电脑上运行。
 
-`dsh-rayrun-bots@0.1.1-alpha.6` 在 npm 的 `alpha` dist-tag 上。`latest` 仍是
-`0.1.0-alpha.0`。没有稳定版。不带版本的 `npm install dsh-rayrun-bots`，或不带这些
-版本的 `dsh plugin add`，不会装到 `0.1.1-alpha.6`。只安装 bots 包也不会启用云电脑
-插件：两个包必须出现在同一条 `dsh plugin add` 里。云电脑插件钉在
-`dsh-rayrun-computer@1.3.2`。`1.2.2` 起才返回机器凭据绑定名，`1.2.1` 及更早没有；
-`1.3.0` 增加 `credentials.save`，`1.3.1` 保留显式保存时的默认凭据，`1.3.2` 为
-文件与 runtime 调用缓存已确认的机器状态。镜像站可能落后于官方 registry，所以这条
-命令指定了 registry。
-
-2026-11-25 用官方 registry 核对过安装路径，但当时钉的是 `1.2.1`：两个插件都加载，
-并向一台已经处于 Stopped 的 hosted 机器发了一轮，收到了回复。之后的 `1.3.x` 钉法和
-`1.2.2+` 默认路径已在 hosted 账号干净安装并实际跑过；证据见
-`docs/12-status.md`。那次核对使用了机内 host，用的是维护者的
-机器；那台机器不是安装要求，这次核对也不保证每个账号或每张镜像都能同样跑通。
+当前钉的版本：`dsh-rayrun-bots@0.1.1-alpha.6`（npm `alpha`）和
+`dsh-rayrun-computer@1.3.2`。没有稳定版；`latest` 仍是 `0.1.0-alpha.0`。两个版本
+都要钉住，并且在同一条 `dsh plugin add` 里安装：只装 bots 包不会启用云电脑 bundle。
+默认 cloudHost 路径需要 `dsh-rayrun-computer` 1.2.2+。镜像站可能落后于官方 registry，
+所以命令指定了 registry；实际验证过的组合和每个 pin 的原因见
+[docs/version-matrix.md](docs/version-matrix.md)。
 
 机内 host 是 `dsh-rayrun-computer` 1.2.2+ 的默认执行路径。它需要一张新到足以跑
 Rayrun runtime 的镜像（`dsh-bot@1`）；旧机器可以用电脑更新按钮迁移。运行说明在
@@ -86,11 +96,11 @@ Rayrun runtime 的镜像（`dsh-bot@1`）；旧机器可以用电脑更新按钮
 - 打开云电脑桌面，以及停止机器。停止不会销毁机器；只有明确的电脑更新确认、且新电脑就绪后，才会销毁旧电脑。
 - 批准或拒绝 start、stop、pause、resume。Allow once 从本地 host 执行该动作。拒绝、过期或未知结果都不会执行。
 - 创建、暂停和删除按间隔重复的 routine。routine 就是普通的一轮。打开它之后，后续运行可能唤醒机器并花钱。cron 和事件触发还没有。
-- 在云电脑上跑一个常驻 host，你的 bot 共用一个进程。依赖 1.2+ 时它是默认路径，因此本地 DSH 停着时 routine 仍可以跑。hosted 核对用的是新到足以跑 Rayrun runtime 的镜像（`dsh-bot@1`）。更旧的官方镜像可能以 `guestd_outdated` 拒绝 runtime，需要先更新电脑。
+- 在云电脑上跑一个常驻 host，你的 bot 共用一个进程。依赖 1.2.2+ 时它是默认路径，因此本地 DSH 停着时 routine 仍可以跑。hosted 核对用的是新到足以跑 Rayrun runtime 的镜像（`dsh-bot@1`）。更旧的官方镜像可能以 `guestd_outdated` 拒绝 runtime，需要先更新电脑。
 
 ## 今天不能做什么
 
-- 没有交付 v0.1，三分钟首次运行路径还没有做端到端计时。干净安装的浏览器一轮和 start/stop/pause/resume 审批卡已在维护者机器上核对；这不等于对所有账号的承诺。
+- 没有交付 v0.1。三分钟首次运行门已在维护者账号上达到，干净安装的浏览器一轮和 start/stop/pause/resume 审批卡也在那里核对过；这不等于对所有账号或镜像的承诺。
 - 没有稳定版。`latest` 仍是更早的 alpha。
 - 不替你托管 bot，不计你的用量，也不保管你的账号。中间没有项目方中继。
 - 审批不覆盖机器 start、stop、pause、resume 以外的动作。云电脑上的凭据动作不在范围内。云电脑是 agent 的安全容器，容器内 agent 按设计拥有完整权限（ADR-020）。它不是审批沙箱；bot 也不是安全边界：你的 bot 共用一台电脑。
@@ -113,6 +123,27 @@ Rayrun runtime 的镜像（`dsh-bot@1`）；旧机器可以用电脑更新按钮
 
 设计是每人一台电脑：更便宜，bot 也像一个人的工具那样共享文件。代价就是上面那一条。
 Bot 可以在这台电脑里工作；已经做出来的机器动作会停下来等审批，超时就是拒绝。
+
+## 费用与停机
+
+- **Running 会计费。** 云电脑运行期间计机时；一轮对话可能唤醒已停止的机器，已启用的
+  routine 也可能稍后唤醒它。
+- **停止后磁盘/存储可能仍计费。** Stop 结束计算计费，但磁盘和 workspace 还在，Rayrun
+  可能继续收存储费；以 Rayrun 控制台为准。
+- **Stop 安全，destroy 永久。** Stop 只是关机；本项目不会自动 destroy。确认电脑更新后
+  才会销毁旧电脑，且新电脑已就绪；余额耗尽时平台也可能销毁机器。
+- **项目方没有 spend cap。** UI 显示余额和机时，并在余额低时提醒；真正的上限在 Rayrun
+  账号侧。低余额应视为数据丢失风险，而不只是费用。
+- **便宜的首次尝试：** 用一台已有的 Stopped 电脑，第一轮结束后 stop，先不要开 routine。
+
+## 术语
+
+| 术语 | 含义 |
+| --- | --- |
+| **DSH** | DeepSeek Harness，承载本插件的桌面/网页应用。 |
+| **Rayrun sandbox / 云电脑** | Rayrun 在你账号上运行的 Linux 机器；Bots UI 叫“云电脑”。每人一台，由你的 bot 共享；agent 在容器内有完整权限。 |
+| **Bot / primary / worker** | 有名字的 agent。每个账号一个 primary（`Superagent`），worker 是它的 teammate。 |
+| **Host** | 本地 DSH host（名册、session、审批、token vault）；`cloudHost` 是机器上的 bot host。 |
 
 ## 接着读
 

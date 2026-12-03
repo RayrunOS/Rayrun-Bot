@@ -13,12 +13,26 @@ DeepSeek key. The computer is billed to your Rayrun account, and the model bill
 is yours. There is no project-run account, relay, or control plane. You install
 this package into DeepSeek Harness.
 
-> **Pre-alpha.** v0.1 is not delivered, the three-minute first-run path has not
-> been timed end to end, and this is not a production bot layer or a product for
-> a general audience. What works, what is missing, and which combinations were
+> **This is a plugin for DeepSeek Harness, not a standalone assistant.**
+> You need DSH installed, a Rayrun account with an API token, and a DeepSeek
+> API key. If you do not already use DSH, this preview is not the right entry
+> point yet: install DSH first, then come back.
+>
+> **What bills:** Rayrun bills the cloud computer while it runs; storage may
+> still bill while it is stopped (check Rayrun's billing page). DeepSeek bills
+> model usage. Stop is safe; destroy is irreversible. This project never
+> charges you, never runs a relay, and does not auto-destroy computers.
+>
+> **Words:** Rayrun's API calls the machine a "sandbox"; this UI calls it a
+> "cloud computer". One computer per person is shared by your bots.
+
+> **Pre-alpha.** v0.1 is not delivered. This is not a production bot layer or a
+> product for a general audience. The three-minute first-run gate was met on a
+> maintainer account, not signed off for every account or image. What works,
+> what is missing, and which combinations were
 > actually checked is [docs/12-status.md](https://github.com/RayrunOS/Rayrun-Bot/blob/main/docs/12-status.md).
 > If this file and that doc disagree, the status doc wins. Summary below is as
-> of 2026-11-25.
+> of 2026-12-03.
 
 <p align="center">
   <img src="https://github.com/RayrunOS/Rayrun-Bot/raw/main/docs/mockups/conversation.png" width="920" alt="Design preview of the Bots conversation">
@@ -76,7 +90,8 @@ machine came back. That check used the preview on-machine host and a
 maintainer machine. The machine from that check is not a setup requirement,
 and the check is not a promise for every account or image.
 
-The on-machine host stays off until you enable `cloudHost`. The switch, and the
+The on-machine host is the default execution path on `dsh-rayrun-computer`
+1.2.2+. `cloudHost: false` keeps the detached fallback. The switch, and the
 longer operator notes, are in
 [docs/09-deployment.md](https://github.com/RayrunOS/Rayrun-Bot/blob/main/docs/09-deployment.md).
 
@@ -91,11 +106,11 @@ Still pre-alpha. This is the short version; evidence is in
 - Open the computer's desktop, and stop the machine. Stop does not destroy it; only a confirmed computer update removes the old computer, after the replacement is ready.
 - Approve or deny start, stop, pause, and resume. Allow once runs that action from your local host. Deny, expiry, or an unknown result does not run it.
 - Create, pause, and remove an interval routine. A routine is an ordinary turn. Turning one on can wake a machine and spend money on later runs. Cron and event triggers are not built.
-- Optionally run a preview host on the computer, one process shared by your bots. With it on, a routine can run while local DSH is stopped. It is off by default. The hosted check used a machine image new enough for Rayrun runtimes (`dsh-bot@1`). Older official images can reject the runtime with `guestd_outdated`.
+- Run one persistent host on the computer, shared by your bots. It is the default on dependency 1.2.2+, so a routine can run while local DSH is stopped. The hosted check used a machine image new enough for Rayrun runtimes (`dsh-bot@1`). Older official images can reject the runtime with `guestd_outdated`; update the computer first.
 
 ## What it does not do
 
-- It does not deliver v0.1, and the three-minute first-run path has not been timed end to end. A clean-install browser turn and the start/stop/pause/resume approval cards have been checked on a maintainer machine; that is not a promise for every account.
+- It does not deliver v0.1. The three-minute first-run gate was met on a maintainer account, and a clean-install browser turn plus the start/stop/pause/resume approval cards were checked there; none of that is a promise for every account or image.
 - It does not publish a stable release. `latest` remains the older alpha.
 - It does not host the bot for you, meter you, or hold your accounts. There is no project relay in the middle.
 - It does not approve actions other than machine start, stop, pause, and resume. Credential actions on the computer are not covered. The agent on the machine is not an approval sandbox, and a bot is not a security boundary: your bots share one computer.

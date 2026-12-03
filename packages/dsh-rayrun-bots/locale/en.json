@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Rayrun Bot",
-    "description": "Adds a Bots entry and the v0.1 three-column shell: chat list, conversation with approval cards, details, setup and settings. Real bots and sessions run on your own Rayrun cloud computer. Sample data is available only in the explicit ?preview=1 demo."
+    "description": "A DeepSeek Harness plugin that adds a Bots entry and the v0.1 three-column shell: chat list, conversation with approval cards, details, setup and settings. Requires a Rayrun account and your own DeepSeek key; real bots and sessions run on your Rayrun cloud computer. Sample data only with ?preview=1."
   },
   "panel": {
     "label": "Bots",
@@ -280,7 +280,7 @@
     "reconnecting": "Computer reconnecting… retrying in 5s",
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
-    "cloud": "Bots run on your own Rayrun cloud computer. Approval decisions stay on your local host.",
+    "cloud": "Rayrun Bot is a DeepSeek Harness plugin. Bots run on your own Rayrun cloud computer with your DeepSeek key; approvals stay on your local host.",
     "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
     "teammateCreateFailed": "Could not create the requested teammate: {message}",
     "teammateCreateUnavailable": "The cloud host requested a new teammate, but bot creation is not available here.",

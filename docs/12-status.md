@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-02。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-03。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -93,7 +93,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 区域 | 状态 |
 | --- | --- |
 | 插件加载 | `packages/dsh-rayrun-bots` 作为 DSH bundle 加载；host half 提供同源 health 动作、`bots.*` 和 `session.*` RPC；health 报告 runtime 名称与可用性。 |
-| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。详情提供 Edit profile（name/label/instructions/avatar，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。primary 首启显示一次性主 Bot 说明；未连接 Rayrun 或没有云电脑时显示 setup 横幅，已有超过 8 个 worker 时显示“委派已关闭”；dismiss 经 `bots.dismissPrimaryIntro` 写回 host（2026-12-01）。委派期间 worker 列表行和当前选中行显示 working；working 状态用头像 presence 动画而不是绿点/文本（2026-12-02）。真实 bot 详情统一提供 `Edit profile`（name/label/instructions + 字母头像 letter/hue，8 个预设颜色），primary 也可在聊天内编辑；头像按 host 保存的 letter/hue 渲染，旧数据用名字兜底；保存后列表/详情立即更新（2026-12-01）。`teammate-updated` / `teammate-created` notice 会先按 notice 数据即时更新名册，5s `bots.list` 轮询兜底。真实 bot 可归档/恢复：归档由 host 写 `deletedAt`，列表默认隐藏并提供 Show archived 切换与 Archived chip；已归档 Bot 停止发送、编辑和委派，也不进入本地/云端 routine 调度，详情提供 Restore 和彻底删除；归档不占 8 人上限（2026-12-01）。错误行默认只显示可操作文案，原始 code 收进折叠 Details；`E_HOST_DOWN` / `E_RUNTIME_UNAVAILABLE` 提供 Retry（2026-12-01）。New Bot 提供 Assistant / Weekly Digest / Researcher 模板；primary 聊天顶部有 Create teammate 入口；创建失败会回读 roster，若 host 已有新 bot 则收养并提示，否则刷新列表；同名创建在客户端先拒绝并提示从列表打开（2026-12-01）。左侧顶部固定 primary（Superagent）并显示 Primary 徽标，worker 行保留在列表并高亮选中项，聊天区顶部显示当前 bot 标题（2026-12-01）。worker 行右键菜单提供置顶/取消置顶、标为未读/已读、重命名、复制对话 ID、从侧边栏隐藏（归档）和删除；置顶按 primary→pinned→createdAt 排序，未读显示蓝点并在选中时清除；分组和新窗口暂不提供（2026-12-01）。 |
+| Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。插件 meta description 与 notice 明确这是 DeepSeek Harness 插件，需要 Rayrun 账号和 DeepSeek key（2026-12-03）。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。详情提供 Edit profile（name/label/instructions/avatar，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。primary 首启显示一次性主 Bot 说明；未连接 Rayrun 或没有云电脑时显示 setup 横幅，已有超过 8 个 worker 时显示“委派已关闭”；dismiss 经 `bots.dismissPrimaryIntro` 写回 host（2026-12-01）。委派期间 worker 列表行和当前选中行显示 working；working 状态用头像 presence 动画而不是绿点/文本（2026-12-02）。真实 bot 详情统一提供 `Edit profile`（name/label/instructions + 字母头像 letter/hue，8 个预设颜色），primary 也可在聊天内编辑；头像按 host 保存的 letter/hue 渲染，旧数据用名字兜底；保存后列表/详情立即更新（2026-12-01）。`teammate-updated` / `teammate-created` notice 会先按 notice 数据即时更新名册，5s `bots.list` 轮询兜底。真实 bot 可归档/恢复：归档由 host 写 `deletedAt`，列表默认隐藏并提供 Show archived 切换与 Archived chip；已归档 Bot 停止发送、编辑和委派，也不进入本地/云端 routine 调度，详情提供 Restore 和彻底删除；归档不占 8 人上限（2026-12-01）。错误行默认只显示可操作文案，原始 code 收进折叠 Details；`E_HOST_DOWN` / `E_RUNTIME_UNAVAILABLE` 提供 Retry（2026-12-01）。New Bot 提供 Assistant / Weekly Digest / Researcher 模板；primary 聊天顶部有 Create teammate 入口；创建失败会回读 roster，若 host 已有新 bot 则收养并提示，否则刷新列表；同名创建在客户端先拒绝并提示从列表打开（2026-12-01）。左侧顶部固定 primary（Superagent）并显示 Primary 徽标，worker 行保留在列表并高亮选中项，聊天区顶部显示当前 bot 标题（2026-12-01）。worker 行右键菜单提供置顶/取消置顶、标为未读/已读、重命名、复制对话 ID、从侧边栏隐藏（归档）和删除；置顶按 primary→pinned→createdAt 排序，未读显示蓝点并在选中时清除；分组和新窗口暂不提供（2026-12-01）。 |
 | 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。真实 bot 的 composer 支持附件（最多 5 个文件/单文件 10 MiB/总计 25 MiB）：同源 upload 落本地 staging，发送时 runtime 上传到云工作区并在 prompt 给路径；历史显示 chip（2026-12-02）。详情页 Library tab 对真实 bot 列出云工作区 `library/` 产物，支持文本/图片预览与下载（2026-12-02）。示例 bot 不显示附件按钮，卡片和设置仍是页内预览。 |
 | 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`、`primaryCreatedAt` 和 `primaryIntroSeen`；`bots.dismissPrimaryIntro` 把 `introSeenAt` 原子写入该记录；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。自动创建的 worker 在 `bot.json` 带 host 生成的 `createdBy` / `reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like 定义；worker 详情显示 `Created by <primary>` 与 reason。primary 可用 `rayrun-update-bot` 更新 worker 的 name/label/instructions/avatar；cloud host 校验、本地应用，下一轮 roster 使用新名/新头像（2026-11-30 name；2026-12-02 avatar，issue #9）。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
 | Session 与 transcript | Host half 持久化每 bot 的 `session.json` + `transcript.jsonl`，提供 `session.send/history/status`；队列单飞、失败脱敏、host 重启后普通 running turn 标为 interrupted。依赖 1.2.2+ 默认使用常驻 `cloudHost`：本地 host 在用户的 Rayrun 机器上注册并复用 `bot-host`，每个 turn 上传一条 task，云 host 执行后从 outbox 收取；委派开始时云 host 先向 primary outbox 写 `running+progress`，普通回合也从 DSH `--json` 事件写 `thinking/tool/problem/solving/writing` 阶段，本地 status/collect 解析并以 `session.progress` 暴露，客户端 working 行显示阶段标签（2026-12-02），终态覆盖该文件；委派镜像遇到 worker 本地忙或写入失败时，primary 回复带 `delegation-mirror-busy` / `delegation-mirror-failed` 结构化 notice（2026-12-01）；`cloudHost:false` 保留 detached 回退。依赖 1.1 使用 detached `dsh.start/status/result`：每 turn 一个 task id、每 bot 一个本地 git checkout、`reply.md` 收取，task id 持久化，host 重启后恢复 poll；页面关闭 + 本地 DSH 重启后继续，以及机器 stop/start 后的第二轮续接（A8），已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；1.0.x 回退单轮 `rayrun_agent`。cloudHost 的 dev、hosted 单 bot 聊天和 routine E2E 已通过；旧镜像以 `E_GUESTD_OUTDATED` 失败并提示更新电脑。`session.send` 在 bot 空闲且 detached 时等云端 task attach 后才返回；收到响应后 kill 本地 DSH 的 dev 验收已通过（见 §3.1）。队列中排在运行回合后面的消息仍只在本机排队，不等待云端接受。单轮真实一轮已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；示例 bot 仍是预览。 |
@@ -109,6 +109,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Onboarding 预期对齐（2026-12-03，docs + UI copy）：根 README 顶部明确
+  “DeepSeek Harness 插件，不是独立助手”，列出 DSH/Rayrun/DeepSeek key 前置条件、
+  计费/停机/余额风险、sandbox=云电脑术语；安装段增加 Before you start 三步；精简
+  版本历史，只保留当前 pins；FAQ 修正过期版本（`alpha.2`/`1.2.1` →
+  `alpha.6`/`1.3.2`），增加“需要先会用 DSH吗”“会一直扣费吗”“沙箱是什么”问答；
+  `09-deployment` 增加同样的前置与成本说明，修正 DSH `0.2.1-rc.5` →
+  `0.2.2-rc.5`；包 README 修正 cloudHost 默认（1.2.2+ 默认开启）并加同样的
+  插件/成本说明；client meta description/notice 明确插件与 Rayrun/DeepSeek key
+  依赖。测试：`locale-audit` 510 keys、`client-contract`，全量 `npm test` 39/39。
+  仅文案，无行为变更。
 - Superagent 更新 teammate 头像（2026-12-02，代码/契约）：`rayrun-update-bot` block
   增加 `avatar`（`{kind:"monogram", letter:<one visible character>, hue:0-359}`）；
   cloud host 校验 avatar 字段，本地 host 应用到 `bot.json`；`teammate-updated` notice
@@ -1240,6 +1250,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ## 4. 尚未构建或验证
 
+- B1 桌面安装器（v1.0）：未构建。官方 DSH 桌面只支持 Windows/macOS；
+  `profiles/desktop` 由 Electron 独占；安装器签名、更新/回滚、卸载、再分发条款与
+  DSH analytics 均未验证（D-S1a）。计划见
+  [桌面安装器计划](plans/desktop-installer-plan.md)。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

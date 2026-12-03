@@ -1,10 +1,28 @@
 # 常见问题
 
-*状态：2026-11-26。Pre-alpha。两个独立项目：云电脑插件
+*状态：2026-12-03。Pre-alpha。两个独立项目：云电脑插件
 [RayrunOS/dsh-rayrun-computer](https://github.com/RayrunOS/dsh-rayrun-computer)
 独立可用；本仓库的 bot 层在它之上构建，并把它作为外部依赖复用。实现状态以
 [12-status.md](12-status.md) 为准；本文只给短答，细节见[系统架构](01-system-architecture.md)、
 [安全](07-security.md) 和[路线图](plans/roadmap.md)。*
+
+## 我需要先会用 DSH 吗？
+
+是。这是 DeepSeek Harness 的插件，不是独立助手或托管产品。先按 DSH 官方仓库安装
+DSH，能运行 `dsh web` 或桌面 App，再装本插件；不会 DSH 的话，这个 preview 不是
+合适的起点。
+
+## 它会一直扣费吗？停机会怎样？
+
+云电脑 Running 时按 Rayrun 的规则计机时。Stop 结束计算计费，但磁盘和 workspace
+还在，Rayrun 可能继续收存储费；以 Rayrun 控制台为准。创建或启动电脑、会唤醒电脑的
+turn 和 routine 都会花钱。本项目不收款、不设 spend cap、不自动 destroy；余额耗尽时
+平台可能强制销毁机器和磁盘，所以低余额也是数据丢失风险。
+
+## “沙箱”是什么？
+
+Rayrun API 把云电脑叫 sandbox；Bots UI 叫“云电脑”。每人一台，由你的 bot 共享；
+它是 agent 的容器，不是 bot 的安全沙箱，也不是审批边界。
 
 ## 这是 SaaS 吗？
 
@@ -50,12 +68,12 @@ key 存在 Rayrun credential 里，只注入 agent 进程；机器里的 `exec` 
 今天需要：Rayrun Bot，以及独立的
 [RayrunOS/dsh-rayrun-computer](https://github.com/RayrunOS/dsh-rayrun-computer)
 项目。Rayrun Bot 把它当作外部依赖复用，不修改、不 fork、不 vendor。两个包都在
-npm 上。用**一条** `dsh plugin add` 把
-`dsh-rayrun-computer@1.2.1` 和 `dsh-rayrun-bots@0.1.1-alpha.2` 装进同一个 DSH
-profile，会同时启用两个 bundle。`0.1.1-alpha.2` 在 `alpha` tag 上；`latest` 仍是
+npm 上。用**一条** `dsh plugin add` 把当前钉住的
+`dsh-rayrun-computer@1.3.2` 和 `dsh-rayrun-bots@0.1.1-alpha.6` 装进同一个 DSH
+profile，会同时启用两个 bundle。`0.1.1-alpha.6` 在 `alpha` tag 上；`latest` 仍是
 `0.1.0-alpha.0`，不带版本的安装不会选中它。只安装 Rayrun Bot 并在 `package.json`
-声明依赖，只会安装依赖包，不会自动启用依赖 bundle。命令见根 README；事实以
-[12-status.md](12-status.md) 为准（2026-11-25）。
+声明依赖，只会安装依赖包，不会自动启用依赖 bundle。命令见根 README；版本组合以
+[version-matrix.md](version-matrix.md) 和 [12-status.md](12-status.md) 为准。
 
 ## 为什么这个仓库文档这么多？
 
@@ -68,9 +86,10 @@ profile，会同时启用两个 bundle。`0.1.1-alpha.2` 在 `alpha` tag 上；`
 
 从官方 registry 一条命令安装两个插件，见根 README。云电脑插件提供机器生命周期、
 命令、文件、桌面、任务委派和 workspace sync；它是独立项目，不是本仓库的一部分。
-Bot 页可以保存名册，并已在真实浏览器验证创建 bot、发送一轮和审批 Deny/Allow；示例
-bot 仍是页内预览。v0.1 尚未签收：三分钟路径未计时，A11 key 轮换也未完成。短述在
-根 README，证据在 [12-status.md](12-status.md)（2026-11-25）。更长的运行说明见
+Bot 页可以保存名册，并已在真实浏览器验证创建 bot、发送一轮、审批 Deny/Allow、附件
+上传、资料库和思考阶段；示例 bot 仍是页内预览。v0.1 尚未签收：稳定版未发布，A11
+key 轮换未完成。三分钟首次运行门已在维护者账号上达到。当前状态与证据见
+[12-status.md](12-status.md)（2026-12-03）。更长的运行说明见
 [安装与运行](09-deployment.md)。
 
 ## 和 Grok Bot 有什么不同？
@@ -115,12 +134,12 @@ host-only 端点（ADR-001）。云端 bot 仍应只跑在你准备失去的凭�
 
 ## 上 npm 了吗？能作为插件安装吗？
 
-在。`dsh-rayrun-bots@0.1.1-alpha.2` 在 npm 的 `alpha` tag 上，`latest` 仍是
-`0.1.0-alpha.0`，没有稳定版。`dsh-rayrun-computer@1.2.1` 在 `latest`。安装不是
+在。`dsh-rayrun-bots@0.1.1-alpha.6` 在 npm 的 `alpha` tag 上，`latest` 仍是
+`0.1.0-alpha.0`，没有稳定版。`dsh-rayrun-computer@1.3.2` 在 `latest`。安装不是
 不带版本的 `npm install`：用一条 `dsh plugin --profile web add` 同时装这两个
 版本，然后重启 DSH。只装 bots 包不会启用云电脑 bundle。命令和限制见根 README，
-事实以 [12-status.md](12-status.md) 为准（2026-11-25）。开发或离线仍可从 checkout
-安装。
+版本组合以 [version-matrix.md](version-matrix.md) 和 [12-status.md](12-status.md) 为准。
+开发或离线仍可从 checkout 安装。
 
 ## 我的数据会被上传到什么地方吗？
 

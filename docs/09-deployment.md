@@ -1,6 +1,6 @@
 # 09 — 部署与运行
 
-> 状态：2026-11-30。本文说明依赖、安装、运行、配置、检查与故障处理，是安装与运行的
+> 状态：2026-12-03。本文说明依赖、安装、运行、配置、检查与故障处理，是安装与运行的
 > 操作页；实现状态以 [`12-status.md`](12-status.md) 为准。产品页的安装短述与本文
 > 冲突时，以 [`12-status.md`](12-status.md) 为准。产品方向见
 > [`00-product-direction.md`](00-product-direction.md)；技术基线见
@@ -11,7 +11,7 @@
 
 | 文档 | 负责什么 |
 | --- | --- |
-| [`12-status.md`](12-status.md) | 实现状态；三分钟路径当前可达哪一步 |
+| [`12-status.md`](12-status.md) | 实现状态；三分钟门状态与当前版本限制 |
 | [`08-integration.md`](08-integration.md) | 依赖契约、一次安装 S6、平台能力 |
 | [`plans/roadmap.md`](plans/roadmap.md) | 阶段与发布退出标准 |
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | A1–A12 验收与 release checklist |
@@ -28,6 +28,11 @@
 | [Rayrun](https://rayrunos.com/) 账号 | 提供云电脑；按秒计费 | 必需；用户直接付 Rayrun |
 | DeepSeek API key | 机器内 agent 的模型调用 | 必需；key 与模型账单属于用户 |
 | Node / 构建工具 | 不需要：纯 ESM、无构建 | 无 |
+
+如果你还没有 DSH：先按 [DSH 官方仓库](https://github.com/deepseek-ai/deepseek-harness)
+的说明安装并能运行 `dsh web` 或桌面 App；本包只是 bot 层。准备 Rayrun 账号/token
+和 DeepSeek key。创建或启动云电脑会计费；Stop 结束计算计费，但磁盘/存储可能继续
+计费，以 Rayrun 控制台为准。本项目不收款、不设 spend cap、不自动 destroy。
 
 没有项目方托管的账号、中继或控制面。
 
@@ -82,7 +87,8 @@ Windows 用 PowerShell，路径写 `"$PWD"`。
 | 可选 idle stop | `idle_stop_minutes`；只停，不 destroy |
 | 登录与 vault | 密码/微信/API token；token 留在 host 侧 |
 
-以上来自 `dsh-rayrun-computer`，在 DSH `0.2.1-rc.5` 验证。
+以上来自 `dsh-rayrun-computer`，在 DSH `0.2.2-rc.5` 验证；组合见
+[版本矩阵](version-matrix.md)。
 
 ---
 
@@ -227,13 +233,14 @@ credential 创建新机，复制
 
 ---
 
-## 4. v0.1 目标三分钟路径（安装、RPC 与浏览器已验证；未计时签收）
+## 4. v0.1 目标三分钟路径（三分钟门已关闭；当前版本未重测页面路径）
 
 1. 用一条命令安装两个包（S6 已验证；`dsh-rayrun-bots@0.1.1-alpha.6` 在 `alpha`
    tag，依赖 `1.3.2` 在 `latest`）。
 2. 登录 Rayrun 一次；向导创建云电脑。
 3. 创建 bot：名字、职责、指令、skills；它在电脑上有自己的 session。
-4. 和它对话，或创建一个 routine 让 bot 按间隔运行（本地 DSH host 需保持运行）。
+4. 和它对话，或创建一个 routine 让 bot 按间隔运行（cloudHost 是默认路径，本地
+   DSH 停着也能跑；本地 mode 需要 host 运行）。
 5. 在面板里批准它的第一个受控动作。
 
 第 2 步的 Rayrun 登录和云电脑创建经云电脑插件的同源 RPC 真正到达 Rayrun；本地

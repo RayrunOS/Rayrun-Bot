@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Rayrun Bot",
-    "description": "在侧边栏加入 Bots 入口和 v0.1 三栏界面：会话列表、带审批卡的对话、详情面板、初始化与设置。真实 bot 和会话运行在你自己的 Rayrun 云电脑上；示例数据只出现在显式的 ?preview=1 演示中。"
+    "description": "DeepSeek Harness 插件：在侧边栏加入 Bots 入口和 v0.1 三栏界面（会话列表、带审批卡的对话、详情面板、初始化与设置）。需要 Rayrun 账号和自己的 DeepSeek key；真实 bot 和会话运行在你的 Rayrun 云电脑上；示例数据只在显式 ?preview=1 演示中出现。"
   },
   "panel": {
     "label": "Bots",
@@ -280,7 +280,7 @@
     "reconnecting": "电脑正在重连… 5 秒后重试",
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
-    "cloud": "Bot 运行在你自己的 Rayrun 云电脑上；审批决定留在本地 host。",
+    "cloud": "Rayrun Bot 是 DeepSeek Harness 的插件。Bot 运行在你自己的 Rayrun 云电脑上，用你的 DeepSeek key；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
     "teammateCreateFailed": "无法创建请求的 teammate：{message}",
     "teammateCreateUnavailable": "云 host 请求创建 teammate，但本地无法创建。",
