@@ -244,9 +244,13 @@ Desktop 包是 `0.2.2-rc.5`，本仓库的页面验证基线也是 `0.2.2-rc.5`�
 **对 B1 安装器/bootstrap 的约束**
 
 1. **`desktop` profile 由 Electron 应用独占。** DSH `0.2.0-rc.2` 和 `0.2.2-rc.5`
-   的 CLI 都拒绝 `dsh plugin --profile desktop ...`，报
+   的 npm CLI 都拒绝 `dsh plugin --profile desktop ...`，报
    `profile "desktop" is managed exclusively by the Electron application`
-   （DSH 源码 `apps/cli/src/args.ts`）。安装器不能依赖 CLI 写 `profiles/desktop`。
+   （DSH 源码 `apps/cli/src/args.ts`）。DSH desktop README 另称：Desktop 安装的
+   `resources/runtime/cli/bin/dsh.cmd` 可以在 App 退出时管理已初始化的 desktop
+   profile。**2026-12-03 D-S1a 在 Windows 11 VM 的 `0.2.2-rc.5` 上验证：这条
+   Desktop 自带命令可以 `plugin add` 两个本地 tarball；npm CLI 仍拒绝。** B1
+   安装器优先用它；细节见[桌面安装器计划](../plans/desktop-installer-plan.md) §4.5。
 2. **官方桌面只有 Windows/macOS。** DSH 的
    [打包文档](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/packaging/README.md)
    明确写 Linux 不是支持的 Desktop release target；Rayrun 的 Linux 镜像无法安装

@@ -91,7 +91,7 @@ ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1。
 | 计划 | 未闭合项 | 详情 |
 | --- | --- | --- |
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
-| [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 未跑；Windows/macOS 干净机器、再分发条款、profile 写入方式待验证 | §4、§6 |
+| [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 部分通过（Windows 11 VM）；Desktop 外壳启动 `fetch failed`、升级/离线/卸载、再分发条款待验证 | §4.5、§6 |
 | [Superagent 规模计划](plans/superagent-scale-plan.md) | **Proposal**：50 bots/6 per group；per-group machine、两级 hierarchy、并发调度待决策 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |

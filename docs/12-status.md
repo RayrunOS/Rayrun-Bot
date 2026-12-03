@@ -109,6 +109,20 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- D-S1a Windows 11 VM（2026-12-03，QEMU 8.2.2/KVM，部分通过）：客户机 Windows 11
+  Enterprise Evaluation 23H2 build 22631.2428（3 GiB/4 vCPU/64 GiB）；DSH 桌面
+  `0.2.2-rc.5` 用 `/S` 静默安装成功，首次启动初始化
+  `C:\Users\Rayrun\.dsh\profiles\desktop`。完全退出后，Desktop 自带
+  `resources/runtime/cli/bin/dsh.cmd plugin --profile desktop add` 两个本地
+  tarball 成功（1.6s），`plugin list` 和 bundles 均包含 `dsh-rayrun-bots@0.1.1-alpha.6`
+  与 `dsh-rayrun-computer@1.3.2`；这推翻了旧文档“CLI 不能写 desktop profile”的
+  结论（npm CLI 仍拒绝，Desktop 自带命令可用）。同一 Windows 的 `dsh web` profile
+  安装同一对 tarball 后 Bots 页正常加载，health 报 plugin `0.1.1-alpha.6`/
+  dependency `1.3.2`/runtime `rayrun-cloud-host` available。阻塞：DSH Desktop
+  外壳启动报 `fetch failed`/`ECONNRESET`，移除第三方 bundle、重置 userData、
+  QEMU `ipv6=off` 后仍复现，Desktop profile 的 Bots UI 未验证；升级、插件回滚、
+  离线、卸载、再分发条款均未测。详见
+  [桌面安装器计划](plans/desktop-installer-plan.md) §4.5。
 - Onboarding 预期对齐（2026-12-03，docs + UI copy）：根 README 顶部明确
   “DeepSeek Harness 插件，不是独立助手”，列出 DSH/Rayrun/DeepSeek key 前置条件、
   计费/停机/余额风险、sandbox=云电脑术语；安装段增加 Before you start 三步；精简
@@ -1250,9 +1264,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ## 4. 尚未构建或验证
 
-- B1 桌面安装器（v1.0）：未构建。官方 DSH 桌面只支持 Windows/macOS；
-  `profiles/desktop` 由 Electron 独占；安装器签名、更新/回滚、卸载、再分发条款与
-  DSH analytics 均未验证（D-S1a）。计划见
+- B1 桌面安装器（v1.0）：未构建。官方 DSH 桌面只支持 Windows/macOS；D-S1a
+  2026-12-03 部分通过——DSH 静默安装、desktop profile 初始化、Desktop 自带
+  `dsh.cmd plugin add`、`dsh web` Bots UI/health 已验证；Desktop 外壳启动
+  `fetch failed` 阻塞 Desktop profile UI，安装器签名、更新/回滚、离线、卸载、
+  再分发条款与 DSH analytics 未验证。计划见
   [桌面安装器计划](plans/desktop-installer-plan.md)。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，

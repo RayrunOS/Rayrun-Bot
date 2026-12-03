@@ -186,6 +186,9 @@ npm 归属与 OIDC trusted publishing 已配置；发布只走 `.github/workflow
 ## 4. 未验证
 
 - 官方 DSH 桌面（Electron）的创建、安装器、更新、卸载与再分发（R-G001）；
+  D-S1a 2026-12-03 已在 Windows 11 VM 部分验证安装器静默安装、desktop profile
+  初始化和 Desktop 自带 `dsh.cmd plugin add`；Desktop 外壳启动 `fetch failed`，
+  更新/卸载/再分发仍未验证；
 - 依赖 1.1.0 发布到 npm 后安装（今天从 main `720f30a` checkout 验证）；同一
   host 不重启的连续两轮 detached；
 - 依赖 1.2.0 `runtime.*` 发布到 npm 后安装（今天从 main `fe965c1` checkout 验证）；
