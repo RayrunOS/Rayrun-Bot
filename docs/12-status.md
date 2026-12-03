@@ -122,8 +122,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   外壳启动报 `fetch failed`/`ECONNRESET`；加日志后主进程实际是 host IPC
   `Unexpected token '���' ... is not valid JSON`，host 子进程能启动 `dsh web`。
   移除第三方 bundle、重置 userData、新建 desktop profile、QEMU `ipv6=off` 后仍
-  复现，Desktop profile 的 Bots UI 未验证；升级、插件回滚、离线、卸载、再分发
-  条款均未测。详见 [桌面安装器计划](plans/desktop-installer-plan.md) §4.5。
+  复现，Desktop profile 的 Bots UI 未验证；升级、插件回滚、离线、再分发条款
+  均未测。静默卸载退出码 0，应用目录移除，`.dsh`/desktop profile 保留；命令
+  PATH 与 workspace 清理未复验。详见
+  [桌面安装器计划](plans/desktop-installer-plan.md) §4.5。
 - Onboarding 预期对齐（2026-12-03，docs + UI copy）：根 README 顶部明确
   “DeepSeek Harness 插件，不是独立助手”，列出 DSH/Rayrun/DeepSeek key 前置条件、
   计费/停机/余额风险、sandbox=云电脑术语；安装段增加 Before you start 三步；精简

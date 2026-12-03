@@ -146,6 +146,9 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
    `{"ok":true,"plugin":"rayrun-bots","version":"0.1.1-alpha.6","ready":true,
    "dependency":{"name":"dsh-rayrun-computer","version":"1.3.2","status":"ok"},
    "runtime":{"name":"rayrun-cloud-host","available":true}}`。
+5. 静默卸载 `Uninstall DeepSeek Harness.exe /S` 退出码 0：应用目录被移除，
+   `C:\Users\Rayrun\.dsh` 和 `profiles\desktop` 保留；`dsh` 命令 PATH 项和
+   workspace 清理未单独复验。
 
 **阻塞**
 
@@ -160,8 +163,9 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
   后仍然复现。因此这是 **DSH Desktop/Windows host IPC 的阻塞**，不是插件导致；
   **Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots 证据来自
   同一 Windows 上的 `dsh web` profile，不是 Desktop profile。
-- 未测：DSH N→N+1 升级、插件升级/坏哈希回滚、离线安装、卸载、再分发条款和
-  DSH analytics。
+- 未测：DSH N→N+1 升级、插件升级/坏哈希回滚、离线安装、再分发条款和
+  DSH analytics。卸载只验证了应用目录移除和 `.dsh`/profile 保留，未复验
+  `dsh` 命令 PATH 项与 workspace 清理。
 - 安装器从本地 tarball 安装时，profile 的 dependencies 记录为
   `file:H:/dsh-rayrun-*.tgz`，指向挂载的 USB/测试盘。B1 安装器必须先把 tarball
   放到稳定路径或从 npm 安装，不能依赖可移除介质；否则下一启动/重装可能失败。
