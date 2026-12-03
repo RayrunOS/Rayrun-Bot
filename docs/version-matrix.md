@@ -17,8 +17,8 @@
 | DeepSeek Harness | `>=0.2.0-rc.2 <0.3.0` | `packages/dsh-rayrun-bots/package.json` 的 `engines.dsh` |
 | `dsh-rayrun-computer` | `>=1.0.0 <2.0.0` | `packages/dsh-rayrun-bots/lib/dependency.js` |
 | Node | `>=24` | `engines.node` |
-| Rayrun Bot 插件 | `0.1.1-alpha.6`（npm `alpha`） | `packages/dsh-rayrun-bots/package.json` |
-| Rayrun Bot App | 便携 Windows spike；无签名安装器；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.6`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
+| Rayrun Bot 插件 | `0.1.1-alpha.7`（源码待发布；npm `alpha` 仍 `0.1.1-alpha.6`） | `packages/dsh-rayrun-bots/package.json` |
+| Rayrun Bot App | 便携 Windows spike；无签名安装器；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.7`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
 
 DSH `0.2.2-rc.5` 会读取并强制执行 `engines.dsh`：超出范围的插件行在合成时被禁用；
 旧运行时忽略该字段。`dsh-rayrun-computer` 的版本由 host 在启动时读取，缺失或不在
@@ -123,10 +123,11 @@ registry；页面 smoke 与契约测试见 [`12-status.md`](12-status.md) §3.1�
 并从 npm 干净安装 + primary→worker 委派 live 复验（§3.1）。
 
 “未安装”表示该 CI 矩阵只验证 Bots 包本身能安装和合成，不验证依赖或云端行为。
-表中“未发布 npm”是当次验证时的状态。当前包版本是 `0.1.1-alpha.6`，已通过
-`publish.yml` 发布到 npm `alpha` tag（run `46587343963`）；干净 `DSH_HOME`
-安装两包 **2.6s**，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`；
-`latest` 仍是旧的 `0.1.0-alpha.0`，稳定版尚未发布。
+表中“未发布 npm”是当次验证时的状态。当前源码包版本是 `0.1.1-alpha.7`（待发布）；
+npm `alpha` tag 仍指向 `0.1.1-alpha.6`（run `46587343963`）。干净 `DSH_HOME`
+安装 alpha.6 两包 **2.6s**，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、
+`ready:true`；`latest` 仍是旧的 `0.1.0-alpha.0`，稳定版尚未发布。alpha.7 发布后，
+本节和安装命令切到 alpha.7。
 表中“机器 stop”是当次测试收尾动作；devcheck 的 `rayrun-bot`、`rayrun-bot-idle`、
 `rayrun-bot-scoped`、`rayrun-bot-coldstart` 与 botclean 的 `rayrun-bot-clean` 已于
 2026-11-24 按用户明确授权 destroy；dev 侧现无 bot 测试机。botclean 租户保留。
@@ -170,15 +171,16 @@ npm_config_registry=https://registry.npmjs.org \
   dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
 ```
 
-从 checkout/tarball 安装（开发/离线）：
+alpha.7 发布后，把命令中的版本替换为 `0.1.1-alpha.7`。从 checkout/tarball 安装
+（开发/离线）：
 
 ```bash
 # checkout
 dsh plugin --profile web add /absolute/path/to/packages/dsh-rayrun-bots
 
-# tarball（发布产物的内容）
+# tarball（当前源码版本）
 npm pack ./packages/dsh-rayrun-bots --pack-destination /tmp
-dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.6.tgz
+dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.7.tgz
 ```
 
 `node packages/dsh-rayrun-bots/test/package-contents.mjs` 用

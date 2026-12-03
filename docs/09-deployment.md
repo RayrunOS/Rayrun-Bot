@@ -52,11 +52,11 @@
 Rayrun Bot 不 vendor 云电脑层；它是独立项目、必需依赖。今天两个插件要装进同一个 DSH
 profile。S6 已验证（2026-11-24，本地 tarball）：**一条命令安装两个包**会同时选中
 两个 bundle；只安装 `dsh-rayrun-bots` 即使它声明依赖，也只会安装依赖包、
-不会自动启用依赖的 bundle。两个包都已发布到 npm：`dsh-rayrun-bots@0.1.1-alpha.6`
-（`alpha` tag；`latest` 仍是旧的 `0.1.0-alpha.0`）和 `dsh-rayrun-computer@1.3.2`
-（latest；`1.2.2` 起返回 machine.credentials，`1.3.0` 起有 `credentials.save`；
-`1.2.1` 及更早没有 machine.credentials，不要用于默认 cloudHost）。本机 npmmirror
-可能滞后，安装时可用官方 registry：
+不会自动启用依赖的 bundle。`dsh-rayrun-bots@0.1.1-alpha.7` 是待发布版本
+（`alpha` tag 当前仍指向 `0.1.1-alpha.6`；`latest` 仍是旧的 `0.1.0-alpha.0`）。
+`dsh-rayrun-computer@1.3.2` 在 `latest`（`1.2.2` 起返回 machine.credentials，
+`1.3.0` 起有 `credentials.save`；`1.2.1` 及更早没有 machine.credentials，不要
+用于默认 cloudHost）。本机 npmmirror 可能滞后，安装时可用官方 registry：
 
 ```bash
 npm_config_registry=https://registry.npmjs.org \
@@ -64,6 +64,8 @@ npm_config_registry=https://registry.npmjs.org \
   dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
 # 重启 DSH：client half 只在页面启动时加载
 ```
+
+`v0.1.1-alpha.7` 发布后，把命令与下文示例中的版本替换为 `0.1.1-alpha.7`。
 
 或从 checkout 安装依赖（开发/离线）：
 
@@ -167,8 +169,10 @@ prompt 里的“先询问”只是指引。
 
 ```bash
 npm pack ./packages/dsh-rayrun-bots --pack-destination /tmp
-dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.6.tgz
+dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.7.tgz
 ```
+
+alpha.7 发布前，本地产物与 npm `alpha`（alpha.6）内容可能不同；发布后以 npm 产物为准。
 
 `node packages/dsh-rayrun-bots/test/package-contents.mjs` 用
 `npm pack --dry-run` 校验 tarball 只包含 host half、client half、locale、bundle
@@ -198,7 +202,8 @@ dsh plugin --profile web add <dsh-rayrun-computer 路径或 tarball> <dsh-rayrun
 耗时 2.6s，health 报 bot `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`。
 依赖 `dsh-rayrun-computer@1.3.2` 在 npm `latest`。不带版本的安装不会选中
 `0.1.1-alpha.6`。用户安装命令见上文和根 README；发布事实以
-[`12-status.md`](12-status.md) 为准。
+[`12-status.md`](12-status.md) 为准。`0.1.1-alpha.7` 已准备（源码与包内 tarball），
+尚未发布到 npm；发布后更新本节与根 README 的 pin。
 
 **更新已有安装**：UI 和 host 在同一个 npm 包里，更新就是重新安装新版本并重启 DSH：
 
