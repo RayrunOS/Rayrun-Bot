@@ -75,7 +75,7 @@ bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自�
 ```bash
 npm_config_registry=https://registry.npmjs.org \
   dsh plugin --profile web add \
-  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
+  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.7
 ```
 
 装完后重启 DSH。Bots 页面在页面启动时加载。
@@ -87,7 +87,7 @@ npm_config_registry=https://registry.npmjs.org \
 3. 如果这台电脑还没有 DeepSeek credential，设置步骤可以把你的 key 存成 Rayrun credential。key 注入 agent 进程，不进入工作区，也不进入聊天。
 4. 创建一个 bot 并发送一条消息。默认名册是空的；只有显式 `?preview=1` 的页面会显示示例 bot，它们只是页内演示，不会在云电脑上运行。
 
-当前钉的版本：`dsh-rayrun-bots@0.1.1-alpha.6`（npm `alpha`）和
+当前钉的版本：`dsh-rayrun-bots@0.1.1-alpha.7`（npm `alpha`）和
 `dsh-rayrun-computer@1.3.2`。没有稳定版；`latest` 仍是 `0.1.0-alpha.0`。两个版本
 都要钉住，并且在同一条 `dsh plugin add` 里安装：只装 bots 包不会启用云电脑 bundle。
 默认 cloudHost 路径需要 `dsh-rayrun-computer` 1.2.2+。镜像站可能落后于官方 registry，

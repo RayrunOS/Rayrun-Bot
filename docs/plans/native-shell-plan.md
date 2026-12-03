@@ -134,9 +134,9 @@ Notice。
 
 首次启动在认证跳转完成后用 `?setup=1` 再打开一次 Bots，直接进入 Setup；客户端只
 把 `setup=1` 当作初始 screen，普通 web profile 的默认路径不变。便携包内的 bots
-tarball 是当前 checkout 的构建，已包含该参数，VM 上首启直接进入 Setup；按 npm 上
-尚未包含该改动的 alpha.6 安装（没有包内 tarball）时仍会停在 Bots（primary 首启说明
-和 setup 横幅）；发布 alpha.7 后 npm 路径也会直接进入 Setup。Rayrun token 仍由
+tarball 是当前 checkout 的构建，已包含该参数，VM 上首启直接进入 Setup；按 npm
+alpha.6 及更早版本安装（没有包内 tarball）时仍会停在 Bots（primary 首启说明和
+setup 横幅）；alpha.7 已发布，npm 路径也会直接进入 Setup。Rayrun token 仍由
 Setup 经同源 RPC 写 host vault；
 DeepSeek key 交给 Rayrun credential，不进入页面或工作区。费用确认沿用插件 Setup
 的计费文案和显式 Create 按钮；Rayrun 不提供建机前单价，因此不显示具体金额。启动
@@ -180,8 +180,7 @@ Windows 便携卸载（2026-12-03）：`Uninstall Rayrun Bot.cmd` 默认通过�
 uninstall 5/5。
 
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
-renderer/页面的实测；npm alpha.6 路径的 alpha.7 发布与 pin 升级；签名安装器/
-自动更新与插件随包版本更新机制。
+renderer/页面的实测；签名安装器/自动更新与插件随包版本更新机制。
 
 ## 5. 安全不变量
 
@@ -231,6 +230,6 @@ renderer/页面的实测；npm alpha.6 路径的 alpha.7 发布与 pin 升级；
 3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；DSH runtime 已随便携
    目录分发，插件也随包 tarball 本地安装；签名安装器仍未做。
 4. （部分完成）S2 受管 DSH_HOME/profile、首启 Setup 与脱敏日志已接入，本机
-   Linux 和 Windows 壳侧已验证；下一步用真实 Rayrun 账号走完向导与费用确认，
-   并发布下一版插件使 `?setup=1` 生效。
+   Linux 和 Windows 壳侧已验证；alpha.7 已发布，`?setup=1` 在 npm 路径也生效。
+   下一步用真实 Rayrun 账号走完向导与费用确认。
 5. （下一步）S3 安装器、签名和更新。

@@ -61,7 +61,7 @@ versions pinned. Do not install this package by itself.
 ```bash
 npm_config_registry=https://registry.npmjs.org \
   dsh plugin --profile web add \
-  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
+  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.7
 ```
 
 Restart DSH after that. The Bots page loads when the page starts.
@@ -73,10 +73,10 @@ Then, in Bots:
 3. If the computer does not already have a DeepSeek credential, the setup step can store your key as a Rayrun credential. The key is injected into the agent process. It does not go into the workspace or the chat.
 4. Create a bot and send a message. The sample bots shown before you create one are an in-memory preview. They do not run on a computer.
 
-`dsh-rayrun-bots@0.1.1-alpha.6` is the npm `alpha` dist-tag. `latest` is still
+`dsh-rayrun-bots@0.1.1-alpha.7` is the npm `alpha` dist-tag. `latest` is still
 `0.1.0-alpha.0`. There is no stable release. An untagged
 `npm install dsh-rayrun-bots`, or `dsh plugin add` without these versions, does
-not select `0.1.1-alpha.6`. Installing the bots package alone does not turn on
+not select `0.1.1-alpha.7`. Installing the bots package alone does not turn on
 the computer plugin: both packages have to be in the same `dsh plugin add`.
 Pin `dsh-rayrun-computer` at `1.3.2`. Version `1.2.2` first returned machine
 credential binding names; `1.2.1` and older do not. `1.3.0` adds

@@ -17,7 +17,7 @@
 | DeepSeek Harness | `>=0.2.0-rc.2 <0.3.0` | `packages/dsh-rayrun-bots/package.json` 的 `engines.dsh` |
 | `dsh-rayrun-computer` | `>=1.0.0 <2.0.0` | `packages/dsh-rayrun-bots/lib/dependency.js` |
 | Node | `>=24` | `engines.node` |
-| Rayrun Bot 插件 | `0.1.1-alpha.7`（源码待发布；npm `alpha` 仍 `0.1.1-alpha.6`） | `packages/dsh-rayrun-bots/package.json` |
+| Rayrun Bot 插件 | `0.1.1-alpha.7`（npm `alpha`） | `packages/dsh-rayrun-bots/package.json` |
 | Rayrun Bot App | 便携 Windows spike；无签名安装器；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.7`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
 
 DSH `0.2.2-rc.5` 会读取并强制执行 `engines.dsh`：超出范围的插件行在合成时被禁用；
@@ -92,6 +92,7 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（npm） | checkout（alpha.6 + avatar update） | 24.15.0 + Rayrun hosted `sys520084` | 一次性 `rayrun-bot-avatar-20261202`（`dsh-bot@1`）：primary `superagent` 按请求用 `rayrun-update-bot` 把 worker `avatar-target` 的 monogram 改为 `X`/hue 42；`bot.json` 与 `teammate-updated` notice 一致；测试 bot 删除、机器 destroy（HTTP 204） | [`12-status.md`](12-status.md) §3.1（2026-12-02） |
 | `0.2.2-rc.5`（本机） | `1.3.2`（npm） | checkout（`0.1.1-alpha.5` + 未发布委派收尾） | 24.15.0 + Rayrun hosted `sys520084` | 4 worker 路由矩阵：writer-a / writer-b / researcher 明确路由全部命中（8.7–13.4s）；直答问题不委派（5.7s，`2 + 2 = 4`）；歧义请求委派 writer-a；未知目标 Ghost 不委派（5.9s）；Slow Writer `sleep 30` 期间页面显示 worker working，39.0s 完成 `SLOW_OK`；测试机 `rayrun-bot-matrix-20261201` destroy | [`12-status.md`](12-status.md) §3.1（2026-12-01） |
 | `0.2.2-rc.5`（Windows 11 VM，DSH Desktop CLI） | `1.3.2`（npm，受管 profile） | `0.1.1-alpha.6`（npm，受管 profile） | Electron 44.7.0 + Windows 11 Enterprise Eval 23H2 | 原生壳 S2 壳侧：全新 `%LOCALAPPDATA%\RayrunBot` 经 `dsh plugin add` 安装两包 1m36s；`dsh web --patch` 加载 Bots，DSH 的 DeepSeek 登录弹窗未出现（Preview Notice 一次）；Setup Dependency 显示 v1.3.2 / v0.1.1-alpha.6 Ready；关窗 taskkill 结束 DSH 树、electron/DeepSeek Harness 为 0，日志无 `token=`；便携 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，未设 `RAYRUN_DSH_CMD`、已安装 DeepSeek Harness 目录改名后仍加载 Bots（约 1.7 GB 绿色目录）；插件从 `resources/plugins` tarball 本地安装 **1.8s**（pnpm `downloaded 0`），首启直接进入 Setup，二次启动不重装；便携卸载默认 stop bot 使用的 Running 云电脑（不 destroy），`--purge` 删除数据；无 token 的 cleanup 返回空列表，VM purge/保留数据 smoke 通过；真实 Rayrun token/费用确认未做 | [`plans/native-shell-plan.md`](plans/native-shell-plan.md) §4.4（2026-12-03） |
+| `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.7`（npm `alpha`） | 24.15.0 | npm alpha.7 产物：官方 registry 安装两包 **2.5s**，`--dump-config` 与 DSH web 页面均包含两个 bundle（页面 41.9 KB）；未接 Rayrun，未创建机器 | [`12-status.md`](12-status.md) §3.1（2026-12-03） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、
@@ -123,11 +124,11 @@ registry；页面 smoke 与契约测试见 [`12-status.md`](12-status.md) §3.1�
 并从 npm 干净安装 + primary→worker 委派 live 复验（§3.1）。
 
 “未安装”表示该 CI 矩阵只验证 Bots 包本身能安装和合成，不验证依赖或云端行为。
-表中“未发布 npm”是当次验证时的状态。当前源码包版本是 `0.1.1-alpha.7`（待发布）；
-npm `alpha` tag 仍指向 `0.1.1-alpha.6`（run `46587343963`）。干净 `DSH_HOME`
-安装 alpha.6 两包 **2.6s**，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、
-`ready:true`；`latest` 仍是旧的 `0.1.0-alpha.0`，稳定版尚未发布。alpha.7 发布后，
-本节和安装命令切到 alpha.7。
+表中“未发布 npm”是当次验证时的状态。当前包版本是 `0.1.1-alpha.7`，npm `alpha`
+tag 指向它（run `47136524905`，tag commit `c0b98e2`，`_npmUser=GitHub Actions`）。
+干净 `DSH_HOME` 安装 alpha.6 两包 **2.6s**，health 报 `0.1.1-alpha.6` / 依赖
+`1.3.2` ok、`ready:true`；alpha.7 干净安装 **2.5s**，`--dump-config` 与 DSH web
+页面均包含两个 bundle。`latest` 仍是旧的 `0.1.0-alpha.0`，稳定版尚未发布。
 表中“机器 stop”是当次测试收尾动作；devcheck 的 `rayrun-bot`、`rayrun-bot-idle`、
 `rayrun-bot-scoped`、`rayrun-bot-coldstart` 与 botclean 的 `rayrun-bot-clean` 已于
 2026-11-24 按用户明确授权 destroy；dev 侧现无 bot 测试机。botclean 租户保留。
@@ -156,7 +157,7 @@ S6（2026-11-24，本地 tarball）：`dsh plugin add` 一条命令安装两个�
 
 ## 3. 安装与打包检查
 
-`dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml` 发布到 npm（2026-12-01，`alpha` tag，run `46587343963`；上一版 alpha.5 为 run `46455017960`）；依赖
+`dsh-rayrun-bots@0.1.1-alpha.7` 已通过 `publish.yml` 发布到 npm（2026-12-03，`alpha` tag，run `47136524905`，tag commit `c0b98e2`；上一版 alpha.6 为 run `46587343963`，alpha.5 为 run `46455017960`）；依赖
 `dsh-rayrun-computer@1.3.2` 也已发布（latest，`69c2dec`；`1.2.2` 起有
 machine.credentials，`1.3.0` 起有 credentials.save，`1.3.2` 起缓存文件/runtime
 调用的机器状态）。`1.2.1` 及更早没有
@@ -168,11 +169,10 @@ machine.credentials，默认 cloudHost 会回退 detached。本机默认 registr
 ```bash
 npm_config_registry=https://registry.npmjs.org \
   dsh plugin --profile web add \
-  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
+  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.7
 ```
 
-alpha.7 发布后，把命令中的版本替换为 `0.1.1-alpha.7`。从 checkout/tarball 安装
-（开发/离线）：
+从 checkout/tarball 安装（开发/离线）：
 
 ```bash
 # checkout
@@ -202,7 +202,7 @@ npm 归属与 OIDC trusted publishing 已配置；发布只走 `.github/workflow
 - 依赖 1.2.0 `runtime.*` 发布到 npm 后安装（今天从 main `fe965c1` checkout 验证）；
 - DSH `0.2.2-rc.5` 的 subprocess/terminal 完整安装路径（R-G005）；
 - 镜像 DSH `0.2.0-rc.2` 与本机/桌面 `0.2.2-rc.5` 的功能一致性（R-G007）；
-- 稳定版发布：`0.1.1-alpha.6` 已通过 `publish.yml` 从 `v0.1.1-alpha.6` Release
+- 稳定版发布：`0.1.1-alpha.7` 已通过 `publish.yml` 从 `v0.1.1-alpha.7` Release
   发布（npm `alpha` tag），并从 npm 干净安装签收；`latest` 仍是旧的
   `0.1.0-alpha.0`，稳定版尚未发布。
 

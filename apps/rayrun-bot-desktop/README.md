@@ -21,9 +21,9 @@ package works offline; otherwise it falls back to the pinned npm specs.
 runtime under `resources/dsh`. There is no fallback to an installed DeepSeek
 Harness: without either source the shell fails closed. On first run it reopens
 Bots with `?setup=1` so the Bots setup wizard is the first screen; the portable
-package ships a checkout build of `dsh-rayrun-bots@0.1.1-alpha.7` that reads the
-parameter, while the npm alpha.6 install path still needs the next plugin
-release. A portable Windows folder can be assembled from an Electron distribution
+package ships `dsh-rayrun-bots@0.1.1-alpha.7`, and the npm `alpha` release now
+includes the parameter too. A portable Windows folder can be assembled from an
+Electron distribution
 plus `resources/app`; `resources/dsh` and `resources/plugins` make it
 self-contained. Shipping Node, the DSH runtime, and both plugins as a signed
 installer is still open; `npm start` needs Electron and `RAYRUN_DSH_CMD` because

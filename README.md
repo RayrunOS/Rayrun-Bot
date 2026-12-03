@@ -91,7 +91,7 @@ versions pinned:
 ```bash
 npm_config_registry=https://registry.npmjs.org \
   dsh plugin --profile web add \
-  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.6
+  dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.7
 ```
 
 Restart DSH after that. The Bots page loads when the page starts.
@@ -103,7 +103,7 @@ Then, in Bots:
 3. If the computer does not already have a DeepSeek credential, the setup step can store your key as a Rayrun credential. The key is injected into the agent process. It does not go into the workspace or the chat.
 4. Create a bot and send a message. The default roster starts empty; a `?preview=1` page shows sample bots as an in-memory demo. Samples never run on a computer.
 
-Current pins: `dsh-rayrun-bots@0.1.1-alpha.6` (npm `alpha`) and
+Current pins: `dsh-rayrun-bots@0.1.1-alpha.7` (npm `alpha`) and
 `dsh-rayrun-computer@1.3.2`. There is no stable release; `latest` is still
 `0.1.0-alpha.0`. Pin both versions and install them in one `dsh plugin add`:
 installing the bots package alone does not enable the computer bundle. The

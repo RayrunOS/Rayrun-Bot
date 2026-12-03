@@ -12,10 +12,10 @@
 **Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，签名
 安装器未发布）。
 
-Pre-alpha。源码包已升到 `0.1.1-alpha.7`，便携包随附 alpha.7 tarball，待 GitHub
-Release `v0.1.1-alpha.7` 发布；npm `alpha` 当前仍指向 `0.1.1-alpha.6`（已通过
-`publish.yml` 发布），`latest` 仍是手动发布的 `0.1.0-alpha.0`，没有稳定版。alpha.7
-包含 workspace 绑定、primary/worker 委派、cloud host 自动刷新、cloud host 计时和并行
+Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.7` 已通过 `publish.yml` 从
+`v0.1.1-alpha.7` GitHub Prerelease 发布（OIDC，run `47136524905`，tag commit
+`c0b98e2`，`_npmUser=GitHub Actions`）；npm `alpha` 指向它，`latest` 仍是手动发布
+的 `0.1.0-alpha.0`，没有稳定版。alpha.7 包含 workspace 绑定、primary/worker 委派、cloud host 自动刷新、cloud host 计时和并行
 projection，以及 primary 自动创建 worker、worker 聊天镜像、worker 管理/8 人上限/
 重命名、多 worker 路由、审批来源、委派进度、roster 加载/失败态、自动扩编治理、
 委派作者身份、结构化通知和 agent 侧 teammate 更新（2026-11-29/30 live）；还包含
@@ -99,7 +99,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
-| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` 当前 `0.1.1-alpha.6` | 源码/便携包 `0.1.1-alpha.7` 待发布；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
+| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.7`（run `47136524905`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
 | **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导/费用确认未完 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
@@ -121,7 +121,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 电脑更新 | Settings → Bot 的电脑 显示共用电脑与当前镜像；确认后通过 host `computer.update` 换镜像：旧机改名、新机用原名称/cloudHost 时 `dsh-bot@1`（否则 `deepseek-harness@1`）/自动选中的 DeepSeek credential 创建，复制 workspace 和登录配置路径；迁移成功后销毁旧机（用户确认更新即明确请求），失败回滚；最后销毁失败时保留新机、停止旧机并报告。每次更新创建计费机器，必须显式确认。 |
 | 测试 | Host/client 名册接线、session/transcript、`rayrun_agent`/detached adapter、per-bot workspace 与审批协议由普通 Node 契约测试覆盖；客户端 session 失败路径、单轮真实一轮、页面关闭 + host 重启后的 detached 收取，以及机器 stop/start 后的第二轮续接另有本机页面 smoke。包清单、locale、RPC、客户端、名册、session、runtime、workspace、审批和 tarball 内容都有检查；cloud host 12 项、cloud host entry 1 项、cloud host delegation 23 项、cloud host routines 9 项、DSH agent 6 项、host projection 6 项、local-store 3 项、attachments 6 项、library 7 项、runtime.* client 5 项、rayrun-rpc 6 项、detached runtime 19 项、cloud host runtime adapter 31 项、session 29 项、dependency 14 项、computer update 9 项、RPC 契约 53 项、cloud host proposal 12 项、approval executor 7 项、cloud approval bridge 7 项、routines 17 项、cloud routine bridge 7 项、cloud routine E2E 1 项、routine results 6 项纯 Node 检查，runtime.* client 与 cloud host 另有 dev live 联调，cloudHost adapter 另有页面 E2E（手动、自动 projection 与多 bot 单 host），审批卡另有拒绝/失败关闭与 Continue 按钮的页面 E2E。Routine 页面另做本地 DSH + Firefox smoke：真实表单创建、暂停、删除并写入 routines.json（2026-11-23，无 Rayrun token），截图 `/tmp/bot/routines-ui.png`（临时文件，不入库）；本地 mode 的 scheduler 真实自动触发已于 2026-11-29 验证（无 token 时以 `E_TOKEN_REQUIRED` 失败关闭，见 §3.1）；cloudHost mode 的 dev live E2E 已通过（2026-11-24，见 §3.1）。2026-11-25 clean alpha.1 安装另做生产两 bot 单 host 与 headless Firefox golden/审批 Deny/Allow E2E（见 §3.1）。 |
 | 审批执行 | 协议后端（request/decision schema、canonical actionHash、TTL、幂等/重放/错 bot 负向测试、审计、`approvals.list/get/decide/propose/sync`）已实现。ADR-019（2026-11-23）把本地 DSH host 定为本地 typed 动作的审批权威与执行方：`approvals.decide` 批准后由本地 executor 执行 `rayrun.machine.start/stop/pause/resume`，先写 `executing` claim，拒绝/过期/重放/崩溃 claim 失败关闭；客户端真实卡片已接。云端 proposal bridge 已接并 live 验证：云 bot 在回复末尾输出结构化 `rayrun-approval` block，cloud host 解析后写 proposal（`propose.mjs` 保留为可选 shell 路径），本地用 `rayrun_files` 导入并去重，结果写回 `approval-results/`；机器停机时结果先落本地 outbox，下次 Running 补传。start/stop/pause/resume、denial、Continue 均真机通过。下一轮 prompt 会带最近审批结果，bot 无工具直接回答 approved/done/Running 或 denied/not_executed。本地 routine 轮次会把 `origin: routine` 传到 cloud task，云端提案标为 background 并沿用 30 分钟 TTL。其他动作和云端凭据动作仍未完成；平台隔离仍用于云端凭据（ADR-001）。云端 agent 在容器内 `danger-full-access` 是设计（ADR-020），审批不是 containment。`rayrun_agent` adapter 不拦截外部动作，prompt 指引不是安全边界。 |
-| 发布 | `dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml` 从 `v0.1.1-alpha.6` GitHub Prerelease 发布（OIDC，run `46587343963`，`_npmUser=GitHub Actions`；tag `9f1195b`）；npm `alpha` tag 指向 0.1.1-alpha.6，`latest` 仍是手动发布的 0.1.0-alpha.0（prerelease 不移动 latest，符合 workflow 契约）；干净 `HOME` 安装两包 2.6s，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`（2026-12-01，临时 DSH 已停止）。上一版 `dsh-rayrun-bots@0.1.1-alpha.5` 已通过 `publish.yml` 从 `v0.1.1-alpha.5` GitHub Prerelease 发布（OIDC，run `46455017960`，`_npmUser=GitHub Actions`；tag `8139fff`）。`0.1.1-alpha.6` 增加 UI/可访问性收口（详见 §3.1）。`0.1.1-alpha.5` 增加 primary 自动创建 worker、worker 管理/8 人上限/重命名、`rayrun-update-bot`、审批来源、委派进度、roster 加载/失败态、自动扩编治理、委派作者身份和结构化通知。依赖 `dsh-rayrun-computer` 最新为 `1.3.2`（`1.2.2` 起返回 machine.credentials，`1.3.0` 起有 credentials.save，`1.3.2` 起缓存文件/runtime 调用的机器状态；`1.2.1` 不含 RC-017）。一条 `dsh plugin add` 安装两个包的路径已用官方 registry 验证：两个 bundle 都被选中、两个插件都加载、health `ok`。只安装 bots 包即使声明依赖也不会启用依赖 bundle。alpha.5 在干净 `HOME` 安装后 health 与 Rayrun live teammate 更新通过（见 §3.1）。`0.1.1-alpha.7` 已准备（源码/包内 tarball，含附件、Library、阶段标签、头像和 `?setup=1`），待 GitHub Release `v0.1.1-alpha.7` 发布。 |
+| 发布 | `dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml` 从 `v0.1.1-alpha.6` GitHub Prerelease 发布（OIDC，run `46587343963`，`_npmUser=GitHub Actions`；tag `9f1195b`）；npm `alpha` tag 指向 0.1.1-alpha.6，`latest` 仍是手动发布的 0.1.0-alpha.0（prerelease 不移动 latest，符合 workflow 契约）；干净 `HOME` 安装两包 2.6s，health 报 `0.1.1-alpha.6` / 依赖 `1.3.2` ok、`ready:true`（2026-12-01，临时 DSH 已停止）。上一版 `dsh-rayrun-bots@0.1.1-alpha.5` 已通过 `publish.yml` 从 `v0.1.1-alpha.5` GitHub Prerelease 发布（OIDC，run `46455017960`，`_npmUser=GitHub Actions`；tag `8139fff`）。`0.1.1-alpha.6` 增加 UI/可访问性收口（详见 §3.1）。`0.1.1-alpha.5` 增加 primary 自动创建 worker、worker 管理/8 人上限/重命名、`rayrun-update-bot`、审批来源、委派进度、roster 加载/失败态、自动扩编治理、委派作者身份和结构化通知。依赖 `dsh-rayrun-computer` 最新为 `1.3.2`（`1.2.2` 起返回 machine.credentials，`1.3.0` 起有 credentials.save，`1.3.2` 起缓存文件/runtime 调用的机器状态；`1.2.1` 不含 RC-017）。一条 `dsh plugin add` 安装两个包的路径已用官方 registry 验证：两个 bundle 都被选中、两个插件都加载、health `ok`。只安装 bots 包即使声明依赖也不会启用依赖 bundle。alpha.5 在干净 `HOME` 安装后 health 与 Rayrun live teammate 更新通过（见 §3.1）。`0.1.1-alpha.7` 已通过 `publish.yml` 从 `v0.1.1-alpha.7` Release 发布（OIDC，run `47136524905`，tag commit `c0b98e2`，`_npmUser=GitHub Actions`）；npm `alpha` 指向 alpha.7，`latest` 仍为 `0.1.0-alpha.0`。 |
 
 ### 3.1 验证记录
 
@@ -156,13 +156,15 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   插件/成本说明；client meta description/notice 明确插件与 Rayrun/DeepSeek key
   依赖。测试：`locale-audit` 510 keys、`client-contract`，全量 `npm test` 39/39。
   仅文案，无行为变更。
-- `0.1.1-alpha.7` 发布准备（2026-12-03，代码/文档 + Windows 便携包验证）：
+- `0.1.1-alpha.7` 发布（2026-12-03，代码/文档 + Windows 便携包验证）：
   `packages/dsh-rayrun-bots/package.json` 升到 `0.1.1-alpha.7`；便携包
   `resources/plugins` 换成 alpha.7 tarball（当前 checkout 构建，包含 `?setup=1`）。
   VM 全新受管 profile 从本地 tarball 安装 **1.5s**（pnpm `downloaded 0`），首启
   直接进入 Setup，Dependency 显示 `Ready · v0.1.1-alpha.7`；第二次启动不重装。
-  npm `alpha` 仍指向 alpha.6；需要 GitHub Release `v0.1.1-alpha.7` 触发
-  `publish.yml` 后才切换。发布前根 README/FAQ/09 的安装 pin 保持 alpha.6。
+  GitHub prerelease `v0.1.1-alpha.7` 触发 `publish.yml`（run `47136524905`，OIDC，
+  `_npmUser=GitHub Actions`，tag commit `c0b98e2`）；npm `alpha` 指向 alpha.7，
+  `latest` 仍为 `0.1.0-alpha.0`。本机 clean `DSH_HOME` 从 npm 安装两包 **2.5s**，
+  `--dump-config` 与 DSH web 页面均包含两个 bundle。
   测试：desktop `profile` 11/11、全量 `npm test` 43/43。截图
   `/tmp/bot/alpha7-firstrun.png`、`alpha7-setup.png`（临时文件，不入库）。
 - 原生壳 S2 壳侧（2026-12-03，代码/契约 + 本机 Linux 联调）：壳在
@@ -173,8 +175,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   经 `dsh web --patch` 叠加 `ui-settings-models.credentialOnboarding: false`；不改
   用户自己的 `~/.dsh` profile，不预置 DSH Preview Notice。认证跳转后首启用
   `?setup=1` 重新打开 Bots（客户端只改初始 screen）；便携包内的 bots tarball 是
-  当前 checkout 构建，已包含该参数，VM 首启直接进入 Setup；按 npm
-  `0.1.1-alpha.6` 安装时仍会停在 Bots，等下一版插件发布。启动或安装失败回到壳
+  当前 checkout 构建，已包含该参数，VM 首启直接进入 Setup；npm alpha.6 及更早
+  版本安装时仍会停在 Bots，alpha.7 已发布，npm 路径也会直接进入 Setup。启动或
+  安装失败回到壳
   失败页；日志中的 `token=` 查询参数写入前脱敏。本机 Linux（DSH 0.2.2-rc.5、
   Node 24.15.0）：全新根目录真实安装两包 1.63s；`dsh web --patch`
   认证 303 后带 cookie 加载 `?setup=1` 返回 200，页面含两个 bundle 且注入
@@ -202,8 +205,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   的 cleanup 返回空列表并退出 0。测试：desktop `profile` 11/11、`host` 5/5、
   `cleanup` 3/3、`uninstall` 5/5、`client-contract`（新增 `setup=1` 断言），
   全量 `npm test` 43/43。未做：真实 Rayrun token 的向导、
-  余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、npm alpha.6 路径的
-  下一版插件发布与 pin 升级、签名安装器。费用沿用插件计费文案和显式 Create
+  余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、签名安装器。费用沿用插件计费文案和显式 Create
   按钮；Rayrun 无建机前单价，不显示具体金额。截图
   `/tmp/bot/s2-bots2.png`、`s2-notice-gone.png`、`s2-setup-open.png`、
   `s2-setup-rayrun.png`、`s2-desktop-after-close.png`、`offline-firstrun.png`、
@@ -1351,8 +1353,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   通过 `RAYRUN_DSH_CMD` 启动已安装的 DSH 0.2.2-rc.5 `dsh web`，在窗口内加载
   Bots，重开保留 web profile；Windows 下关窗会同步终止 DSH host 整棵进程树。
   S2 壳侧已接入（2026-12-03）：受管 DSH_HOME 安装 pin 的两个插件、`--patch` 关闭
-  DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（便携包内 checkout tarball
-  已支持；npm alpha.6 路径待下一版发布）、日志 token 脱敏；本机 Linux 与 Windows
+  DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（便携包内 tarball 已支持；
+  alpha.7 已发布，npm 路径也生效）、日志 token 脱敏；本机 Linux 与 Windows
   11 VM 壳侧联调通过（受管 profile、Bots、Setup dependency、关窗清理；无 `token=`
   日志）。Windows 便携
   目录 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，在已安装 DeepSeek Harness
