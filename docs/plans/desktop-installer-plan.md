@@ -165,11 +165,22 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
 - 用 Desktop 自带 Electron node 手工 spawn host，并按父进程协议发送
   `desktop-auth`：host 正常发送 `starting` / `ready`，带
   `dsh-desktop-session` cookie 拉取 ready URL 返回 **303** 和 `dsh-auth-*`
-  set-cookie；host 本身也能启动 `dsh web`。因此 host 和认证握手可用，失败在
-  Desktop 主进程的启动 fetch 路径，具体 URL 仍未定位。
+  set-cookie；host 本身也能启动 `dsh web`。因此 host 和认证握手可用。
+- 给已安装的 `app.asar` 打诊断补丁（只包一层 fetch 失败日志，测试后恢复原
+  asar，SHA-256 与原始安装包一致）后，第一条失败请求是
+  `http://127.0.0.1:<port>/api/productAnalytics/report`，错误
+  `TimeoutError: The operation was aborted due to timeout`。host 同时警告
+  `desktop-product-telemetry` 的 `serviceVersion` 缺失，`product-analytics`
+  pending；这与报告端点超时一致。
+- 强制跳过初始 analytics 后再启动，应用越过了该错误，但出现第二个 DSH
+  web-boot 错误：
+  `desktop web: failed to load plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=...`
+  （`crash-2026-12-03T11-02-54-226Z-web-boot.log`）。因此 Desktop 在 Windows
+  上至少有两个启动问题；这不是本仓库插件导致的。
 - 结论：**Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots
   证据来自同一 Windows 上的 `dsh web` profile，不是 Desktop profile。该阻塞
-  不是插件导致，但仍需 DSH 上游或另一个 Desktop 版本解决。
+  需要 DSH 上游修复或换一个 Desktop 版本；自编译/打补丁只能用于诊断，不能作为
+  B1 发行基础。
 - 未测：DSH N→N+1 升级、插件升级/坏哈希回滚、离线安装、再分发条款和
   DSH analytics。卸载只验证了应用目录移除和 `.dsh`/profile 保留，未复验
   `dsh` 命令 PATH 项与 workspace 清理。

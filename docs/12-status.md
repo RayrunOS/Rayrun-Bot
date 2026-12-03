@@ -122,8 +122,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   外壳启动报 `fetch failed`/`ECONNRESET`；重装、fresh desktop profile、无第三方
   bundle 后仍复现。Debug/重定向时看到 host IPC `Unexpected token '���' ... is not
   valid JSON`，但手工 spawn host + `desktop-auth` 时 host 正常 `starting`/`ready`，
-  ready URL 返回 303；失败在 Desktop 主进程启动 fetch，具体 URL 未定位。
-  Desktop profile 的 Bots UI 未验证；升级、插件回滚、离线、再分发条款均未测。
+  ready URL 返回 303。给 app.asar 打诊断补丁后定位到第一条失败请求是
+  `/api/productAnalytics/report` 超时；跳过初始 analytics 后又出现
+  `plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=...` 的 web-boot
+  失败。Desktop profile 的 Bots UI 未验证；升级、插件回滚、离线、再分发条款
+  均未测。
   静默卸载退出码 0，应用目录移除，`.dsh`/desktop profile 保留；命令 PATH 与
   workspace 清理未复验。详见
   [桌面安装器计划](plans/desktop-installer-plan.md) §4.5。
