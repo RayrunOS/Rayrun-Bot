@@ -167,6 +167,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `--dump-config` 与 DSH web 页面均包含两个 bundle。
   测试：desktop `profile` 11/11、全量 `npm test` 43/43。截图
   `/tmp/bot/alpha7-firstrun.png`、`alpha7-setup.png`（临时文件，不入库）。
+- 例行任务按钮文案（2026-12-04，client + locale）：中文 `routine.add` 从“新建日程”
+  改为“例行任务”；英文仍为 “New routine”。`locale-audit` 510 keys、
+  `client-contract`，全量 `npm test` 43/43。便携包按 checkout 重新打包（仍为
+  alpha.7 tarball），VM 全新 profile 从该 tarball 安装并启动；npm alpha.7 是发布
+  前内容，下一次 npm 发布才包含此文案。
 - 原生壳 S2 壳侧（2026-12-03，代码/契约 + 本机 Linux 联调）：壳在
   `%LOCALAPPDATA%\RayrunBot\dsh-home`（非 Windows 用 Electron `userData`）维护受管
   DSH_HOME；首次启动或无 pin 插件时用 `dsh plugin --profile web add` 安装：优先

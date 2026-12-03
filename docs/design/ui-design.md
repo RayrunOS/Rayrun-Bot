@@ -302,7 +302,7 @@ Retry。语言行提供简体中文和 English，中文在前；选择后通过 
 | `routine.paused` | All routines are paused. | 所有日程都已暂停。 |
 | `routine.every` | Every {minutes} min | 每 {minutes} 分钟 |
 | `routine.origin` | Scheduled routine | 定时任务 |
-| `routine.add` | New routine | 新建日程 |
+| `routine.add` | New routine | 例行任务 |
 | `routine.create` | Create routine | 创建日程 |
 | `routine.remove` | Remove | 删除 |
 | `routine.costHint` | A due run may wake a stopped computer and incur machine-hour charges. | 到期运行可能会唤醒已停止的电脑，并产生机时费用。 |

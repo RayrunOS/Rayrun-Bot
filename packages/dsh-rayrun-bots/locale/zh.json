@@ -222,7 +222,7 @@
     "every": "每 {minutes} 分钟",
     "everyHours": "每 {hours} 小时",
     "everyDays": "每 {days} 天",
-    "add": "新建日程",
+    "add": "例行任务",
     "titleLabel": "日程名称",
     "promptLabel": "Bot 要做什么？",
     "minutesLabel": "间隔（分钟）",
