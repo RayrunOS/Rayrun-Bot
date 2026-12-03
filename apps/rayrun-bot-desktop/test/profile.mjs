@@ -92,16 +92,13 @@ check('a missing command is rejected', async () => {
   await assert.rejects(ensureManagedProfile({ shellRoot: root, command: '' }), /RAYRUN_DSH_CMD is not set/)
 })
 
-check('resolves the DSH command from the override, bundle, Windows install, then PATH', () => {
-  assert.equal(findDshCommand({ env: { RAYRUN_DSH_CMD: '  C:\\tools\\dsh.cmd  ' }, platform: 'win32' }), 'C:\\tools\\dsh.cmd')
+check('resolves the DSH command from the override or the bundle, otherwise fails closed', () => {
+  assert.equal(findDshCommand({ env: { RAYRUN_DSH_CMD: '  C:\\tools\\dsh.cmd  ' } }), 'C:\\tools\\dsh.cmd')
   const bundled = 'C:\\app\\resources\\dsh\\resources\\runtime\\cli\\bin\\dsh.cmd'
-  assert.equal(findDshCommand({ env: {}, platform: 'win32', bundled, exists: (file) => file === bundled }), bundled)
-  assert.equal(findDshCommand({ env: { RAYRUN_DSH_CMD: 'C:\\tools\\dsh.cmd' }, platform: 'win32', bundled, exists: () => true }), 'C:\\tools\\dsh.cmd')
-  const local = 'C:\\Users\\u\\AppData\\Local'
-  const desktop = 'C:\\Users\\u\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd'
-  assert.equal(findDshCommand({ env: { LOCALAPPDATA: local }, platform: 'win32', exists: (file) => file === desktop }), desktop)
-  assert.equal(findDshCommand({ env: { LOCALAPPDATA: local }, platform: 'win32', exists: () => false }), 'dsh')
-  assert.equal(findDshCommand({ env: {}, platform: 'linux', exists: () => false }), 'dsh')
+  assert.equal(findDshCommand({ env: {}, bundled, exists: (file) => file === bundled }), bundled)
+  assert.equal(findDshCommand({ env: {}, bundled, exists: () => false }), null)
+  assert.equal(findDshCommand({ env: {} }), null)
+  assert.equal(findDshCommand({ env: { RAYRUN_DSH_CMD: 'C:\\tools\\dsh.cmd' }, bundled, exists: () => true }), 'C:\\tools\\dsh.cmd')
 })
 
 let failed = 0

@@ -150,11 +150,11 @@ token 输入与 “stores it in the DSH vault” 文案，未输入 token。关�
 shell 日志中没有 `token=`。
 
 Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app` 组成
-`Rayrun Bot.exe`；官方 DSH Desktop 运行时的副本放在 `resources/dsh`，壳优先解析
-该副本的 `dsh.cmd`（`RAYRUN_DSH_CMD` 仍可覆盖），之后才回退到已安装的
-DeepSeek Harness 或 PATH。验证：把已安装的 DeepSeek Harness 目录改名后启动
-便携版，壳日志显示 `resources\dsh\...\dsh.cmd`，Bots 正常加载。目录约 1.7 GB；
-这是 spike 的绿色目录，不是签名安装器。
+`Rayrun Bot.exe`；官方 DSH Desktop 运行时的副本放在 `resources/dsh`，壳解析该
+副本的 `dsh.cmd`（`RAYRUN_DSH_CMD` 仍可覆盖）；两者都没有时失败关闭，不再回退
+到已安装的 DeepSeek Harness 或 PATH。验证：把已安装的 DeepSeek Harness 目录改
+名后启动便携版，壳日志显示 `resources\dsh\...\dsh.cmd`，Bots 正常加载。目录约
+1.7 GB；这是 spike 的绿色目录，不是签名安装器。
 
 仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
 renderer/页面的实测；下一版插件发布并把 pin 升级后自动进入 Setup 的复验；

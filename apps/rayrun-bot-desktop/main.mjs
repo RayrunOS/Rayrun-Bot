@@ -66,6 +66,11 @@ async function boot() {
     ? path.join(process.resourcesPath, 'dsh', 'resources', 'runtime', 'cli', 'bin', 'dsh.cmd')
     : null
   const command = findDshCommand({ bundled: bundledDsh })
+  if (!command) {
+    log('no DSH runtime; set RAYRUN_DSH_CMD or use a package with resources/dsh')
+    await showFailure(window)
+    return
+  }
   log('DSH command', command)
 
   try {

@@ -163,13 +163,14 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   taskkill 结束 DSH web 树，`electron` 与 `DeepSeek Harness` 计数为 0，日志无
   `token=`。Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app`
   组成 `C:\Users\Rayrun\RayrunBot\Rayrun Bot.exe`，官方 DSH Desktop 运行时副本
-  放在 `resources/dsh`，壳优先解析该副本（未设 `RAYRUN_DSH_CMD` 时日志显示
-  `resources\dsh\...\dsh.cmd`）。把已安装的 DeepSeek Harness 目录改名后启动，
-  便携版仍加载 Bots；目录约 1.7 GB，是 spike 绿色目录，不是签名安装器。测试：
+  放在 `resources/dsh`，壳解析该副本（未设 `RAYRUN_DSH_CMD` 时日志显示
+  `resources\dsh\...\dsh.cmd`）；两者都没有时失败关闭，不回退到已安装的 DSH。
+  把已安装的 DeepSeek Harness 目录改名后启动，便携版仍加载 Bots；目录约
+  1.7 GB，是 spike 绿色目录，不是签名安装器。测试：
   desktop `profile` 7/7、`host` 5/5、`client-contract`（新增 `setup=1` 断言），
   全量 `npm test` 41/41。未做：真实 Rayrun token 的向导、
   余额/费用确认与审批 E2E、token 不进 renderer/页面的实测、下一版插件发布后的
-  自动 Setup 复验、Node/DSH runtime 打包。费用沿用插件计费文案和显式 Create
+  自动 Setup 复验、插件随包分发与签名安装器。费用沿用插件计费文案和显式 Create
   按钮；Rayrun 无建机前单价，不显示具体金额。截图
   `/tmp/bot/s2-bots2.png`、`s2-notice-gone.png`、`s2-setup-open.png`、
   `s2-setup-rayrun.png`、`s2-desktop-after-close.png`（临时文件，不入库）。
@@ -1320,8 +1321,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   发布）、日志 token 脱敏；本机 Linux 与 Windows 11 VM 壳侧联调通过（受管
   profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。Windows 便携
   目录 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，在已安装 DeepSeek Harness
-  改名后仍加载 Bots（约 1.7 GB 绿色目录）。真实 Rayrun 账号的向导与费用确认、
-  token 不进 renderer 的实测、签名安装器/自动更新仍未完成。计划见
+  改名后仍加载 Bots（约 1.7 GB 绿色目录）；无 bundle 且无 `RAYRUN_DSH_CMD` 时
+  失败关闭，不回退到已安装 DSH。真实 Rayrun 账号的向导与费用确认、token 不进
+  renderer 的实测、插件随包分发与签名安装器/自动更新仍未完成。计划见
   [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，

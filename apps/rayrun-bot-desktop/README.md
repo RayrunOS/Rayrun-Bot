@@ -14,15 +14,16 @@ under the app data directory, installs
 the pinned `dsh-rayrun-computer` and `dsh-rayrun-bots` into its web profile, and
 starts an installed DSH web host with a managed overlay that turns off DSH's
 DeepSeek sign-in wizard. `RAYRUN_DSH_CMD` overrides the DSH command; otherwise the
-shell uses a bundled runtime under `resources/dsh`, then the Windows Desktop
-install under `%LOCALAPPDATA%\Programs\DeepSeek Harness`, then `dsh` on `PATH`. On
-first run it reopens Bots with `?setup=1` so the Bots setup wizard is the first
-screen; the published `dsh-rayrun-bots@0.1.1-alpha.6` does not read that parameter
-yet, so the pin moves to the next plugin release before this path is live. A
-portable Windows folder can be assembled from an Electron distribution plus
+shell uses a bundled runtime under `resources/dsh`. There is no fallback to an
+installed DeepSeek Harness: without either source the shell fails closed. On first
+run it reopens Bots with `?setup=1` so the Bots setup wizard is the first screen;
+the published `dsh-rayrun-bots@0.1.1-alpha.6` does not read that parameter yet, so
+the pin moves to the next plugin release before this path is live. A portable
+Windows folder can be assembled from an Electron distribution plus
 `resources/app`; placing the official DSH runtime under `resources/dsh` makes it
 self-contained. Shipping Node, the DSH runtime, and both plugins as a signed
-installer is still open; `npm start` needs Electron installed in this directory.
+installer is still open; `npm start` needs Electron and `RAYRUN_DSH_CMD` because
+the checkout has no bundled runtime.
 
 The shell log is `shell-window.log` next to `dsh-home`; DSH web token query
 values are redacted before anything is written.

@@ -36,27 +36,15 @@ export function managedPaths(shellRoot) {
 }
 
 /**
- * Resolve the DSH CLI: the explicit override, the bundled runtime, the Windows
- * Desktop install, then `dsh` on PATH.
+ * Resolve the DSH CLI: the explicit override, then the bundled runtime. There is
+ * no fallback to an installed DeepSeek Harness; without either source the shell
+ * fails closed.
  */
-export function findDshCommand({ env = process.env, platform = process.platform, exists = existsSync, bundled = null } = {}) {
+export function findDshCommand({ env = process.env, exists = existsSync, bundled = null } = {}) {
   const override = String(env.RAYRUN_DSH_CMD ?? '').trim()
   if (override) return override
   if (bundled && exists(bundled)) return bundled
-  if (platform === 'win32' && env.LOCALAPPDATA) {
-    const desktop = path.win32.join(
-      env.LOCALAPPDATA,
-      'Programs',
-      'DeepSeek Harness',
-      'resources',
-      'runtime',
-      'cli',
-      'bin',
-      'dsh.cmd',
-    )
-    if (exists(desktop)) return desktop
-  }
-  return 'dsh'
+  return null
 }
 
 function pinName(spec) {
