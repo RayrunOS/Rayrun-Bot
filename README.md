@@ -12,17 +12,26 @@ Each bot has a name, a job brief, memory, and a schedule, and it lives on your o
 need to step in. It thinks with your DeepSeek key. The computer is billed to your Rayrun
 account, and the model bill is yours.
 
-There is no project-run account, relay, or control plane. You install this
-repository into DeepSeek Harness.
+There is no project-run account, relay, or control plane. DSH users install this
+repository into DeepSeek Harness; the Rayrun Bot desktop app brings the same bot
+layer as a standalone window and bundles the runtime.
 
 English | [简体中文](README.zh-CN.md)
 
 </div>
 
-> **This is a plugin for DeepSeek Harness, not a standalone assistant.**
-> You need DSH installed, a Rayrun account with an API token, and a DeepSeek
-> API key. If you do not already use DSH, this preview is not the right entry
-> point yet: install DSH first, then come back.
+> **Two ways to run Rayrun Bot.**
+> 1. **DeepSeek Harness plugin** — if you already use DSH, install both plugins
+>    into your own profile and open Bots inside DSH. This path is available as
+>    an npm alpha today.
+> 2. **Rayrun Bot desktop app** — for people who do not want to use DSH
+>    directly. A standalone window that bundles the official DSH runtime and
+>    the same plugins. It is in development: a portable Windows build is being
+>    tested; there is no signed installer or auto-update yet.
+>
+> Both paths need a Rayrun account with an API token and a DeepSeek API key.
+> Neither is a hosted assistant. The bot behavior is one plugin codebase; the
+> app does not fork it.
 >
 > **What bills:** Rayrun bills the cloud computer while it runs; storage may
 > still bill while it is stopped (check Rayrun's billing page). DeepSeek bills
@@ -48,14 +57,19 @@ English | [简体中文](README.zh-CN.md)
 
 ## Who it is for
 
-People who already run DeepSeek Harness and want a named bot on a Rayrun computer
-they pay for, using their own DeepSeek key, with an approval stop on starting,
-stopping, pausing, and resuming that computer.
+Two audiences:
 
-It is for someone who can read the status doc and tolerate gaps. It is not a
-hosted assistant, a bot marketplace, or a multi-tenant platform.
+- **DSH users** who already run DeepSeek Harness and want a named bot on a Rayrun
+  computer they pay for, using their own DeepSeek key, with an approval stop on
+  starting, stopping, pausing, and resuming that computer.
+- **Everyone else** who wants the same bot layer in a standalone Rayrun Bot
+  window without installing DSH themselves. This app is in development.
 
-## Install
+Both need a Rayrun account and a DeepSeek API key. It is for someone who can read
+the status doc and tolerate gaps. It is not a hosted assistant, a bot
+marketplace, or a multi-tenant platform.
+
+## Install the plugin
 
 ### Before you start
 
@@ -102,6 +116,23 @@ The on-machine host is the default execution path on `dsh-rayrun-computer`
 Update computer button moves an older machine. Operator notes are in
 [docs/09-deployment.md](docs/09-deployment.md).
 
+## Desktop app
+
+The Rayrun Bot desktop app is the second deliverable (ADR-025): a native window
+with no browser chrome, address bar, or visible localhost. It bundles the
+official DSH runtime, both plugins, a managed DSH profile, and an uninstaller;
+it only talks to your own Rayrun and DeepSeek accounts.
+
+Current state: a portable Windows folder is being tested (the plugins install
+offline from the bundle, the setup wizard opens on first run, and uninstall
+stops the bots' cloud computers without destroying them). There is no signed
+installer, auto-update, or macOS build yet. What works and what is missing is in
+[docs/12-status.md](docs/12-status.md); the design is in
+[docs/plans/native-shell-plan.md](docs/plans/native-shell-plan.md).
+
+The app does not fork the plugin. Bot fixes land in the same
+`packages/dsh-rayrun-bots` code and reach both deliverables.
+
 ## What you can do today
 
 Still pre-alpha. This is the short version; evidence is in
@@ -119,6 +150,8 @@ Still pre-alpha. This is the short version; evidence is in
 
 - It does not deliver v0.1. The three-minute first-run gate was met on a maintainer account, and a clean-install browser turn plus the start/stop/pause/resume approval cards were checked there; none of that is a promise for every account or image.
 - It does not publish a stable release. `latest` remains the older alpha.
+- It does not ship a signed desktop installer or auto-update yet. The desktop app
+  is a portable Windows spike; the plugin path is available today.
 - It does not host the bot for you, meter you, or hold your accounts. There is no project relay in the middle.
 - It does not approve actions other than machine start, stop, pause, and resume. Credential actions on the computer are not covered. The cloud computer is the agent's security container; the agent runs with full access inside it by design (ADR-020). It is not an approval sandbox, and a bot is not a security boundary: your bots share one computer.
 - It does not offer IM channels, a per-bot spend report, or cron and event triggers.

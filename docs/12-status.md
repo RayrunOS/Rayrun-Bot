@@ -8,6 +8,10 @@
 
 ## 1. 一句话状态
 
+本仓库维护两种交付物（ADR-025）：**DSH 插件**（npm `alpha`；本节与 §3 主要描述）和
+**Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，签名
+安装器未发布）。
+
 Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.6` 已通过 `publish.yml` 发布到 npm，`alpha`
 dist-tag 指向它；`latest` 仍是手动发布的 `0.1.0-alpha.0`，没有稳定版。该版本包含
 workspace 绑定、primary/worker 委派、cloud host 自动刷新、cloud host 计时和并行
@@ -89,6 +93,17 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 安装与运行步骤见 [`09-deployment.md`](09-deployment.md) §2。
 
 ## 3. 本仓库今天有什么
+
+### 3.0 两种交付物（ADR-025）
+
+| 交付物 | 形态 | 今天的状态 |
+| --- | --- | --- |
+| **DSH 插件** | `packages/dsh-rayrun-bots`，npm `alpha`；配 `dsh-rayrun-computer` | `0.1.1-alpha.6`；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导/费用确认未完 |
+
+两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
+不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
+和 [`plans/native-shell-plan.md`](plans/native-shell-plan.md)。
 
 | 区域 | 状态 |
 | --- | --- |
@@ -1320,15 +1335,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `fetch failed` 阻塞 Desktop profile UI，安装器签名、更新/回滚、离线、卸载、
   再分发条款与 DSH analytics 未验证。计划见
   [桌面安装器计划](plans/desktop-installer-plan.md)。
-- Rayrun Bot 原生壳（ADR-024 方案 A，普通人默认路径）：S0/S1 通过（2026-12-03）。
+- Rayrun Bot 原生壳（交付物 2，ADR-024/025，普通人默认路径）：S0/S1 通过（2026-12-03）。
   Windows 11 VM 里 Electron 44.7.0 显示独立 `Rayrun Bot` 窗口，无浏览器 chrome/
   地址栏/localhost；`app.disableHardwareAcceleration()` 是 VM/VNC 测试适配。S1
   通过 `RAYRUN_DSH_CMD` 启动已安装的 DSH 0.2.2-rc.5 `dsh web`，在窗口内加载
   Bots，重开保留 web profile；Windows 下关窗会同步终止 DSH host 整棵进程树。
   S2 壳侧已接入（2026-12-03）：受管 DSH_HOME 安装 pin 的两个插件、`--patch` 关闭
-  DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（客户端支持待下一版插件
-  发布）、日志 token 脱敏；本机 Linux 与 Windows 11 VM 壳侧联调通过（受管
-  profile、Bots、Setup dependency、关窗清理；无 `token=` 日志）。Windows 便携
+  DSH 的 DeepSeek 登录弹窗、首启 `?setup=1` 进入 Setup（便携包内 checkout tarball
+  已支持；npm alpha.6 路径待下一版发布）、日志 token 脱敏；本机 Linux 与 Windows
+  11 VM 壳侧联调通过（受管 profile、Bots、Setup dependency、关窗清理；无 `token=`
+  日志）。Windows 便携
   目录 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，在已安装 DeepSeek Harness
   改名后仍加载 Bots（约 1.7 GB 绿色目录）；无 bundle 且无 `RAYRUN_DSH_CMD` 时
   失败关闭，不回退到已安装 DSH。两个插件也随包（`resources/plugins` tarball）

@@ -2,15 +2,28 @@
 
 *状态：2026-12-03。Pre-alpha。两个独立项目：云电脑插件
 [RayrunOS/dsh-rayrun-computer](https://github.com/RayrunOS/dsh-rayrun-computer)
-独立可用；本仓库的 bot 层在它之上构建，并把它作为外部依赖复用。实现状态以
+独立可用；本仓库的 bot 层在它之上构建，并把它作为外部依赖复用。本仓库维护两种
+交付物（ADR-025）：DeepSeek Harness 插件和 Rayrun Bot App/安装包。实现状态以
 [12-status.md](12-status.md) 为准；本文只给短答，细节见[系统架构](01-system-architecture.md)、
 [安全](07-security.md) 和[路线图](plans/roadmap.md)。*
 
 ## 我需要先会用 DSH 吗？
 
-是。这是 DeepSeek Harness 的插件，不是独立助手或托管产品。先按 DSH 官方仓库安装
-DSH，能运行 `dsh web` 或桌面 App，再装本插件；不会 DSH 的话，这个 preview 不是
-合适的起点。
+看用哪种交付物。**插件**（给已经在用 DSH 的人）要求先按 DSH 官方仓库安装 DSH，
+能运行 `dsh web` 或桌面 App，再装两个插件。**Rayrun Bot App/安装包**（给不想碰
+DSH CLI 的人）自带官方 DSH runtime 和插件，不需要先装 DSH；当前是 Windows 便携
+spike，签名安装器/自动更新尚未发布。两种交付物都不替你托管账号或 key。
+
+## 插件和安装包有什么区别？现在能用吗？
+
+- **插件**：`packages/dsh-rayrun-bots`，用 `dsh plugin add` 装进用户自己的 DSH
+  profile，在 DSH web/桌面里打开 Bots；npm `alpha` 可用。
+- **安装包/App**：`apps/rayrun-bot-desktop` 的独立 Rayrun Bot 窗口，随包携带官方
+  DSH web runtime、两个插件和卸载脚本；当前是 Windows 便携目录（spike），签名
+  安装器/自动更新待做。
+
+bot 行为只有一份插件代码；App 不 fork、不复制插件。两种交付物受同一组安全不变量
+约束。细节见[原生壳计划](plans/native-shell-plan.md)。
 
 ## 它会一直扣费吗？停机会怎样？
 
@@ -26,8 +39,9 @@ Rayrun API 把云电脑叫 sandbox；Bots UI 叫“云电脑”。每人一台�
 
 ## 这是 SaaS 吗？
 
-不是。它是 DeepSeek Harness 的开源插件，MIT 许可。没有项目方托管的服务、账号、中继
-或控制面：你带自己的 Rayrun 账号和 DeepSeek API key。代码跑在你的机器和你的云电脑上。
+不是。两种交付物都是 MIT 许可的开源软件：DeepSeek Harness 插件和 Rayrun Bot
+App/安装包。没有项目方托管的服务、账号、中继或控制面：你带自己的 Rayrun 账号和
+DeepSeek API key。代码跑在你的机器和你的云电脑上。
 
 ## 软件免费，我付钱给谁？
 
@@ -149,6 +163,7 @@ prompt 从那台机器发往 DeepSeek，Rayrun 和 DeepSeek 的条款适用于�
 
 ## 路线图是什么？
 
-简短版：v0.1 是 bot 插件加云电脑依赖，跑在 `dsh web` 上，包含一台电脑、一份 bot
-名册、fail-closed 审批和成本栏；v0.2 用你自己的 bot token 加 IM 通道；v1.0 可能加一层
-轻量桌面壳。退出标准与“不做什么”清单见[路线图](plans/roadmap.md)。
+简短版：v0.1 的插件路径是 bot 插件加云电脑依赖，跑在 `dsh web` 上，包含一台电脑、
+一份 bot 名册、fail-closed 审批和成本栏；第二种交付物是 Rayrun Bot App/安装包
+（ADR-025），当前是 Windows 便携 spike，签名安装器/自动更新待做；v0.2 用你自己的
+bot token 加 IM 通道。退出标准与“不做什么”清单见[路线图](plans/roadmap.md)。

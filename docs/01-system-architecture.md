@@ -1,6 +1,6 @@
 # 01 — 系统架构
 
-> 状态：2026-11-26。本文是**技术层的唯一真相源**：系统由什么组成、边界在哪、状态怎么
+> 状态：2026-12-03。本文是**技术层的唯一真相源**：系统由什么组成、边界在哪、状态怎么
 > 流转、信任模型是什么。
 > 产品范围与验收以 [`00-product-direction.md`](00-product-direction.md) 为准；当前实现
 > 状态以 [`12-status.md`](12-status.md) 为准；未决架构决策见
@@ -76,7 +76,8 @@
 
 1. **薄客户端。** 用户在与 DSH 本身交互（`dsh web` 或桌面壳）；插件 client half 增加
    bot 页面。复用 DSH 的聊天、session、审批、设置和插件机制，不重写聊天应用。代价是
-   受 DSH client API 约束；独立桌面壳推迟到 v1.0。
+   受 DSH client API 约束；独立桌面壳是第二种交付物（ADR-024/025），复用同一插件，
+   当前为便携 spike，签名安装器待做。
 2. **本地 DSH host + 两个插件半区。** 独立的 `dsh-rayrun-computer` 注册 `rayrun_*`
    tools、同源 RPC 路由与 tool guard；本仓库的 host half 作为本地控制面消费其表面，
    增加 bot 注册表、审批路由、成本与依赖检查（scheduler 的范围见 ADR-009）。
@@ -134,13 +135,29 @@ DSH agent sessions（bot）
 host half 属于本地控制面。**ADR-015/016 目前是 Proposed**；在它们标为 Decided 前，
 这一分层是设计方向，不是已定契约。
 
+### 1.5 交付物与版本（ADR-025）
+
+本仓库长期维护两种交付物，共用同一份 bot 代码：
+
+| 交付物 | 内容 | 分发 | 版本轨道 |
+| --- | --- | --- | --- |
+| **DSH 插件** | `packages/dsh-rayrun-bots` 的 host/client half；依赖独立项目 `dsh-rayrun-computer` | npm `dsh-rayrun-bots`（`alpha`）；`dsh plugin add` 到用户 DSH profile | 插件 semver、依赖 semver、`engines.dsh` 兼容范围；组合进 `version-matrix.md` |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop`：Electron 壳 + 官方 DSH web runtime + 两个插件 tarball + 受管 DSH_HOME + 卸载脚本 | 便携 Windows 目录（当前）；签名安装器/自动更新（S3） | App 版本；pin DSH runtime、插件和依赖；组合进 `version-matrix.md` |
+
+- App 不 fork 插件：`resources/plugins` 中的插件 tarball 从
+  `packages/dsh-rayrun-bots` 构建；`dsh-rayrun-computer` 仍由独立项目发布。
+- 插件交付物不依赖 App 安装器；App 交付物不改变插件在 DSH 内的安装路径。
+- 审批、token、云电脑和遥测的安全边界对两种交付物相同，见 §4 与
+  [`07-security.md`](07-security.md)。
+
 ---
 
 ## 2. 设计原则与取舍
 
 | 决策 | 理由 | 代价 |
 | --- | --- | --- |
-| 薄客户端 on DSH | 不重写聊天/审批/插件；分发是插件安装，不是签名应用 | 受 DSH client API 约束；多租户和推送要自己做 |
+| 薄客户端 on DSH | 不重写聊天/审批/插件；两种交付物共用插件代码 | 受 DSH client API 约束；App 外包的签名安装器/更新仍需自己维护 |
+| 两种交付物（ADR-025） | DSH 用户装插件，普通用户用 App；bot 代码只有一份 | 两条发布/验证轨道：npm 插件与签名安装器 |
 | Local-first for ownership | 用户的 checkout 权威，云端工作可审查；session 在机器上，可拉回 | 两个写者要经 review/merge；默认 cloudHost 后合盖可继续，但发送到达本地 host 前的窗口和审批等待仍在 |
 | BYO accounts | 没有项目方控制面、密钥池或计量 | 没有项目方的保护层：余额、花费和 provider 条款由用户承担 |
 | 一人一台电脑 | 更便宜，更像人的桌面 | **bot 不是安全边界**；两个 bot 不能互相当沙箱 |

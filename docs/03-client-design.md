@@ -32,7 +32,8 @@
   `dsh-rayrun-computer` 的同源 RPC。客户端不直接访问 Rayrun API，也不在自己的状态里
   保存 Rayrun token 或 DeepSeek key。
 - 收集用户决定（批准/拒绝、创建/编辑 bot）并转发；服务端权威，客户端只做只读缓存。
-- v0.1 只发 `dsh web`（浏览器或桌面壳）；独立桌面应用是 v1.0 的可选赌注。
+- v0.1 的插件交付物只发 `dsh web`（浏览器或桌面壳）；独立 Rayrun Bot App 是第二种
+  交付物（ADR-025），当前为 Windows 便携 spike，签名安装器待做。
 
 ---
 

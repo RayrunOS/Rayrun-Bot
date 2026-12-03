@@ -6,6 +6,11 @@
 > [`00-product-direction.md`](00-product-direction.md)；技术基线见
 > [`01-system-architecture.md`](01-system-architecture.md)；平台 handoff 见
 > [`08-integration.md`](08-integration.md)。
+>
+> 本文描述**插件交付物**（交付物 1）的安装与运行。**Rayrun Bot App/安装包**
+> （交付物 2）见 [`plans/native-shell-plan.md`](plans/native-shell-plan.md) 和
+> [`../apps/rayrun-bot-desktop/README.md`](../apps/rayrun-bot-desktop/README.md)；
+> 它自带官方 DSH runtime、两个插件和卸载脚本，不需要按本文执行 `dsh plugin add`。
 
 ## 0. 与现有文档的关系
 
@@ -15,6 +20,7 @@
 | [`08-integration.md`](08-integration.md) | 依赖契约、一次安装 S6、平台能力 |
 | [`plans/roadmap.md`](plans/roadmap.md) | 阶段与发布退出标准 |
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | A1–A12 验收与 release checklist |
+| [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | App/安装包（交付物 2）的架构、spike 与验收 |
 | [`adr/architecture-decisions.md`](adr/architecture-decisions.md) | 未决架构决策 |
 
 ---
@@ -29,10 +35,13 @@
 | DeepSeek API key | 机器内 agent 的模型调用 | 必需；key 与模型账单属于用户 |
 | Node / 构建工具 | 不需要：纯 ESM、无构建 | 无 |
 
-如果你还没有 DSH：先按 [DSH 官方仓库](https://github.com/deepseek-ai/deepseek-harness)
-的说明安装并能运行 `dsh web` 或桌面 App；本包只是 bot 层。准备 Rayrun 账号/token
-和 DeepSeek key。创建或启动云电脑会计费；Stop 结束计算计费，但磁盘/存储可能继续
-计费，以 Rayrun 控制台为准。本项目不收款、不设 spend cap、不自动 destroy。
+如果你还没有 DSH：两条交付物路径。插件路径先按
+[DSH 官方仓库](https://github.com/deepseek-ai/deepseek-harness)的说明安装并能运行
+`dsh web` 或桌面 App，再按本文安装两个插件；App 路径使用 Rayrun Bot App/安装包
+（当前是 Windows 便携 spike，签名安装器待做），它自带官方 DSH runtime 和插件，不
+需要先装 DSH。两条路径都需要 Rayrun 账号/token 和 DeepSeek key。创建或启动云电脑
+会计费；Stop 结束计算计费，但磁盘/存储可能继续计费，以 Rayrun 控制台为准。本项目
+不收款、不设 spend cap、不自动 destroy。
 
 没有项目方托管的账号、中继或控制面。
 

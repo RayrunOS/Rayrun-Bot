@@ -1,7 +1,9 @@
 # Rayrun Bot Desktop
 
-Native shell for the ordinary-user form (ADR-024). This is a **spike**, not a
-released app.
+Native shell for the ordinary-user form (ADR-024). This is **deliverable 2** of
+the project (ADR-025); deliverable 1 is the DSH plugin at
+`packages/dsh-rayrun-bots`. The app consumes the plugin tarball and does not fork
+bot behavior. This is a **spike**, not a released app.
 
 - S0: branded Electron window, no browser chrome, no address bar, no localhost.
 - S1: start an installed DSH web host on loopback and load Bots in the window.

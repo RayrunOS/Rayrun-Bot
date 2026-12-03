@@ -1,6 +1,6 @@
 # 架构决策 — v0.1
 
-*状态：2026-11-22。本文是对 v0.1 架构的评审，以及在 bot runtime 与审批层动工前必须定下来的决策。它记录设计在哪里不完整、互相矛盾或存在安全问题，并为每一项给出建议。本文不描述已实现的行为。只有状态为 **Accepted** / **Decided** 的条目才算最终决定；其余都是未决。*
+*状态：2026-12-03。本文是对 v0.1 架构的评审，以及在 bot runtime 与审批层动工前必须定下来的决策。它记录设计在哪里不完整、互相矛盾或存在安全问题，并为每一项给出建议。本文不描述已实现的行为。只有状态为 **Accepted** / **Decided** 的条目才算最终决定；其余都是未决。*
 
 相关：[产品方向](../00-product-direction.md) 是范围；[系统架构](../01-system-architecture.md) 是设计；[MVP 计划](../plans/mvp-plan.md) 是工作分解；[安全](../07-security.md) 是威胁模型；[本地文件设计](../06-local-state.md) 是状态布局；[平台需求](../08-integration.md) 是交给 Rayrun 平台的清单。
 
@@ -37,6 +37,8 @@
 | [ADR-021](#adr-021) | 默认执行路径 | Accepted（2026-11-27） | 依赖 1.2.2+ 默认常驻 cloudHost；`cloudHost:false` 保留 detached；镜像与电脑更新随 runtime | A5, 发布 |
 | [ADR-022](#adr-022) | Bots 内返回 DSH Conversation 的入口 | Accepted（2026-11-28） | 左侧顶栏图标按钮调用 `layout.selectPanel(null)`；不改 Session、不卸载 Bots；ADR-017 的其余部分不变 | v0.1 客户端 |
 | [ADR-023](#adr-023) | 每账户一个 primary bot 与单层委派 | Accepted（2026-11-29） | 可见、置顶、不可删除的 primary；单层串行委派；自动创建 worker 无审批卡但本地 host 校验；审批汇总到 primary | v0.1 / Superagent |
+| [ADR-024](#adr-024) | 普通人版原生壳（Windows 优先） | Accepted（2026-12-03） | 独立的 Rayrun Bot App 窗口；官方 DSH web runtime + 两个插件；普通人默认分发路径 | v1.0 / 安装包 |
+| [ADR-025](#adr-025) | 两种交付物：DSH 插件与安装包 | Accepted（2026-12-03） | 长期维护插件与 App/安装包；插件是唯一 bot 代码源，App 消费构建产物；两套版本轨道 | 发布、文档 |
 
 ## P0 — bot runtime 与审批动工前必须定
 
@@ -1036,6 +1038,48 @@ DSH Desktop `0.2.2-rc.5` 启动失败：本地 `productAnalytics/report` 超时�
 [`12-status.md`](../12-status.md) §3.1/§4；D-S1a 的 `/api/productAnalytics/report`
 超时证据。
 
+### ADR-025 — 两种交付物：DSH 插件与安装包
+
+**状态：** Accepted（2026-12-03，用户决定）
+
+**问题。** Rayrun Bot 同时服务两类用户：已经有 DSH、愿意用插件管理的用户，以及
+不想碰 DSH CLI、需要独立 App/安装包的用户。此前文档把插件当作 v0.1 的唯一交付物、
+把原生 App 当作 v1.0 的未来计划。继续这样会让 App 变成另一条产品线，bot 行为、
+修复和文档在两边分叉。
+
+**决策（2026-12-03）。** 本项目长期维护两种交付物：
+
+1. **DeepSeek Harness 插件** — `packages/dsh-rayrun-bots`，通过官方 npm registry
+   发布，用 `dsh plugin add` 安装到用户自己的 DSH profile；依赖
+   `dsh-rayrun-computer`，两者在同一条命令安装。这是 DSH 用户的交付物。
+2. **Rayrun Bot 安装包/App** — `apps/rayrun-bot-desktop`（ADR-024）：独立的
+   Rayrun Bot 窗口，随包携带官方 DSH web runtime、两个插件的构建产物和卸载
+   脚本；当前是 Windows 便携绿色目录，签名安装器/自动更新待做。这是普通用户的
+   交付物。
+
+约束：
+
+- **插件是 bot 行为的唯一源代码。** App 只消费从插件构建出的 tarball，不 fork、
+  不复制、不改写 bot 逻辑；插件修复同时服务两种交付物。
+- **两个版本轨道。** 插件有自己的 npm 版本和发布；App 有自己的版本，并 pin
+  插件、DSH runtime 和 `dsh-rayrun-computer`。组合记录在 `version-matrix.md`。
+- **两种交付物都受同一组安全不变量约束**：审批优先、token 不出 host、无项目方
+  中继/账号、默认无遥测、永不自动 destroy。
+- **文档和状态分列两种交付物。** `12-status.md` 必须分别说明插件与 App/安装包的
+  可用状态；README 必须同时说明两种入口和各自前置条件，不把未发布的安装器写成
+  已可用。
+- 插件交付物不因为 App 的存在而停止维护；App 交付物不成为插件的唯一分发渠道。
+
+**后果。** 维护两条发布/验证路径（npm 插件发布、Windows 安装包构建/签名/更新）
+和两套版本矩阵；但 bot 逻辑只有一份，DSH 用户仍可单独安装插件，普通用户得到
+独立窗口。当前 App 是便携 spike，签名安装器/自动更新/E2E 未完成，按
+[`plans/native-shell-plan.md`](../plans/native-shell-plan.md) 推进。
+
+**证据。** 用户 2026-12-03 决定；[`00-product-direction.md`](../00-product-direction.md)
+§3.0；[`01-system-architecture.md`](../01-system-architecture.md) §1.5；
+[`plans/native-shell-plan.md`](../plans/native-shell-plan.md)；
+[`12-status.md`](../12-status.md) §3/§4。
+
 ## 建议顺序
 
 1. **先定 ADR-015 与 ADR-016。** 它们决定控制面/执行面的分层与权威；没有它们，
@@ -1049,7 +1093,8 @@ DSH Desktop `0.2.2-rc.5` 启动失败：本地 `productAnalytics/report` 超时�
 7. **ADR-010 与 ADR-013 作为清理。** 在客户端接 host 之前对齐 RPC 契约和文档。
 8. **ADR-014 定为 B1。** v1.0 做预配置 DSH 发行包（bootstrap 安装器）；B2 整包更新
    是升级路径，C 不做。先跑 spike D-S1a 验证 profile 保留、再分发条款、离线安装/
-   回滚、卸载与 analytics。不在 v0.1 做桌面发行版。
+   回滚、卸载与 analytics。不在 v0.1 做桌面发行版。（2026-12-03：ADR-024/025 已把
+   普通人默认路径改为 Rayrun Bot 原生壳；B1 保留为候选，App/安装包是并行交付物。）
 
 B1（`bot.json` schema）可以在 ADR-002 与 ADR-011 定下字段和所有权后开始；不要先
 finalize 一个会被所有权模型推翻的 schema。

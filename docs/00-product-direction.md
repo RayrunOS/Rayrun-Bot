@@ -61,8 +61,9 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
    用户用量、不转售计算；Rayrun 收基础设施费，DeepSeek 收模型费。
 4. **Approval-first，失败即拒绝。** 有外部副作用的动作（花钱、以用户身份发送或发布、
    销毁电脑、触碰另一台机器或凭据）先请求、后执行；超时、错误或未知状态一律拒绝。
-5. **Thin client。** 客户端是 DSH 插件，复用 DSH 的聊天、session、设置与插件机制；
-   不重写聊天 UI，不把 v0.1 做成独立应用。
+5. **Thin client。** bot 客户端是 DSH 插件，复用 DSH 的聊天、session、设置与插件
+   机制；不重写聊天 UI。普通人版 App 是本仓库维护的第二种交付物（ADR-025），但它
+   只是壳 + 官方 DSH runtime + 同一插件，不另写 bot 逻辑。
 6. **云电脑是 agent 的安全容器。** 安全边界是用户自己的 Rayrun 云电脑，不是 bot
    进程内的沙箱。容器内 agent 需要完整工具权限（`danger-full-access`），这是产品
    设计；审批只覆盖离开容器/影响账号的 typed 动作。同机 bot 不互为沙箱；被攻陷的
@@ -76,9 +77,13 @@ key 思考；没有项目方托管的账号、控制面、代理或中继。
 
 | 分级 | 定义 | 产品形态 | 安装/运行 | 状态 |
 | --- | --- | --- | --- | --- |
-| A | 已有 DSH、能接受命令行或插件管理 | 插件包 | `dsh plugin add` 或 DSH plugin market；运行 `dsh web` / DSH 桌面 | v0.1 当前形态 |
-| B | 不会/不想用 DSH CLI，但愿意自带 Rayrun 和 DeepSeek 账号 | **Rayrun Bot 原生 App**（ADR-024 方案 A） | 一个签名安装包；独立 App 窗口；首启向导 | v1.0 计划，见[原生壳计划](plans/native-shell-plan.md) |
+| A | 已有 DSH、能接受命令行或插件管理 | **交付物 1：DSH 插件包** | `dsh plugin add` 或 DSH plugin market；运行 `dsh web` / DSH 桌面 | 维护中；npm `alpha` |
+| B | 不会/不想用 DSH CLI，但愿意自带 Rayrun 和 DeepSeek 账号 | **交付物 2：Rayrun Bot App/安装包**（ADR-024 方案 A） | 一个签名安装包；独立 App 窗口；首启向导 | 维护中；便携 spike，签名安装器待做，见[原生壳计划](plans/native-shell-plan.md) |
 | C | 不愿自带账号/key，希望注册即用 | 托管 SaaS / 转售 | 网页或手机 App | 明确不做 |
+
+A 和 B 不是两个产品（ADR-025）：bot 行为只有一份 `dsh-rayrun-bots` 插件代码；
+App 只是把官方 DSH web runtime、该插件的构建产物和卸载脚本打包成独立窗口。插件
+继续独立发布，供 DSH 用户安装；App 不 fork、不复制 bot 逻辑。
 
 B 类仍然要自己注册 Rayrun、拿 DeepSeek key、确认云电脑费用；原生 App 解决“不会装、
 不像一个产品”，不解决“两个账号 + 两张账单”。B 类不能是浏览器标签页或可见
@@ -213,15 +218,16 @@ v0.1 的完成标准是 [`plans/mvp-plan.md`](plans/mvp-plan.md) §2 的 A1–A1
 | --- | --- | --- |
 | v0.1 | 闭环保通 | 双插件、一台电脑、bot 注册表、续接、审批、成本栏、打包与 A1–A12 |
 | v0.2 | 手机上也能批 | 用户自己的 IM bot token（Telegram / Feishu）；无项目方中继；浏览器路径保持可用 |
-| v1.0 | 桌面发行版 | **Rayrun Bot 原生壳（ADR-024）**：签名 App 窗口 + 官方 DSH web runtime + 两个插件；无浏览器/地址栏/localhost；B1 官方 DSH Desktop 修复后复审，B2 保留为升级路径。设计见 [原生壳计划](plans/native-shell-plan.md) |
+| v1.0 | 桌面发行版 | **Rayrun Bot 原生壳（ADR-024，交付物 2）**：签名 App 窗口 + 官方 DSH web runtime + 两个插件；无浏览器/地址栏/localhost；B1 官方 DSH Desktop 修复后复审，B2 保留为升级路径。当前为便携 spike，签名安装器/自动更新在 v1.0 签收。设计见 [原生壳计划](plans/native-shell-plan.md) |
 | 不计划 | 见 [`plans/roadmap.md`](plans/roadmap.md) “Not planned” | 多租户 SaaS、托管账号、团队/RBAC、市场、移动 App、provider 抽象、转售计费、多区域/SLA |
 
 v0.1 的估算与排序见 [`plans/mvp-plan.md`](plans/mvp-plan.md)；里程碑摘要见
 [`plans/roadmap.md`](plans/roadmap.md)。估时是工程判断，不是承诺。v1.0 的普通人
 产品形态已由 [ADR-024](adr/architecture-decisions.md#adr-024) 定为 **Rayrun Bot
-原生壳**（官方 DSH web runtime + 两个插件；Windows 先）；B1 官方 DSH Desktop 修复
-后复审，B2 保留为升级路径，见[原生壳计划](plans/native-shell-plan.md)。它不是
-v0.1 承诺。
+原生壳**（官方 DSH web runtime + 两个插件；Windows 先）；它是长期维护的第二种
+交付物（[ADR-025](adr/architecture-decisions.md#adr-025)，当前便携 spike），签名
+安装器/自动更新在 v1.0 签收。B1 官方 DSH Desktop 修复后复审，B2 保留为升级路径，
+见[原生壳计划](plans/native-shell-plan.md)。它不是 v0.1 承诺。
 
 ---
 

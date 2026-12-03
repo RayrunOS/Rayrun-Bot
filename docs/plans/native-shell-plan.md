@@ -4,6 +4,10 @@
 > Linux 与 Windows 11 VM 验证，真实账号流程未做；S3 未开始。** 本文把 ADR-024 的“普通人版原生壳”
 > 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
 > 看不到浏览器、地址栏或 localhost。
+>
+> 这是**交付物 2：Rayrun Bot App/安装包**的执行页（ADR-025）；交付物 1 是
+> `packages/dsh-rayrun-bots` 插件。两者共用同一份插件代码，App 只消费插件构建
+> 产物，不 fork、不复制。
 > 产品方向见[产品方向](../00-product-direction.md)；替代关系见
 > [ADR-024](../adr/architecture-decisions.md#adr-024)；D-S1a 结果见
 > [桌面安装器计划](desktop-installer-plan.md) §4.5；实现状态以

@@ -11,6 +11,7 @@
 ## 0. 项目身份
 
 - 项目：**Rayrun Bot**（`RayrunOS/Rayrun-Bot`）。给 DeepSeek Harness 里的 bot 一个名字、一副身体和一个家：bot 有名字、指令、记忆和日程，运行在用户自己的 Rayrun 云电脑上，用用户自己的 DeepSeek key 思考。
+- **长期维护两种交付物**（ADR-025）：(1) **DeepSeek Harness 插件** `packages/dsh-rayrun-bots`，经 npm 和 `dsh plugin add` 独立分发；(2) **Rayrun Bot 安装包/App** `apps/rayrun-bot-desktop`（ADR-024），随包携带官方 DSH runtime 和插件构建产物。插件是 bot 行为的唯一源代码；App 只消费构建产物，不 fork、不复制。两者各自有版本轨道，状态分别记录。
 - 不是托管的聊天服务：没有项目方账号、控制面、代理或中继。计算在用户的 Rayrun 账号上，模型账单是用户的，审批提示就是契约。
 - 本仓库构建的是 **bot 层**。云电脑能力来自独立项目 `RayrunOS/dsh-rayrun-computer`（MIT），本项目只通过它已发布的 tools/RPC 表面和版本契约消费它。两个插件，一个产品。
 - 真相源：`docs/12-status.md`（实现状态，唯一事实源）、`docs/`（产品方向、架构与设计细节）、代码本身。`README.md` / `README.zh-CN.md` 是英中双语营销页，不是事实依据；不要从 README 推断实现状态。不要凭记忆描述现状；先读文件。
@@ -41,14 +42,14 @@
 - `docs/README.md` — 文档索引、分类与 ADR 登记册。
 - `docs/12-status.md` — 实现状态的唯一事实源。
 - `docs/` — 编号顶层文档：00-product-direction、01-system-architecture、02-bot-model、03-client-design、04-cloud-host、05-approvals、06-local-state、07-security、08-integration、09-deployment、10-rayrun-verification、11-dsh-rayrun-computer-issues、12-status、faq；子目录：`adr/`（ADR 登记）、`plans/`（MVP/客户端/路线图）、`design/`（UI/人格）、`research/`（调研）、`mockups/`（视觉素材）。
-- `packages/dsh-rayrun-bots/` — 目前唯一的插件包：host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
-- `apps/rayrun-bot-desktop/` — ADR-024 普通人版原生壳（Electron spike）；不属于插件 npm 包，不改变插件的零依赖。
+- `packages/dsh-rayrun-bots/` — 第一种交付物：插件包。host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
+- `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike，签名安装器待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）；不进入插件运行时，也不进 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
 - 根 `package.json` — 私有 workspace 根；无依赖、无构建步骤。不要从仓库根 `npm publish`。
 - `.github/workflows/checks.yml` — push/PR 的 checks CI，以及 main-only 的可选 Rayrun deploy job。deploy 只上传 tarball 到 Rayrun 沙盒，不是 npm publish。
-- `.github/workflows/publish.yml` — 仅 GitHub Release `published` 时用 OIDC trusted publishing 发布 `packages/dsh-rayrun-bots`；`workflow_dispatch` 只 dry run。不配置 `NPM_TOKEN` / `NODE_AUTH_TOKEN`，不设 GitHub Environment。prerelease 用 prerelease dist-tag，不移动 `latest`。
+- `.github/workflows/publish.yml` — 仅 GitHub Release `published` 时用 OIDC trusted publishing 发布 `packages/dsh-rayrun-bots`（交付物 1）；`workflow_dispatch` 只 dry run。不配置 `NPM_TOKEN` / `NODE_AUTH_TOKEN`，不设 GitHub Environment。prerelease 用 prerelease dist-tag，不移动 `latest`。App/安装包（交付物 2）的签名构建与发布尚未接 CI，见 `docs/plans/native-shell-plan.md` §4/§6。
 - `.github/scripts/deploy-rayrun.mjs` — deploy job 调用的 Rayrun 沙盒部署脚本（上传、安装、重启 `dsh web`）。
 - `LICENSE`、`SECURITY.md`、`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md` — 许可证、漏洞上报、PR 规则与行为准则。
 - 非本仓库：`dsh-rayrun-computer`（独立项目，绝不修改、fork 或 vendor）、Rayrun 平台、DeepSeek Harness 运行时。
@@ -56,6 +57,7 @@
 ## 3. 模块边界与依赖
 
 - **bot 层 ↔ 云电脑插件。** 只通过已发布的 tools/RPC 表面和版本契约集成。需要它改行为 → 去它自己的仓库提 issue/PR，或在本仓库写 adapter；不修改、不 fork、不 vendor、不复制它的代码。
+- **插件 ↔ App。** 插件是 bot 行为的唯一源代码；App 只消费插件 tarball/npm 产物，不复制或另写 bot 逻辑。App 专属逻辑（窗口、受管 DSH_HOME、首启 Setup 路由、安装/卸载）留在 `apps/rayrun-bot-desktop/`；改动 bot 行为必须回插件包。
 - **包身份。** 每个包的包名、client module id、bundle row `name` 必须一致；`lib/*.js` 必须留在 `files` 列表；client half 必须自包含，只能加载 DSH 自身提供的模块。
 - **本机 ↔ 云端。** 执行可以在云端，审批、本地 profile 和 Rayrun token 留在本机。云端 → 本机状态通过 `/workspace/.rayrun/` 下的文件，本机 → 云端通过 Rayrun API；不使用入站网络，不把 public desktop 当产品面板。
 - **页面 ↔ host。** 同源、origin 校验的 RPC；不要把 token 交给页面来绕过它。
@@ -117,6 +119,7 @@
 
 - `README.md` / `README.zh-CN.md` 是营销页：英中双语，英文为准，**同一 commit 更新**。只放产品叙事、价值主张、概念图和指向 `docs/` 的入口；不承载状态、版本号、安装步骤、配置表、验证读数或 CI 细节。
 - 状态陈述带日期、与代码一致；构建了某功能就更新状态；“状态”以 `docs/12-status.md` 为准，不在本文件复述。
+- **两种交付物分别记录。** `docs/12-status.md` 必须分列插件与 App/安装包的可用状态；README 同时说明两种入口及各自前置条件，不把未发布的安装器写成已可用。
 - `docs/` 全部用中文；技术标识、代码、schema、UI 文案保持英文。新增文档先登记到 `docs/README.md` 的文档地图；新增决策在 ADR 登记册加一行。Markdown 链接必须可解析。
 - 本文件只承载指令，不承载项目状态、交付进度或文档索引。
 - 产品方向以 `docs/00-product-direction.md` 为准，技术基线以 `docs/01-system-architecture.md` 为准；实现状态只回 `docs/12-status.md`。
@@ -256,6 +259,7 @@ node tools/rayrun-deploy/test/contract.mjs
 - 不提交密钥、token、cookie、私有证书、生产配置、客户数据、`.env`、本地 profile 路径或云端拉取产物。
 - 不绕过审批层或同源 RPC；不新增默认放行、权限或网络出口。
 - 不把“计划中”写成“已实现”；不把 `danger-full-access` 描述成隔离或沙箱。
+- 不把插件逻辑复制进 App，或把 App 专属逻辑塞进插件包；不把未发布的安装包写成已可用。
 - 不修改、fork 或 vendor `dsh-rayrun-computer`；不把它的代码复制进本仓库。
 - 不自动 destroy；idle 只能 stop 或 pause。
 - 不静默扩大任务范围；新增功能、重构、依赖和目录调整都必须能解释必要性。

@@ -13,6 +13,10 @@ routines 与 cloudHost 云端调度已实现，生产单 bot routine E2E 已通�
 v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策和更广动作集。实现状态以
 [12-status.md](../12-status.md) 为准。日期刻意省略。*
 
+本文描述两条并行的交付物轨道（ADR-025）：**DSH 插件**（v0.1 的插件路径）和
+**Rayrun Bot App/安装包**（ADR-024 的普通用户路径）。bot 行为只有一份插件代码；
+App 只消费插件构建产物。
+
 ## 我们在哪（M0 — bootstrap）
 
 仓库已经存在，规则和文档已经写下，产品页描述目标与当前状态。已有 npm 预发布版
@@ -28,7 +32,8 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
 ## v0.1 — 闭环
 
 目标：一个人、一台云电脑、一个有名字的 bot（或多个）、一张 fail-closed 审批卡，
-以及一张看得见的账单。全部走 DSH 插件 + `dsh web` 路径；没有桌面 App。
+以及一张看得见的账单。v0.1 的插件路径走 DSH 插件 + `dsh web`；第二种交付物
+（Rayrun Bot App/安装包）按 ADR-024/025 单独维护，当前是 Windows 便携 spike。
 
 任务级计划、spike 与周序：[mvp-plan.md](mvp-plan.md)。
 
@@ -73,6 +78,19 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
 把这些当作内部验证信号，不是公开承诺。基于可用的云电脑底座，v0.1 的聚焦估算是 4–6
 周工作量——乐观，且不是承诺。
 
+## 第二种交付物 — Rayrun Bot App/安装包（并行轨道）
+
+给不会/不想用 DSH CLI 的普通用户（ADR-024/025）。独立 Rayrun Bot 窗口，随包携带
+官方 DSH web runtime、两个插件和卸载脚本；当前是 Windows 便携目录 spike，签名
+安装器/自动更新未做。阶段与验收见 [native-shell-plan.md](native-shell-plan.md)。
+
+- S0/S1：独立窗口 + 加载 Bots（已通过）。
+- S2：受管 DSH_HOME/profile、首启 Setup、费用确认（壳侧、离线插件安装、首启
+  Setup、卸载已通过；真实 Rayrun 账号的向导/费用确认 E2E 待做）。
+- S3：签名安装器、自动更新、卸载、回滚、版本矩阵（待做）。
+- 退出标准：干净 Windows 双击安装 → 向导 → 第一个 bot，全程不需要终端或 DSH
+  CLI；卸载保留用户数据并说明云电脑计费。
+
 ## v0.2 — 远程审批
 
 目标：用户不用打开 DSH 页面，就能从手机回答 bot。
@@ -107,10 +125,11 @@ B1（官方 DSH Desktop 修复后）复审保留，B2 作为完整品牌/单一�
 - 发布与安装打磨（npm 预发布、provenance 与 dist-tag 已落地；原生 App 安装器与
   更新故事仍待做）；v1.0 发行版是 ADR-024 原生壳，见
   [原生壳计划](native-shell-plan.md)；
-- 原生壳 S0/S1 先在 Windows VM 验证独立窗口、无地址栏/localhost、DSH web +
-  插件加载；S2 接首启向导和费用确认；S3 做安装器、签名、更新、卸载与回滚。
-  D-S1a 已证明官方 DSH Desktop 0.2.2-rc.5 启动失败（见
-  [桌面安装器计划](desktop-installer-plan.md) §4.5），所以不能用 B1 作为唯一路径；
+- 原生壳 S0/S1/S2 已在 Windows VM 验证独立窗口、无地址栏/localhost、DSH web +
+  插件加载、受管 profile、离线插件、首启 Setup 和卸载；剩余真实账号费用确认
+  E2E 与 S3 安装器/签名/更新/回滚。D-S1a 已证明官方 DSH Desktop 0.2.2-rc.5 启动
+  失败（见 [桌面安装器计划](desktop-installer-plan.md) §4.5），所以不能用 B1 作为
+  唯一路径；
 - 公开、带日期的状态文档，与已发布代码一致（[12-status.md](../12-status.md)）。
 
 退出标准：

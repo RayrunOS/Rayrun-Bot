@@ -11,15 +11,22 @@ bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自�
 [Rayrun](https://rayrunos.com/) 云电脑上：一台你能看见、需要时也能打开的 Linux 机器。
 它用你的 DeepSeek key 思考。云电脑记在你的 Rayrun 账号上，模型账单也是你的。
 
-没有项目方账号、中继或控制面。把本仓库装进 DeepSeek Harness。
+没有项目方账号、中继或控制面。DSH 用户把本仓库装进 DeepSeek Harness；Rayrun Bot
+桌面 App 把同一 bot 层做成独立窗口，并自带 runtime。
 
 [English](README.md) | 简体中文
 
 </div>
 
-> **这是 DeepSeek Harness 的插件，不是独立助手。**
-> 你需要先装 DSH，准备 Rayrun 账号和 API token，以及 DeepSeek API key。如果你还不会
-> 用 DSH，这个 preview 不是合适的起点：先装 DSH，再回来。
+> **两种使用方式。**
+> 1. **DeepSeek Harness 插件**：已经在用 DSH 的人，把两个插件装进自己的 profile，
+>    在 DSH 里打开 Bots。这是今天可用的 npm `alpha` 路径。
+> 2. **Rayrun Bot 桌面 App**：不想直接用 DSH 的人，使用独立的 Rayrun Bot 窗口；
+>    它自带官方 DSH runtime 和同一套插件。仍在开发中：Windows 便携版在验证，
+>    还没有签名安装器或自动更新。
+>
+> 两种方式都需要 Rayrun 账号/API token 和 DeepSeek API key，也都不是托管助手。
+> bot 行为只有一份插件代码，App 不 fork 它。
 >
 > **什么会计费：** 云电脑 Running 时由 Rayrun 计费；停止后磁盘/存储可能仍计费（以
 > Rayrun 控制台为准）。模型用量记在你的 DeepSeek 账号。创建或启动电脑会花机时。
@@ -41,12 +48,17 @@ bot 层。每个 bot 有名字、职责说明、记忆和日程，住在你自�
 
 ## 适合谁
 
-已经在用 DeepSeek Harness、希望有一个有名字的 bot 跑在自己付费的 Rayrun 云电脑上、
-使用自己的 DeepSeek key，并在启动、停止、暂停和恢复这台电脑之前停下来等审批的人。
+两类人：
 
-它适合愿意读状态文档、也能接受缺口的人。它不是托管助手、bot 市场，也不是多租户平台。
+- **已经在用 DSH 的人**：希望有一个有名字的 bot 跑在自己付费的 Rayrun 云电脑上、
+  使用自己的 DeepSeek key，并在启动、停止、暂停和恢复这台电脑之前停下来等审批。
+- **不想自己装 DSH 的人**：希望同一个 bot 层出现在独立的 Rayrun Bot 窗口里。这个
+  App 仍在开发中。
 
-## 安装
+两类人都需要 Rayrun 账号和 DeepSeek API key。它适合愿意读状态文档、也能接受缺口
+的人。它不是托管助手、bot 市场，也不是多租户平台。
+
+## 安装插件
 
 ### 开始之前
 
@@ -86,6 +98,20 @@ npm_config_registry=https://registry.npmjs.org \
 Rayrun runtime 的镜像（`dsh-bot@1`）；旧机器可以用电脑更新按钮迁移。运行说明在
 [docs/09-deployment.md](docs/09-deployment.md)。
 
+## 桌面 App
+
+Rayrun Bot 桌面 App 是第二种交付物（ADR-025）：独立原生窗口，没有浏览器 chrome、
+地址栏或可见 localhost。它自带官方 DSH runtime、两个插件、受管 DSH profile 和
+卸载脚本，只连接你自己的 Rayrun 和 DeepSeek 账号。
+
+当前状态：Windows 便携目录在验证（插件从包内离线安装，首启直接进入设置向导，
+卸载会停止 bot 使用的云电脑但不 destroy）。还没有签名安装器、自动更新或 macOS
+构建。能做什么、缺什么见 [docs/12-status.md](docs/12-status.md)；设计见
+[docs/plans/native-shell-plan.md](docs/plans/native-shell-plan.md)。
+
+App 不 fork 插件：bot 修复落在同一份 `packages/dsh-rayrun-bots` 代码里，同时服务
+两种交付物。
+
 ## 今天能做什么
 
 仍然是 pre-alpha。这是短述；证据在 [docs/12-status.md](docs/12-status.md)。
@@ -102,6 +128,7 @@ Rayrun runtime 的镜像（`dsh-bot@1`）；旧机器可以用电脑更新按钮
 
 - 没有交付 v0.1。三分钟首次运行门已在维护者账号上达到，干净安装的浏览器一轮和 start/stop/pause/resume 审批卡也在那里核对过；这不等于对所有账号或镜像的承诺。
 - 没有稳定版。`latest` 仍是更早的 alpha。
+- 还没有签名的桌面安装包和自动更新。桌面 App 是 Windows 便携 spike；插件路径今天可用。
 - 不替你托管 bot，不计你的用量，也不保管你的账号。中间没有项目方中继。
 - 审批不覆盖机器 start、stop、pause、resume 以外的动作。云电脑上的凭据动作不在范围内。云电脑是 agent 的安全容器，容器内 agent 按设计拥有完整权限（ADR-020）。它不是审批沙箱；bot 也不是安全边界：你的 bot 共用一台电脑。
 - 没有 IM 通道，没有按 bot 的花费报表，也没有 cron 和事件触发。

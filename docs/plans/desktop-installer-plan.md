@@ -7,6 +7,10 @@
 > 设计背景见[桌面发行版](../design/desktop-distribution.md)；产品方向见
 > [产品方向](../00-product-direction.md)；实现状态仍以 [`12-status.md`](../12-status.md)
 > 为准。本文不把计划写成已实现。
+>
+> 本计划对应 ADR-014 的 B1。ADR-024/025 已把**维护中的 App/安装包交付物**定为
+> Rayrun Bot 原生壳（[原生壳计划](native-shell-plan.md)）；B1 保留为官方 DSH
+> Desktop 修复后的候选路径，不再是普通人默认路径。
 
 ## 1. 目标与非目标
 

@@ -4,6 +4,9 @@
 > 状态入口：[`12-status.md`](12-status.md)。根 README 是产品页：是什么、给谁、
 > 最短安装路径，以及今天能与不能做什么的短述。短述与 12-status 冲突时以 12-status 为准。
 > 工程指令：`../CLAUDE.md`。
+> 交付物：本仓库维护 **DeepSeek Harness 插件**（`packages/dsh-rayrun-bots`）和
+> **Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`）两种交付物；bot 行为以插件为
+> 唯一源代码，App 只消费构建产物（ADR-025）。
 
 ## 1. 真相源与入口
 
@@ -22,7 +25,7 @@
 | [`11-dsh-rayrun-computer-issues.md`](11-dsh-rayrun-computer-issues.md) | `dsh-rayrun-computer` 的契约、错误、API 与安全问题登记 |
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | v0.1 范围、验收任务、工作分解 |
 | [`plans/desktop-installer-plan.md`](plans/desktop-installer-plan.md) | v1.0 B1 桌面安装器：D-S1a、安装器 MVP、首启与更新计划（未实现） |
-| [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳：架构、spike、安装器与验收（spike 进行中，S0/S1 通过，S2 壳侧已接入） |
+| [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳（交付物 2）：架构、spike、安装器与验收（spike 进行中，S0/S1 通过，S2 壳侧已接入） |
 | [`plans/vault-plan.md`](plans/vault-plan.md) | 保险库 / model-invisible 联合设计方案（Proposed） |
 | [`adr/architecture-decisions.md`](adr/architecture-decisions.md) | 未决架构决策与 ADR 登记 |
 | [`../CLAUDE.md`](../CLAUDE.md) | 编码 agent 的工程指令；不放状态 |
@@ -40,7 +43,7 @@
 | 状态与验证 | [实现状态](12-status.md)、[Rayrun 验证与缺口](10-rayrun-verification.md) | 实现状态事实源；测试资源政策、Rayrun 验证路径、缺口登记 |
 | 部署与操作 | [部署与运行](09-deployment.md)、[版本矩阵](version-matrix.md) | 安装、配置、检查、故障处理；DSH × 依赖 × 包的已验证组合 |
 | 调研 | [灵感](research/inspiration.md)、[Grok Bot 功能矩阵](research/grok-bot-feature-matrix.md)、[Super-agent 启示](research/superagent-lessons.md)、[Superagent 流程审核](research/superagent-review-2026-11-29.md)、[Agent 交接死循环的分布式熔断](research/agent-loop-gateway.md) | Grok Bot 对照、任务系统设计启示、UX/产品审核、多 Agent 网关熔断设计；不是真相源 |
-| 决策 | [架构决策](adr/architecture-decisions.md) | [ADR-001–ADR-024](#3-adr-登记册)；下一个可用 ADR-025；只有 Accepted / Decided 才算最终 |
+| 决策 | [架构决策](adr/architecture-decisions.md) | [ADR-001–ADR-025](#3-adr-登记册)；下一个可用 ADR-026；只有 Accepted / Decided 才算最终 |
 
 `00`–`12` 是编号顶层文档；`plans/`、`adr/`、`design/`、`research/` 放细节，
 `mockups/` 放视觉素材。`00`/`01` 分别是产品与技术的第一真相源；`12` 是实现状态的
@@ -50,7 +53,7 @@
 
 > 状态取 `Proposed` / `Accepted` / `Decided`；`Open` 表示还没有提案。本表只登记，
 > 决策细节、证据和修订以 [architecture-decisions.md](adr/architecture-decisions.md)
-> 为准。**下一个可用编号：ADR-025。** 编号一旦占用不再复用。
+> 为准。**下一个可用编号：ADR-026。** 编号一旦占用不再复用。
 
 | 编号 | 标题 | 状态 | 文件 |
 | --- | --- | --- | --- |
@@ -78,13 +81,15 @@
 | ADR-022 | Bots 内返回 DSH Conversation 的入口 | Accepted（2026-11-28） | [architecture-decisions.md](adr/architecture-decisions.md#adr-022) |
 | ADR-023 | 每账户一个 primary bot 与单层委派 | Accepted（2026-11-29） | [architecture-decisions.md](adr/architecture-decisions.md#adr-023) |
 | ADR-024 | 普通人版原生壳（Windows 优先） | Accepted（2026-12-03） | [architecture-decisions.md](adr/architecture-decisions.md#adr-024) |
+| ADR-025 | 两种交付物：DSH 插件与安装包 | Accepted（2026-12-03） | [architecture-decisions.md](adr/architecture-decisions.md#adr-025) |
 
 **ADR-019 已定（本地 DSH host 审批/执行）；ADR-020 明确云电脑是 agent 的安全容器，
 容器内 `danger-full-access` 是有意设计，审批只覆盖 typed 的离开容器动作；ADR-001 的
 平台隔离仍只用于云端凭据动作。ADR-023 把 primary 的单层串行委派纳入 v0.1，并明确
 自动创建 worker 的本地校验与 8 人上限。** ADR-015/016、
 ADR-002 等仍决定控制面/执行面的分层与产物所有权，未定前相应 C/E 工作流不动工。
-ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1。
+ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1；ADR-024/025 把维护中的 App/安装包定为
+Rayrun Bot 原生壳，B1 保留为候选路径。
 
 ## 4. 进行中的计划
 
@@ -94,7 +99,7 @@ ADR-014 已定为 B1，属于 v1.0，不阻塞 v0.1。
 | --- | --- | --- |
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
 | [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 部分通过（Windows 11 VM）；Desktop 外壳启动 fetch 失败、升级/离线/再分发条款待验证 | §4.5、§6 |
-| [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A；Electron 壳和已安装 DSH web 的 S0/S1 已通过，S2 壳侧（受管 profile、首启 Setup）已接入并在本机 Linux 与 Windows 11 VM 验证；真实账号流程、运行时打包与 S3 待做 | §4、§7 |
+| [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A（交付物 2）；S0/S1 已通过，S2 壳侧（受管 profile、离线插件、首启 Setup、卸载）已在本机 Linux 与 Windows 11 VM 验证；真实账号流程、签名安装器/自动更新与 S3 待做 | §4、§7 |
 | [Superagent 规模计划](plans/superagent-scale-plan.md) | **Proposal**：50 bots/6 per group；per-group machine、两级 hierarchy、并发调度待决策 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |

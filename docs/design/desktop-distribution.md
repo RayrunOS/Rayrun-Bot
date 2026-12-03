@@ -16,7 +16,8 @@
 > （官方 DSH web runtime + 两个插件，不 fork DSH core）；B1 保留为官方 DSH
 > Desktop 修复后的候选，B2 保留为升级路径。** 本文的 B1/B2/C 分析仍有效，
 > 但普通人版执行计划以 [`../plans/native-shell-plan.md`](../plans/native-shell-plan.md)
-> 为准。v0.1 仍是“插件 + 用户自己的 DSH”。
+> 为准。v0.1 的插件路径仍是“插件 + 用户自己的 DSH”；App/安装包是长期维护的第二种
+> 交付物（ADR-025），当前为 Windows 便携 spike。
 
 ## 0. 与现有文档的关系
 

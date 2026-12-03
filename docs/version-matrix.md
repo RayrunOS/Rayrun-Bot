@@ -1,10 +1,14 @@
 # 版本矩阵
 
-> 状态：2026-12-01。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-03。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
 > [`10-rayrun-verification.md`](10-rayrun-verification.md)。
+>
+> 两种交付物（ADR-025）分别记录：**插件**按 DSH × `dsh-rayrun-computer` ×
+> `dsh-rayrun-bots`；**App/安装包**另按 shell × 内置 DSH runtime × 包内插件 tarball
+> × 依赖。插件 tarball 从 `packages/dsh-rayrun-bots` 构建，不在 App 内另写。
 
 ## 1. 声明范围
 
@@ -13,7 +17,8 @@
 | DeepSeek Harness | `>=0.2.0-rc.2 <0.3.0` | `packages/dsh-rayrun-bots/package.json` 的 `engines.dsh` |
 | `dsh-rayrun-computer` | `>=1.0.0 <2.0.0` | `packages/dsh-rayrun-bots/lib/dependency.js` |
 | Node | `>=24` | `engines.node` |
-| Rayrun Bot | `0.1.1-alpha.6`（npm `alpha`） | `package.json` |
+| Rayrun Bot 插件 | `0.1.1-alpha.6`（npm `alpha`） | `packages/dsh-rayrun-bots/package.json` |
+| Rayrun Bot App | 便携 Windows spike；无签名安装器；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.6`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
 
 DSH `0.2.2-rc.5` 会读取并强制执行 `engines.dsh`：超出范围的插件行在合成时被禁用；
 旧运行时忽略该字段。`dsh-rayrun-computer` 的版本由 host 在启动时读取，缺失或不在
