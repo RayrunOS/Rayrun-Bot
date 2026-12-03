@@ -150,12 +150,16 @@ Windows 11 机器或 VM（管理员权限、可重装、无既有 `DSH_HOME`）�
 **阻塞**
 
 - DSH Desktop `0.2.2-rc.5` 在这台 VM 上启动时报
-  `The application could not start or stopped unexpectedly. fetch failed`，
+  `The application could not start or stopped unexpectedly. fetch failed`；
   诊断日志 `crash-2026-12-03T10-15-34-169Z-main.log` 里是
-  `TypeError: fetch failed` / `ECONNRESET`。移除两个第三方 bundle、重置
-  `%APPDATA%\@deepseek-ai\dsh-desktop`、QEMU `ipv6=off` 后仍然复现。
-  因此 **Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots 证据
-  来自同一 Windows 上的 `dsh web` profile，不是 Desktop profile。
+  `TypeError: fetch failed` / `ECONNRESET`。加日志复跑后，真正的主进程错误是
+  `DesktopHostFatalError: Unexpected token '���', "���{\n    "n"... is not valid JSON`
+  （host IPC 消息不是合法 JSON）；host 子进程本身能启动 `dsh web` 并打印
+  `dsh web: http://127.0.0.1:<port>/?token=...`。移除两个第三方 bundle、重置
+  `%APPDATA%\@deepseek-ai\dsh-desktop`、新建 desktop profile、QEMU `ipv6=off`
+  后仍然复现。因此这是 **DSH Desktop/Windows host IPC 的阻塞**，不是插件导致；
+  **Desktop 外壳里的 Bots 入口和 client half 尚未验证**；上面的 Bots 证据来自
+  同一 Windows 上的 `dsh web` profile，不是 Desktop profile。
 - 未测：DSH N→N+1 升级、插件升级/坏哈希回滚、离线安装、卸载、再分发条款和
   DSH analytics。
 - 安装器从本地 tarball 安装时，profile 的 dependencies 记录为
