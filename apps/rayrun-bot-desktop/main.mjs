@@ -2,15 +2,19 @@ import { appendFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, shell } from 'electron'
+import { startDshWeb } from './host.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 app.disableHardwareAcceleration()
+
 const logPath = path.join(app.getPath('userData'), 'shell-window.log')
 const log = (...parts) => {
   try {
     appendFileSync(logPath, `${new Date().toISOString()} ${parts.join(' ')}\n`)
   } catch {}
 }
+
+let host
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -29,6 +33,10 @@ function createWindow() {
     },
   })
 
+  window.on('page-title-updated', (event) => {
+    event.preventDefault()
+    window.setTitle('Rayrun Bot')
+  })
   window.once('ready-to-show', () => {
     log('ready-to-show')
     window.show()
@@ -43,15 +51,37 @@ function createWindow() {
     if (url.startsWith('https://') || url.startsWith('http://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  return window
 }
 
-app.whenReady().then(() => {
-  createWindow()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
+async function boot() {
+  const window = createWindow()
+  const command = process.env.RAYRUN_DSH_CMD
+  if (!command) {
+    log('RAYRUN_DSH_CMD not set; staying on the shell page')
+    return
+  }
+
+  try {
+    host = await startDshWeb({ command, log })
+    log('DSH web ready')
+    await window.loadURL(host.url)
+  } catch (error) {
+    log('DSH web failed', String(error))
+  }
+}
+
+app.whenReady().then(boot)
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) void boot()
+})
+
+app.on('before-quit', () => {
+  host?.stop()
 })
 
 app.on('window-all-closed', () => {
+  host?.stop()
   if (process.platform !== 'darwin') app.quit()
 })

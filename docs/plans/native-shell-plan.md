@@ -1,6 +1,6 @@
 # Rayrun Bot 原生壳计划（方案 A）
 
-> 状态：2026-12-03。**Proposal / 未实现。** 本文把 ADR-024 的“普通人版原生壳”
+> 状态：2026-12-03。**Spike 进行中：S0/S1 已通过，S2/S3 未开始。** 本文把 ADR-024 的“普通人版原生壳”
 > 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
 > 看不到浏览器、地址栏或 localhost。
 > 产品方向见[产品方向](../00-product-direction.md)；替代关系见
@@ -74,8 +74,8 @@ Rayrun Bot.exe (Electron shell, our code)
 | S3 | 安装器/签名/自动更新/卸载/恢复；版本矩阵 | 干净 Windows VM；升级、失败回滚、卸载保留用户数据 |
 | S4 | macOS 评估 | 另行决策；Windows 先签收 |
 
-S0/S1 是当前阻塞点：先证明 Electron 窗口能加载 DSH Web 且不出现 localhost，
-再谈向导和发行。不要先做安装器 UI 或品牌动画。
+S0/S1 已验证窗口和 DSH web 加载；S2 之前还差把 Node/DSH runtime/插件打包进
+App。不要先做安装器 UI 或品牌动画。
 
 ### 4.1 S0 实测（2026-12-03，通过）
 
@@ -84,6 +84,20 @@ Windows 11 VM 上运行 Electron 44.7.0 portable + `apps/rayrun-bot-desktop` 的
 localhost；页面渲染了 Rayrun Bot 的 S0 占位内容。虚拟机的 VNC/GPU 环境下需要
 `app.disableHardwareAcceleration()` 才能正常绘制；这是测试环境适配，不是产品
 要求。S0 只证明窗口形态，DSH runtime、Bots、向导、安装器都还没接。
+
+### 4.2 S1 实测（2026-12-03，窗口与 host 通过；打包未完成）
+
+Windows 11 VM 上 Electron 44.7.0 原生壳通过 `RAYRUN_DSH_CMD` 启动机器上已安装
+的 DSH 0.2.2-rc.5（`dsh web --no-open --host 127.0.0.1 --port 0`），从 stdout
+解析 token URL 并在同一个 `Rayrun Bot` 窗口内加载 Bots。窗口没有浏览器 chrome、
+地址栏或 localhost；关闭再打开后仍是同一个 web profile（Superagent 和已装插件
+保留）。
+
+spike 中发现并修复：`dsh web` 经 `cmd.exe` 包装启动，只杀包装进程会让 DSH host
+继续驻留；`host.mjs` 在 Windows 上用同步 `taskkill /T /F` 终止整棵进程树，关窗
+后 `electron` 和 `DeepSeek Harness` 都退出。当前仍由 `RAYRUN_DSH_CMD` 指向机器
+上已安装的 DSH CLI；把 Node + DSH runtime + 两个插件打包进 App 仍是 S1 的未完成
+部分。
 
 ## 5. 安全不变量
 
@@ -128,7 +142,8 @@ localhost；页面渲染了 Rayrun Bot 的 S0 占位内容。虚拟机的 VNC/GP
 
 ## 9. 下一步
 
-1. 建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
-2. 在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
-3. 打包 Node + DSH web + 插件，加载 Bots（S1）。
-4. S0/S1 通过后才写安装器、签名和更新。
+1. （完成）建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
+2. （完成）在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
+3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；把 Node + DSH web +
+   插件打包进 App 仍未完成。
+4. （下一步）S2 首启向导与费用确认；S3 安装器、签名和更新。

@@ -1277,11 +1277,13 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `fetch failed` 阻塞 Desktop profile UI，安装器签名、更新/回滚、离线、卸载、
   再分发条款与 DSH analytics 未验证。计划见
   [桌面安装器计划](plans/desktop-installer-plan.md)。
-- Rayrun Bot 原生壳（ADR-024 方案 A，普通人默认路径）：仅 S0 通过。Windows 11
-  VM 里 Electron 44.7.0 显示独立 `Rayrun Bot` 窗口，无浏览器 chrome/地址栏/
-  localhost；`app.disableHardwareAcceleration()` 是 VM/VNC 测试适配。S1 DSH web
-  加载、S2 首启/费用、S3 安装器/签名/更新均未开始。计划见
-  [原生壳计划](plans/native-shell-plan.md) §4.1。
+- Rayrun Bot 原生壳（ADR-024 方案 A，普通人默认路径）：S0/S1 通过（2026-12-03）。
+  Windows 11 VM 里 Electron 44.7.0 显示独立 `Rayrun Bot` 窗口，无浏览器 chrome/
+  地址栏/localhost；`app.disableHardwareAcceleration()` 是 VM/VNC 测试适配。S1
+  通过 `RAYRUN_DSH_CMD` 启动已安装的 DSH 0.2.2-rc.5 `dsh web`，在窗口内加载
+  Bots，重开保留 web profile；Windows 下关窗会同步终止 DSH host 整棵进程树。
+  尚未把 Node/DSH runtime/两个插件打包进 App；S2 首启/费用、S3 安装器/签名/更新
+  未开始。计划见 [原生壳计划](plans/native-shell-plan.md) §4.2。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。
