@@ -1,6 +1,6 @@
 # 桌面发行版设计（v1.0）
 
-> 状态：2026-11-21。**设计提案，不是已实现功能。** 本文基于对 DeepSeek Harness
+> 状态：2026-12-03（设计 2026-11-21）。**设计提案，不是已实现功能。** 本文基于对 DeepSeek Harness
 > `master` 的实际确认（`apps/desktop`、`packages/util/official-bundles`、
 > `docs/capability-seams.md`），描述“打开即用”的分发方案、更新单元、签名与
 > 版本矩阵。**2026-11-21 决策：v1.0 走 B1 预配置 DSH 发行包；B2 是升级路径，
@@ -441,6 +441,7 @@ manifest、Ed25519 验签、SHA-256、版本矩阵、暂存、原子切换和回
 
 ## 13. 相关文档
 
+- [`../plans/desktop-installer-plan.md`](../plans/desktop-installer-plan.md) B1 执行计划与 D-S1a 手册
 - [`../00-product-direction.md`](../00-product-direction.md) v1.0
 - [`../01-system-architecture.md`](../01-system-architecture.md)
 - [`../09-deployment.md`](../09-deployment.md)

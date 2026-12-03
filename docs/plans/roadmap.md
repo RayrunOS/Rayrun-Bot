@@ -1,6 +1,6 @@
 # 路线图
 
-*状态：2026-11-30。Pre-alpha。两个独立项目：云电脑插件
+*状态：2026-12-03。Pre-alpha。两个独立项目：云电脑插件
 `RayrunOS/dsh-rayrun-computer` 保持独立，并作为依赖被消费。下面的里程碑来自塑造本
 仓库的产品调研；它们是方向，不是承诺。v0.1 客户端壳、health 路由、持久化本地名册
 和按轮次的 runtime（依赖 1.1+ 用 detached，1.0.x 用单轮 `rayrun_agent`）已经存在；
@@ -98,7 +98,7 @@ v0.1 的主要验收路径已打通；剩余是 A11 key 轮换、稳定版决策
 用户打开 DSH 时 Bots 已就绪，不需要手动装插件。DSH 保留官方更新器；插件通过我们的
 签名 manifest/bootstrap 更新。B2 是自定义 DSH 桌面构建、一个签名更新单元，只有在
 profile 持久化、完整品牌化或 analytics 让 B1 不够时才作为升级路径。不做轻量壳；
-永不重写聊天 UI。
+永不重写聊天 UI。执行计划见[桌面安装器计划](desktop-installer-plan.md)。
 
 稳定 v1.0 还包含（按容量）：
 
@@ -107,7 +107,8 @@ profile 持久化、完整品牌化或 analytics 让 B1 不够时才作为升级
   仍待做）；v1.0 发行版是 B1，见
   [桌面发行版](../design/desktop-distribution.md)（ADR-014）；
 - 构建安装器前先做 spike D-S1a：DSH 更新后的 profile 持久化、安装器再分发条款、
-  无人值守/离线安装与回滚、卸载、analytics（清单见设计文档 §5.7）。2026-11-21 的
+  无人值守/离线安装与回滚、卸载、analytics（执行手册见
+  [桌面安装器计划](desktop-installer-plan.md) §4，设计清单见设计文档 §5.7）。2026-11-21 的
   Rayrun web-profile 实测覆盖插件安装/合成/渲染、移除、离线 tarball 安装、损坏包
   fail-stop，以及 DSH 更新后的 profile 持久化；`profiles/desktop`、安装器、回滚、
   App 卸载、再分发和 analytics 仍需要官方 Windows/macOS 桌面（设计文档 §5.8）；
