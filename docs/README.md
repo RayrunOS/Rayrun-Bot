@@ -38,6 +38,7 @@
 | 技术基线 | [系统架构](01-system-architecture.md)、[安全](07-security.md)、[本地状态](06-local-state.md) | 分层、边界、状态布局、威胁模型 |
 | Bot 与云端 | [Bot 模型](02-bot-model.md)、[云端 bot runtime](04-cloud-host.md)、[审批](05-approvals.md) | bot 定义、队列/session、审批语义 |
 | 客户端与设计 | [客户端设计](03-client-design.md)、[UI 设计](design/ui-design.md)、[Bot 人格](design/bot-persona.md)、[桌面发行版](design/desktop-distribution.md)、[mockups](mockups) | 表面、RPC、视觉规范、bot 身份、v1.0 桌面 B1/B2 方案 |
+| 交付物差异 | [插件与安装版差异](13-plugin-vs-app.md) | 同一插件在 DSH 插件路径与 Rayrun Bot App 下的运行时、profile、首启、更新与卸载差异 |
 | 计划与验收 | [MVP 计划](plans/mvp-plan.md)、[桌面安装器计划](plans/desktop-installer-plan.md)、[原生壳计划](plans/native-shell-plan.md)、[Vault 方案](plans/vault-plan.md)、[Superagent 计划](plans/superagent-plan.md)、[Superagent 规模计划](plans/superagent-scale-plan.md)、[工作区 Bot 化计划](plans/workspace-bots-plan.md)、[v0.1 验收记录](plans/v0.1-acceptance.md)、[客户端计划](plans/client-plan.md)、[性能优化建议](plans/performance-optimization.md) | v0.1 工作分解、v1.0 B1 安装器计划、ADR-024 原生壳方案、Vault 联合设计、每账户 primary/委派的第一版计划与 50 bots/6 per group 规模方案、DSH workspace 绑定 bot、A1–A12 当前证据与缺口、客户端交付、暂停中的性能建议 |
 | 平台集成 | [集成与平台需求](08-integration.md)、[dsh-rayrun-computer 问题登记](11-dsh-rayrun-computer-issues.md) | 依赖契约、平台能力与优先级；依赖自身问题的证据、workaround 与上游修复方向 |
 | 状态与验证 | [实现状态](12-status.md)、[Rayrun 验证与缺口](10-rayrun-verification.md) | 实现状态事实源；测试资源政策、Rayrun 验证路径、缺口登记 |
@@ -45,7 +46,7 @@
 | 调研 | [灵感](research/inspiration.md)、[Grok Bot 功能矩阵](research/grok-bot-feature-matrix.md)、[Super-agent 启示](research/superagent-lessons.md)、[Superagent 流程审核](research/superagent-review-2026-11-29.md)、[Agent 交接死循环的分布式熔断](research/agent-loop-gateway.md) | Grok Bot 对照、任务系统设计启示、UX/产品审核、多 Agent 网关熔断设计；不是真相源 |
 | 决策 | [架构决策](adr/architecture-decisions.md) | [ADR-001–ADR-025](#3-adr-登记册)；下一个可用 ADR-026；只有 Accepted / Decided 才算最终 |
 
-`00`–`12` 是编号顶层文档；`plans/`、`adr/`、`design/`、`research/` 放细节，
+`00`–`13` 是编号顶层文档；`plans/`、`adr/`、`design/`、`research/` 放细节，
 `mockups/` 放视觉素材。`00`/`01` 分别是产品与技术的第一真相源；`12` 是实现状态的
 唯一事实源；其余编号文档是各自领域的规范。
 
