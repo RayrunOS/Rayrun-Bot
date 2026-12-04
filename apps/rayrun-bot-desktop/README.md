@@ -8,10 +8,13 @@ bot behavior. This is a **spike**, not a released app.
 - S0: branded Electron window, no browser chrome, no address bar, no localhost.
 - S1: start an installed DSH web host on loopback and load Bots in the window.
 - S2: first-run wizard, cost confirmation, local approvals.
-- S3: installer, signing, updates, uninstall, rollback.
+- S3: unsigned NSIS installer prototype; signing, updates and rollback open.
 
-Current state: S2 shell integration is in place and the shell-side Windows 11 VM
-run passed; the real Rayrun account flow is still open. The shell owns a DSH home
+Current state: S2 shell integration and the real Rayrun account flow (Setup,
+first turn, approval Deny/Allow, token checks) passed on Windows 11; S3 has an
+unsigned NSIS prototype that installs and uninstalls on the test VM. Signing,
+updates and rollback are still open; see [`installer/README.md`](installer/README.md).
+The shell owns a DSH home
 under the app data directory, installs the pinned `dsh-rayrun-computer` and
 `dsh-rayrun-bots` into its web profile, and starts an installed DSH web host with
 a managed overlay that turns off DSH's DeepSeek sign-in wizard. The install uses

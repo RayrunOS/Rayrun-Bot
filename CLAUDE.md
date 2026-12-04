@@ -43,7 +43,7 @@
 - `docs/12-status.md` — 实现状态的唯一事实源。
 - `docs/` — 编号顶层文档：00-product-direction、01-system-architecture、02-bot-model、03-client-design、04-cloud-host、05-approvals、06-local-state、07-security、08-integration、09-deployment、10-rayrun-verification、11-dsh-rayrun-computer-issues、12-status、13-plugin-vs-app、faq；子目录：`adr/`（ADR 登记）、`plans/`（MVP/客户端/路线图）、`design/`（UI/人格）、`research/`（调研）、`mockups/`（视觉素材）。
 - `packages/dsh-rayrun-bots/` — 第一种交付物：插件包。host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
-- `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike，签名安装器待做）。不属于插件 npm 包，不改变插件的零依赖。
+- `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的未签名 NSIS 原型，签名安装器待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）；不进入插件运行时，也不进 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
@@ -177,6 +177,7 @@ node apps/rayrun-bot-desktop/test/profile.mjs
 node apps/rayrun-bot-desktop/test/host.mjs
 node apps/rayrun-bot-desktop/test/cleanup.mjs
 node apps/rayrun-bot-desktop/test/uninstall.mjs
+node apps/rayrun-bot-desktop/test/installer.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 ```
@@ -247,6 +248,7 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node apps/rayrun-bot-desktop/test/host.mjs` | 原生壳 `dsh web`：token URL、launcher 选项顺序、DSH_HOME、退出/超时失败关闭、日志脱敏 |
 | `node apps/rayrun-bot-desktop/test/cleanup.mjs` | 卸载 cleanup：只 stop bot 使用的 Running 电脑、去重、无电脑不查询、RPC 失败关闭 |
 | `node apps/rayrun-bot-desktop/test/uninstall.mjs` | 便携卸载契约：默认保留数据、`--purge` 删除、快捷方式、只停包内 DSH、不 destroy、不直连 Rayrun |
+| `node apps/rayrun-bot-desktop/test/installer.mjs` | S3 安装器原型：便携目录/插件 pin 校验、秘密文件名拒绝、makensis 参数、NSIS 每用户/保留数据/不 destroy 契约 |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |

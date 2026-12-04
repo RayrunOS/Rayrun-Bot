@@ -1,0 +1,172 @@
+/**
+ * Installer prototype checks. No NSIS, network, or real app files needed.
+ *
+ *   node apps/rayrun-bot-desktop/test/installer.mjs
+ */
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import {
+  CRITICAL_FILES,
+  buildArguments,
+  expectedPluginFiles,
+  validatePortableSource,
+} from '../installer/stage.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const installerDir = path.resolve(here, '..', 'installer')
+const scriptPath = path.join(installerDir, 'rayrun-bot.nsi')
+const roots = []
+const checks = []
+const check = (name, fn) => checks.push({ name, fn })
+
+function tempRoot() {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-installer-'))
+  roots.push(root)
+  return root
+}
+
+function writeFile(root, relative, content = 'x') {
+  const full = path.join(root, relative)
+  mkdirSync(path.dirname(full), { recursive: true })
+  writeFileSync(full, content)
+}
+
+function makeSource() {
+  const root = tempRoot()
+  for (const relative of CRITICAL_FILES) writeFile(root, relative)
+  for (const plugin of expectedPluginFiles()) writeFile(root, plugin.path)
+  writeFile(root, 'resources/app/extra.mjs')
+  return root
+}
+
+check('accepts a portable directory with the pinned plugins', () => {
+  const source = makeSource()
+  const plan = validatePortableSource(source)
+  assert.equal(plan.source, path.resolve(source))
+  assert.deepEqual(plan.critical.map((file) => file.path), CRITICAL_FILES)
+  assert.deepEqual(
+    plan.plugins.map((plugin) => `${plugin.name}@${plugin.version}`),
+    expectedPluginFiles().map((plugin) => `${plugin.name}@${plugin.version}`),
+  )
+})
+
+check('refuses a directory without the app executable', () => {
+  const source = makeSource()
+  unlinkSync(path.join(source, 'Rayrun Bot.exe'))
+  assert.throws(() => validatePortableSource(source), /missing Rayrun Bot\.exe/)
+})
+
+check('refuses a directory without the bundled DSH runtime', () => {
+  const source = makeSource()
+  unlinkSync(path.join(source, 'resources/dsh/resources/runtime/cli/bin/dsh.cmd'))
+  assert.throws(() => validatePortableSource(source), /missing resources\/dsh/)
+})
+
+check('refuses a missing or version-mismatched plugin tarball', () => {
+  const source = makeSource()
+  const plugin = expectedPluginFiles()[0]
+  unlinkSync(path.join(source, plugin.path))
+  assert.throws(() => validatePortableSource(source), new RegExp(plugin.path))
+})
+
+check('refuses secret-like file names in the packaged app', () => {
+  const source = makeSource()
+  writeFile(source, 'resources/app/.env', 'TOKEN=not-a-secret-for-the-test')
+  assert.throws(() => validatePortableSource(source), /refusing secret-like file/)
+})
+
+check('does not walk the bundled DSH runtime for secret-like names', () => {
+  const source = makeSource()
+  writeFile(source, 'resources/dsh/.env')
+  assert.doesNotThrow(() => validatePortableSource(source))
+})
+
+check('build arguments carry the source, output, version and script', () => {
+  const args = buildArguments({
+    source: '/tmp/source',
+    outFile: '/tmp/out/RayrunBot-setup.exe',
+    version: '0.0.0-spike',
+    definePrefix: '/',
+    scriptPath,
+  })
+  assert.equal(args[0], '/DSOURCE=/tmp/source')
+  assert.equal(args[1], '/DSOURCEGLOB=/tmp/source/*.*')
+  assert.equal(args[2], '/DOUT=/tmp/out/RayrunBot-setup.exe')
+  assert.equal(args[3], '/DAPPVERSION=0.0.0-spike')
+  assert.equal(args[4], scriptPath)
+  const posix = buildArguments({
+    source: '/tmp/source',
+    outFile: '/tmp/out/RayrunBot-setup.exe',
+    version: '0.0.0-spike',
+    definePrefix: '-',
+    scriptPath,
+  })
+  assert.equal(posix[0], '-DSOURCE=/tmp/source')
+})
+
+check('build arguments can select a prototype compressor', () => {
+  const args = buildArguments({
+    source: '/tmp/source',
+    outFile: '/tmp/out/RayrunBot-setup.exe',
+    version: '0.0.0-spike',
+    compressor: 'zlib',
+    definePrefix: '/',
+    scriptPath,
+  })
+  assert.equal(args[4], '/DCOMPRESSOR=zlib')
+  assert.equal(args[5], scriptPath)
+  assert.throws(() => buildArguments({
+    source: '/tmp/source',
+    outFile: '/tmp/out/RayrunBot-setup.exe',
+    version: '0.0.0-spike',
+    compressor: 'rar',
+    definePrefix: '/',
+    scriptPath,
+  }), /unsupported compressor/)
+})
+
+check('the NSIS script is per-user, stop-only and preserves local data', () => {
+  const script = readFileSync(scriptPath, 'utf8')
+  assert.match(script, /RequestExecutionLevel user/)
+  assert.match(script, /InstallDir "\$LOCALAPPDATA\\Programs\\RayrunBot"/)
+  assert.match(script, /WriteUninstaller/)
+  assert.match(script, /--uninstall-cleanup/)
+  assert.match(script, /RMDir \/r "\$INSTDIR"/)
+  assert.doesNotMatch(script, /RMDir \/r "\$LOCALAPPDATA\\RayrunBot"/)
+})
+
+check('build.mjs --check validates without NSIS', () => {
+  const source = makeSource()
+  const result = spawnSync(process.execPath, [
+    path.join(installerDir, 'build.mjs'),
+    '--source', source,
+    '--out', path.join(source, 'out', 'RayrunBot-setup.exe'),
+    '--version', '0.0.0-test',
+    '--check',
+  ], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /[-\/]DSOURCE=/)
+  assert.match(result.stdout, /[-\/]DAPPVERSION=0\.0\.0-test/)
+})
+
+let failed = 0
+try {
+  for (const { name, fn } of checks) {
+    try {
+      fn()
+      console.log(`ok   ${name}`)
+    } catch (error) {
+      failed += 1
+      console.log(`FAIL ${name}`)
+      console.log(`     ${error?.stack ?? error}`)
+    }
+  }
+} finally {
+  for (const root of roots) rmSync(root, { recursive: true, force: true })
+}
+console.log(`${checks.length - failed}/${checks.length} installer checks passed`)
+if (failed) process.exitCode = 1

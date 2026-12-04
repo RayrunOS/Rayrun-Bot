@@ -2,7 +2,8 @@
 
 > 状态：2026-12-04。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
 > 向导/审批 E2E 已在 Windows 11 VM 验证（复用已有电脑，新建电脑的显式费用确认
-> 未走）；S3 未开始。** 本文把 ADR-024 的“普通人版原生壳”
+> 未走）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载，签名与更新未开始。**
+> 本文把 ADR-024 的“普通人版原生壳”
 > 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
 > 看不到浏览器、地址栏或 localhost。
 >
@@ -188,6 +189,23 @@ uninstall 5/5。
 仍未做：新建电脑的显式费用确认；签名安装器/自动更新与插件随包版本更新机制。
 已知缺口：电脑卡把 Paused 与 Stopped 都显示为 `sleeping`。
 
+### 4.5 S3 未签名安装器原型（2026-12-04）
+
+- 首个平台选 Windows；安装器用 NSIS 3，每用户安装到
+  `%LOCALAPPDATA%\Programs\RayrunBot`，不要求管理员权限。MSIX 与 macOS 后置。
+- 代码在 `apps/rayrun-bot-desktop/installer/`：`stage.mjs` 校验便携目录和
+  `profile.mjs` 的插件 pin，`build.mjs` 找 `makensis` 并构建，`rayrun-bot.nsi`
+  负责安装/快捷方式/卸载项；`test/installer.mjs` 覆盖输入校验、秘密文件名拒绝、
+  makensis 参数和 NSIS 契约（每用户、只 stop、保留数据、无 destroy）。
+- 从一个 alpha.8 便携目录构建了 zlib 原型（495 MB，SHA-256 `79d81495…`）。
+  Windows 11 VM 静默 `/S` 安装到 `Programs\RayrunBot`，桌面/开始菜单快捷方式和
+  HKCU 卸载项正确，安装版能加载 Bots；静默卸载后安装目录、快捷方式和卸载项
+  移除，`%LOCALAPPDATA%\RayrunBot` 保留。测试：`installer` 10/10、全量
+  `npm test` 44/44。
+- 尚未做：代码签名与时间戳、Windows 构建机/CI、证书保管、签名更新
+  manifest 与回滚（内核原型在 `tools/update-poc`）、MSIX/macOS、全新干净机
+  验收。原型安装包不入库，也不对外分发。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
@@ -207,6 +225,8 @@ uninstall 5/5。
 - DSH runtime 使用官方 npm 包并固定版本；插件 tarball 从本仓库发布产物取，
   不复制 `dsh-rayrun-computer` 源码。
 - 安装器只从固定 HTTPS 源取产物并校验签名/哈希；失败回滚。
+- S3 原型用 NSIS 3 做每用户安装，源码在 `apps/rayrun-bot-desktop/installer/`；
+  签名证书、Windows 构建机/CI 和更新源仍未决。
 
 ## 7. 验收标准
 
@@ -222,8 +242,9 @@ uninstall 5/5。
 
 | 问题 | 影响 | 何时决定 |
 | --- | --- | --- |
-| Electron vs Tauri | 安装体积、WebView 兼容、维护成本 | S0/S1 spike 后 |
-| DSH npm 包固定版本 | 运行时和插件兼容 | S1 前 |
+| Electron vs Tauri | 安装体积、WebView 兼容、维护成本 | 已选 Electron（S0/S1 spike） |
+| DSH npm 包固定版本 | 运行时和插件兼容 | 已固定 0.2.2-rc.5 |
+| 安装器技术（NSIS/MSIX） | 维护成本、安装体验 | 原型用 NSIS；MSIX 后置 |
 | Windows 构建机/CI 与签名证书 | 能否发行 | S3 前 |
 | 自动更新源与回滚 | 普通用户升级 | S3 |
 | macOS 是否同期 | 范围 | S4 |
@@ -237,5 +258,6 @@ uninstall 5/5。
    目录分发，插件也随包 tarball 本地安装；签名安装器仍未做。
 4. （完成，2026-12-04）S2 受管 DSH_HOME/profile、首启 Setup、脱敏日志与真实
    Rayrun 账号向导/审批 Deny/Allow 已验证；新建电脑的显式费用确认未走。
-   alpha.7 已发布，`?setup=1` 在 npm 路径也生效。
-5. （下一步）S3 安装器、签名和更新。
+   alpha.8 已发布，`?setup=1` 在 npm 路径也生效。
+5. （进行中，2026-12-04）S3 未签名 NSIS 原型已构建，Windows 11 VM
+   安装/卸载通过；下一步是 Windows 构建机/CI、代码签名、更新源与回滚。

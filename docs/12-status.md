@@ -10,7 +10,8 @@
 
 本仓库维护两种交付物（ADR-025）：**DSH 插件**（npm `alpha`；本节与 §3 主要描述）和
 **Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，
-含真实账号向导与审批 Deny/Allow E2E（2026-12-04）；签名安装器未发布）。
+含真实账号向导与审批 Deny/Allow E2E、未签名 NSIS 安装器原型安装/卸载
+（2026-12-04）；签名安装器未发布）。
 
 Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.8` 已通过 `publish.yml` 从
 `v0.1.1-alpha.8` GitHub Prerelease 发布（OIDC，run `47344814024`，tag commit
@@ -101,7 +102,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；新建电脑的显式费用确认、签名安装器待做 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；新建电脑的显式费用确认、签名/更新待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -126,6 +127,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- S3 未签名 NSIS 安装器原型（2026-12-04，NSIS 3.10 + Windows 11 VM）：
+  新增 `apps/rayrun-bot-desktop/installer/`（`stage.mjs`、`build.mjs`、
+  `rayrun-bot.nsi`、README）与 `test/installer.mjs`；从 alpha.8 便携目录构建
+  495 MB zlib 原型（SHA-256 `79d81495…`）。VM 静默 `/S` 安装到
+  `%LOCALAPPDATA%\Programs\RayrunBot`，桌面/开始菜单快捷方式、HKCU 卸载项
+  正确，安装版加载 Bots；静默卸载后安装目录、快捷方式、卸载项移除，
+  `%LOCALAPPDATA%\RayrunBot` 保留；未 destroy。未签名，无自动更新/回滚。
+  测试：`installer` 10/10、全量 `npm test` 44/44。截图
+  `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
+  `vm-uninstall2.png`（临时文件，不入库）。
 - `0.1.1-alpha.8` 发布（2026-12-04，代码/文档 + Windows 便携包验证）：
   `packages/dsh-rayrun-bots/package.json` 升到 `0.1.1-alpha.8`；App
   `MANAGED_PLUGINS` 与 desktop profile 测试同步；便携包 `resources/plugins`
@@ -1414,9 +1425,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   本地安装（alpha.6 1.8s；alpha.7 1.5s；alpha.8 1.5s），首启直接进入 Setup。便携卸载默认 stop bot 使用的 Running
   云电脑（不 destroy），可 `--purge` 删数据或 `--no-cloud` 跳过云操作。真实
   Rayrun 账号的向导与审批 Deny/Allow、token 不进 renderer 的实测已通过
-  （2026-12-04，复用已有电脑）；新建电脑的显式费用确认、签名安装器/自动更新
+  （2026-12-04，复用已有电脑）；新建电脑的显式费用确认仍未完成。S3 未签名
+  NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；签名、自动更新与回滚
   仍未完成。审批同步轮询的失败重试已于 2026-12-04 修复并复验。计划见
-  [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
+  [原生壳计划](plans/native-shell-plan.md) §4.2–4.5。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。
