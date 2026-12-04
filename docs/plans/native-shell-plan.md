@@ -127,7 +127,7 @@ DSH 的 “Preview Notice” 仍会出现一次，由用户在
 平台在 Electron `userData` 下；用户自己的 `~/.dsh` profile 不被读取或修改。首次
 启动（无受管 profile 或缺插件）执行
 `dsh plugin --profile web add`；优先使用 `resources/plugins` 下的两个 tarball
-（`dsh-rayrun-computer-1.3.2.tgz`、`dsh-rayrun-bots-0.1.1-alpha.7.tgz`），没有时
+（`dsh-rayrun-computer-1.3.2.tgz`、`dsh-rayrun-bots-0.1.1-alpha.8.tgz`），没有时
 回退到同版本的 npm pin。之后按 node_modules 里安装的版本检查；缺包或版本不符才
 重装。每次启动写 `managed-patch.yml`，通过 `dsh web --patch` 在 profile 层之后
 叠加 `ui-settings-models.credentialOnboarding: false`，不预置 DSH 的 Preview
@@ -135,10 +135,10 @@ Notice。
 
 首次启动在认证跳转完成后用 `?setup=1` 再打开一次 Bots，直接进入 Setup；客户端只
 把 `setup=1` 当作初始 screen，普通 web profile 的默认路径不变。便携包内的 bots
-tarball 是当前 checkout 的构建，已包含该参数，VM 上首启直接进入 Setup；按 npm
-alpha.6 及更早版本安装（没有包内 tarball）时仍会停在 Bots（primary 首启说明和
-setup 横幅）；alpha.7 已发布，npm 路径也会直接进入 Setup。Rayrun token 仍由
-Setup 经同源 RPC 写 host vault；
+tarball 是当前 checkout 的构建（alpha.8），已包含该参数，VM 上首启直接进入
+Setup；按 npm alpha.6 及更早版本安装（没有包内 tarball）时仍会停在 Bots（primary
+首启说明和 setup 横幅）；npm alpha.7 已包含该参数，alpha.8 发布后 npm 路径同样
+生效。Rayrun token 仍由 Setup 经同源 RPC 写 host vault；
 DeepSeek key 交给 Rayrun credential，不进入页面或工作区。费用确认沿用插件 Setup
 的计费文案和显式 Create 按钮；Rayrun 不提供建机前单价，因此不显示具体金额。启动
 或插件安装失败时窗口回到壳失败页，日志里的 `token=` 查询参数在写入前脱敏。
@@ -163,7 +163,9 @@ Windows 便携包插件本地安装（2026-12-03）：`resources/plugins/` 放�
 tarball 安装 **1.5s**（此前 npm 路径 1m36s）。profile 记录 `file:` 依赖；第二次
 启动按 node_modules 里的版本判断已就绪，不重装。包内 bots tarball 含 `?setup=1`，
 便携版首启直接进入 Setup（alpha.6 时 Dependency 显示 v1.3.2 / v0.1.1-alpha.6
-Ready；alpha.7 时显示 v0.1.1-alpha.7 Ready）。
+Ready；alpha.7 时显示 v0.1.1-alpha.7 Ready）。alpha.8 tarball 安装 **1.5s**
+（2026-12-04，VM 全新受管 profile），Dependency 显示 v1.3.2 /
+v0.1.1-alpha.8 Ready；待发布。
 
 Windows 便携目录（2026-12-03）：Electron 目录 + `resources/app` 组成
 `Rayrun Bot.exe`；官方 DSH Desktop 运行时的副本放在 `resources/dsh`，壳解析该

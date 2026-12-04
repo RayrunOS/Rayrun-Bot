@@ -52,8 +52,8 @@
 Rayrun Bot 不 vendor 云电脑层；它是独立项目、必需依赖。今天两个插件要装进同一个 DSH
 profile。S6 已验证（2026-11-24，本地 tarball）：**一条命令安装两个包**会同时选中
 两个 bundle；只安装 `dsh-rayrun-bots` 即使它声明依赖，也只会安装依赖包、
-不会自动启用依赖的 bundle。`dsh-rayrun-bots@0.1.1-alpha.7` 已发布
-（`alpha` tag 指向它；`latest` 仍是旧的 `0.1.0-alpha.0`）。
+不会自动启用依赖的 bundle。`dsh-rayrun-bots@0.1.1-alpha.8` 是待发布版本
+（`alpha` tag 当前仍指向 `0.1.1-alpha.7`；`latest` 仍是旧的 `0.1.0-alpha.0`）。
 `dsh-rayrun-computer@1.3.2` 在 `latest`（`1.2.2` 起返回 machine.credentials，
 `1.3.0` 起有 `credentials.save`；`1.2.1` 及更早没有 machine.credentials，不要
 用于默认 cloudHost）。本机 npmmirror 可能滞后，安装时可用官方 registry：
@@ -64,6 +64,8 @@ npm_config_registry=https://registry.npmjs.org \
   dsh-rayrun-computer@1.3.2 dsh-rayrun-bots@0.1.1-alpha.7
 # 重启 DSH：client half 只在页面启动时加载
 ```
+
+`v0.1.1-alpha.8` 发布后，把命令与下文示例中的版本替换为 `0.1.1-alpha.8`。
 
 或从 checkout 安装依赖（开发/离线）：
 
@@ -167,10 +169,11 @@ prompt 里的“先询问”只是指引。
 
 ```bash
 npm pack ./packages/dsh-rayrun-bots --pack-destination /tmp
-dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.7.tgz
+dsh plugin --profile web add /tmp/dsh-rayrun-bots-0.1.1-alpha.8.tgz
 ```
 
-`alpha` 现在指向 alpha.7；本地产物应以 npm 产物为准。
+`alpha` 当前仍指向 alpha.7；alpha.8 发布前，本地产物与 npm `alpha` 内容可能不同，
+发布后以 npm 产物为准。
 
 `node packages/dsh-rayrun-bots/test/package-contents.mjs` 用
 `npm pack --dry-run` 校验 tarball 只包含 host half、client half、locale、bundle
@@ -203,6 +206,8 @@ dsh plugin --profile web add <dsh-rayrun-computer 路径或 tarball> <dsh-rayrun
 [`12-status.md`](12-status.md) 为准。`0.1.1-alpha.7` 已通过 `publish.yml`
 （run `47136524905`）发布（OIDC，`_npmUser=GitHub Actions`；tag commit
 `c0b98e2`）；`alpha` 指向 alpha.7，`latest` 仍为 `0.1.0-alpha.0`。
+`0.1.1-alpha.8` 已准备（源码与包内 tarball，含审批轮询重试与
+“例行任务”文案），尚未发布到 npm；发布后更新本节与根 README 的 pin。
 
 **更新已有安装**：UI 和 host 在同一个 npm 包里，更新就是重新安装新版本并重启 DSH：
 
@@ -390,8 +395,8 @@ CI（`.github/workflows/checks.yml`）在 push/PR 上、Node 24 和 26 上跑语
 不兼容的包并恢复 profile，组合预检也会禁用不兼容的 row。该矩阵不覆盖云电脑插件，也不发真实
 Rayrun 调用。实时集成测试仍需要真实 Rayrun 凭据，不在 CI 运行；唯一的例外是下面
 可选、main-only 的部署 job。npm 发布走 `.github/workflows/publish.yml`（GitHub
-Release），不在本 workflow 里；`alpha` 当前是 `0.1.1-alpha.7`，`latest` 仍是
-`0.1.0-alpha.0`。release checklist 见
+Release），不在本 workflow 里；`alpha` 当前是 `0.1.1-alpha.7`（源码已准备
+alpha.8，待发布），`latest` 仍是 `0.1.0-alpha.0`。release checklist 见
 [`plans/mvp-plan.md`](plans/mvp-plan.md) §12。v1.0 桌面发行版采用 B1 预配置 DSH
 发行包（bootstrap 安装器），B2 整包更新是升级路径；见
 [`design/desktop-distribution.md`](design/desktop-distribution.md)。
