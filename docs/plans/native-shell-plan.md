@@ -1,6 +1,6 @@
 # Rayrun Bot 原生壳计划（方案 A）
 
-> 状态：2026-12-04。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
+> 状态：2026-12-05。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
 > 向导/审批 E2E 已在 Windows 11 VM 验证（复用已有电脑，新建电脑的显式费用确认
 > 未走）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载，签名与更新未开始。**
 > 本文把 ADR-024 的“普通人版原生壳”
@@ -249,7 +249,8 @@ uninstall 5/5。
 - 公钥已固定为 [`apps/rayrun-bot-desktop/update/public-key.pem`](../../apps/rayrun-bot-desktop/update/public-key.pem)；
   私钥不入库，保存在仓库外并作为 `UPDATE_SIGNING_KEY` GitHub Actions secret。
   `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
-  raw URL 见其 README；它不是 release。
+  raw URL 见其 README；它不是 release。2026-12-05 用 raw URL 实测：
+  `status=available`、`0.0.1`、18 B、`signatureValid=true`。
 - 测试：`update-check` 5/5。真实更新源和 Settings 入口尚未配置；便携包打包前
   仍需把 update kernel 纳入 `resources/app`。
 

@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-04。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-05。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -157,8 +157,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `RAYRUN_UPDATE_MANIFEST_URL` 与 `update/public-key.pem`，缺失时提示未配置。
   公钥已固定；私钥不入库，仓库外保存并作为 `UPDATE_SIGNING_KEY` GitHub
   secret；`update/fixtures/test-manifest.json` 是同一把钥匙签的只读测试
-  manifest（raw URL 见 fixture README），不是 release。`update-check` 5/5；
-  真实更新源未配置。
+  manifest（raw URL 见 fixture README），不是 release。2026-12-05 用 raw URL
+  实测 `status=available`、`0.0.1`、18 B、`signatureValid=true`；
+  `update-check` 5/5。真实更新源未配置。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

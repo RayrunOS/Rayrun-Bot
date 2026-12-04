@@ -1,6 +1,6 @@
 # 路线图
 
-*状态：2026-12-04。Pre-alpha。两个独立项目：云电脑插件
+*状态：2026-12-05。Pre-alpha。两个独立项目：云电脑插件
 `RayrunOS/dsh-rayrun-computer` 保持独立，并作为依赖被消费。下面的里程碑来自塑造本
 仓库的产品调研；它们是方向，不是承诺。v0.1 客户端壳、health 路由、持久化本地名册
 和按轮次的 runtime（依赖 1.1+ 用 detached，1.0.x 用单轮 `rayrun_agent`）已经存在；

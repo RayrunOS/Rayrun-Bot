@@ -13,3 +13,6 @@ https://raw.githubusercontent.com/RayrunOS/Rayrun-Bot/main/apps/rayrun-bot-deskt
 The pinned public key is [`../public-key.pem`](../public-key.pem). The matching
 private key is kept outside the repository and used as the
 `UPDATE_SIGNING_KEY` GitHub Actions secret.
+
+Verified 2026-12-05 against the raw URL with `checkForUpdate` from version
+`0.0.0`: `status=available`, version `0.0.1`, size 18, signature valid.

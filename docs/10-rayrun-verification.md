@@ -1,6 +1,6 @@
 # 10 — 验证、测试与 Rayrun 缺口
 
-> 状态：2026-12-04。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
+> 状态：2026-12-05。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
 > 所有需要计算资源的验证与测试都走 Rayrun（真实 token 页面例外见 §2.6）；Rayrun 不满足
 > 的项记在这里，不静默改用本地或其他云，也不把未验证写成已实现。平台能力需求本身仍以
 > [`08-integration.md`](08-integration.md) 为准。
@@ -1013,8 +1013,10 @@
   安装包名/大小/签名状态，不下载/不安装；需要 `RAYRUN_UPDATE_MANIFEST_URL` 与
   `update/public-key.pem`，缺失时提示未配置。公钥已固定；私钥不入库，仓库外
   保存并作为 `UPDATE_SIGNING_KEY` GitHub secret；`update/fixtures/test-manifest.json`
-  是同一把钥匙签的只读测试 manifest，不是 release。测试 5/5；真实更新源未
-  配置。原型文件在 `/tmp/bot/nsis-*` 与 `/home/hjyu/installer-build/`，不入库。
+  是同一把钥匙签的只读测试 manifest，不是 release。2026-12-05 用 raw URL 实测
+  `status=available`、`0.0.1`、18 B、`signatureValid=true`；测试 5/5。
+  真实更新源未配置。原型文件在 `/tmp/bot/nsis-*` 与
+  `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry
