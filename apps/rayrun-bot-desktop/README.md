@@ -15,8 +15,9 @@ first turn, approval Deny/Allow, token checks) passed on Windows 11; S3 has an
 unsigned NSIS prototype that installs and uninstalls on the test VM, a signing
 hook, an update-consumer prototype (`update/consumer.mjs`) with signed manifest
 verification, HTTPS download, and rollback, and a read-only
-`Help > Check for updates` entry. A real certificate, pinned public key,
-update source and Settings UI are still open; see
+`Help > Check for updates` entry. The update public key is pinned at
+`update/public-key.pem`, with a signed test manifest under `update/fixtures/`.
+A real certificate, update source and Settings UI are still open; see
 [`installer/README.md`](installer/README.md).
 The shell owns a DSH home
 under the app data directory, installs the pinned `dsh-rayrun-computer` and

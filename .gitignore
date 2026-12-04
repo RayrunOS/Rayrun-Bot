@@ -31,6 +31,8 @@ Thumbs.db
 !.env.example
 *.pem
 *.key
+# The update public key is intentionally public and pinned in the app.
+!apps/rayrun-bot-desktop/update/public-key.pem
 
 # Workspace sync artifacts (pulled cloud diffs, never committed)
 .dsh/

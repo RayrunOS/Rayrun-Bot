@@ -102,7 +102,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow、更新消费者与只读检查已加入（未以真实证书/公钥运行）；新建电脑的显式费用确认、真实签名/更新源待做 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow、更新消费者与只读检查已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，但 Windows 签名证书与真实更新源未配置；新建电脑的显式费用确认待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -154,8 +154,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   新增 `apps/rayrun-bot-desktop/update/check.mjs` 与壳的
   `Help > Check for updates`：校验 HTTPS 签名 manifest，只显示状态、版本/
   最低版本、安装包名/大小和签名状态，不下载/不安装；需要
-  `RAYRUN_UPDATE_MANIFEST_URL` 与 `update/public-key.pem`，缺失时提示未配置；
-  `update-check` 4/4。真实公钥/更新源未配置。
+  `RAYRUN_UPDATE_MANIFEST_URL` 与 `update/public-key.pem`，缺失时提示未配置。
+  公钥已固定；私钥不入库，仓库外保存并作为 `UPDATE_SIGNING_KEY` GitHub
+  secret；`update/fixtures/test-manifest.json` 是同一把钥匙签的只读测试
+  manifest（raw URL 见 fixture README），不是 release。`update-check` 5/5；
+  真实更新源未配置。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

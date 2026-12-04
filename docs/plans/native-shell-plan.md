@@ -246,8 +246,12 @@ uninstall 5/5。
   需要 `RAYRUN_UPDATE_MANIFEST_URL` 和公钥文件 `update/public-key.pem`
   （可用 `RAYRUN_UPDATE_PUBLIC_KEY_FILE` 覆盖），缺失时只显示未配置提示。
   没有自动检查、遥测或自动安装。
-- 测试：`update-check` 4/4。真实公钥、更新源和 Settings/菜单文案尚未配置；
-  便携包打包前仍需把 update kernel 纳入 `resources/app`。
+- 公钥已固定为 [`apps/rayrun-bot-desktop/update/public-key.pem`](../../apps/rayrun-bot-desktop/update/public-key.pem)；
+  私钥不入库，保存在仓库外并作为 `UPDATE_SIGNING_KEY` GitHub Actions secret。
+  `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
+  raw URL 见其 README；它不是 release。
+- 测试：`update-check` 5/5。真实更新源和 Settings 入口尚未配置；便携包打包前
+  仍需把 update kernel 纳入 `resources/app`。
 
 ## 5. 安全不变量
 

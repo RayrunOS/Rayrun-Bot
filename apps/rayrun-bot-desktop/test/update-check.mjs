@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createReleaseManifest } from '../../../tools/update-poc/release.mjs'
+import { validateManifest } from '../../../tools/update-poc/manifest.mjs'
 import { checkForUpdate, MAX_MANIFEST_BYTES } from '../update/check.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -95,6 +96,20 @@ check('rejects a bad signature, non-HTTPS URL, oversized manifest and HTTP failu
     currentVersion: '1.0.0',
     fetchImpl: async () => new Response('nope', { status: 500 }),
   }), /fetch failed/)
+})
+
+check('the pinned key verifies the checked-in fixture manifest', async () => {
+  const key = readFileSync(path.join(appRoot, 'update', 'public-key.pem'), 'utf8')
+  const fixture = JSON.parse(readFileSync(path.join(appRoot, 'update', 'fixtures', 'test-manifest.json'), 'utf8'))
+  assert.doesNotThrow(() => validateManifest(fixture, { app: 'rayrun-bot', publicKey: key }))
+  const result = await checkForUpdate({
+    manifestUrl: 'https://updates.example/test-manifest.json',
+    publicKey: key,
+    currentVersion: '0.0.0',
+    fetchImpl: async () => new Response(JSON.stringify(fixture)),
+  })
+  assert.equal(result.status, 'available')
+  assert.equal(result.version, '0.0.1')
 })
 
 check('the shell menu exposes a read-only check without download or install', () => {

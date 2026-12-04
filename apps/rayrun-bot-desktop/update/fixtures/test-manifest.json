@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "app": "rayrun-bot",
+  "version": "0.0.1",
+  "minVersion": "0.0.0",
+  "files": [
+    {
+      "path": "RayrunBot-setup.exe",
+      "sha256": "8fac89bd5337b4aa430afb1dc6106f14cf9ae86eb79d9f8694ac6a98308fce66",
+      "size": 18
+    }
+  ],
+  "signature": "LIFw2wAm4VKZu24xWXF4BB8OsyvCKzFdZgkGwtkYa7enof37MXDF2Y8spFHPXKAPMtgRxHr2NQY/ouYRdvldDQ=="
+}
