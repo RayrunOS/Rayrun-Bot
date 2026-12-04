@@ -134,9 +134,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `%LOCALAPPDATA%\Programs\RayrunBot`，桌面/开始菜单快捷方式、HKCU 卸载项
   正确，安装版加载 Bots；静默卸载后安装目录、快捷方式、卸载项移除，
   `%LOCALAPPDATA%\RayrunBot` 保留；未 destroy。未签名，无自动更新/回滚。
-  测试：`installer` 11/11、全量 `npm test` 44/44；`checks.yml` 的
+  测试：`installer` 13/13、全量 `npm test` 44/44；`checks.yml` 的
   `windows-checks` 首次运行成功（run `47364533236`，NSIS 3.13，fixture
-  安装包 83,358 B）。截图
+  安装包 83,358 B）。新增 `installer/sign.mjs`：证书在用户证书存储中，
+  `signtool sign` 后必须 `signtool verify /pa /all` 成功，否则删除安装包并
+  失败关闭；Windows CI 用自签名证书签 fixture（真实证书/时间戳未配置）。
+  截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
 - `0.1.1-alpha.8` 发布（2026-12-04，代码/文档 + Windows 便携包验证）：

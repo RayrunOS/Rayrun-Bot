@@ -93,6 +93,7 @@ jobs:
         shell: pwsh
         run: |
           node --check apps/rayrun-bot-desktop/installer/stage.mjs
+          node --check apps/rayrun-bot-desktop/installer/sign.mjs
           node --check apps/rayrun-bot-desktop/installer/build.mjs
           node --check apps/rayrun-bot-desktop/installer/create-fixture.mjs
           node --check apps/rayrun-bot-desktop/test/installer.mjs
@@ -110,6 +111,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path $out)) { throw "installer was not built" }
           Get-Item $out | Select-Object FullName, Length
+      - name: Sign a fixture installer with a self-signed certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Rayrun Bot CI" -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable
+          $cer = Join-Path $env:RUNNER_TEMP 'rayrun-ci.cer'
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $signtool) {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $signtool) { throw "signtool was not found" }
+          $source = Join-Path $env:RUNNER_TEMP 'rayrun-installer-fixture'
+          $out = Join-Path $env:RUNNER_TEMP 'RayrunBot-signed-setup.exe'
+          node apps/rayrun-bot-desktop/installer/build.mjs --source $source --out $out --version 0.0.0-ci-signed --compressor zlib --signtool $signtool --cert-sha1 $cert.Thumbprint
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $signature = Get-AuthenticodeSignature $out
+          if ($signature.Status -eq 'NotSigned') { throw "installer has no Authenticode signature" }
+          $signature | Select-Object Status, StatusMessage
 
   dsh-plugin:
     name: dsh ${{ matrix.dsh }} (node ${{ matrix.node }})

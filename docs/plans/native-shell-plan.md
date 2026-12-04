@@ -200,9 +200,12 @@ uninstall 5/5。
 - 从一个 alpha.8 便携目录构建了 zlib 原型（495 MB，SHA-256 `79d81495…`）。
   Windows 11 VM 静默 `/S` 安装到 `Programs\RayrunBot`，桌面/开始菜单快捷方式和
   HKCU 卸载项正确，安装版能加载 Bots；静默卸载后安装目录、快捷方式和卸载项
-  移除，`%LOCALAPPDATA%\RayrunBot` 保留。测试：`installer` 11/11、全量
+  移除，`%LOCALAPPDATA%\RayrunBot` 保留。测试：`installer` 13/13、全量
   `npm test` 44/44；`checks.yml` 的 `windows-checks` 首次运行成功
-  （run `47364533236`，NSIS 3.13，fixture 安装包 83,358 B）。
+  （run `47364533236`，NSIS 3.13，fixture 安装包 83,358 B）。签名钩子
+  `installer/sign.mjs` 已加入：证书在用户存储中，sign 后必须 verify 成功，
+  否则删除安装包并失败关闭；CI 用自签名证书签 fixture，真实证书/时间戳
+  未配置。
 - 尚未做：代码签名与时间戳、Windows 构建机/CI、证书保管、签名更新
   manifest 与回滚（内核原型在 `tools/update-poc`）、MSIX/macOS、全新干净机
   验收。原型安装包不入库，也不对外分发。

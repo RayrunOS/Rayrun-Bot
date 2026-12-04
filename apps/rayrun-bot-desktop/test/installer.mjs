@@ -15,6 +15,7 @@ import {
   expectedPluginFiles,
   validatePortableSource,
 } from '../installer/stage.mjs'
+import { buildSignArguments, buildVerifyArguments, signInstaller } from '../installer/sign.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const installerDir = path.resolve(here, '..', 'installer')
@@ -129,6 +130,60 @@ check('build arguments can select a prototype compressor', () => {
     definePrefix: '/',
     scriptPath,
   }), /unsupported compressor/)
+})
+
+check('sign arguments use the certificate thumbprint and optional timestamp', () => {
+  const thumbprint = 'A'.repeat(40)
+  const args = buildSignArguments({
+    file: 'C:\\setup.exe',
+    thumbprint,
+    timestampUrl: 'https://timestamp.example',
+  })
+  assert.deepEqual(args, [
+    'sign', '/sha1', thumbprint, '/fd', 'SHA256',
+    '/tr', 'https://timestamp.example', '/td', 'SHA256',
+    'C:\\setup.exe',
+  ])
+  assert.deepEqual(buildVerifyArguments('C:\\setup.exe'), ['verify', '/pa', '/all', 'C:\\setup.exe'])
+  assert.throws(() => buildSignArguments({ file: 'x', thumbprint: 'bad' }), /thumbprint/)
+  assert.throws(() => buildSignArguments({
+    file: 'x',
+    thumbprint,
+    timestampUrl: 'ftp://timestamp.example',
+  }), /http/)
+})
+
+check('signInstaller signs then verifies and fails closed', () => {
+  const file = path.join(tempRoot(), 'setup.exe')
+  writeFileSync(file, 'x')
+  const calls = []
+  const run = (command, args) => {
+    calls.push({ command, args })
+    return { status: 0 }
+  }
+  assert.deepEqual(
+    signInstaller({ file, signtool: 'signtool.exe', thumbprint: 'A'.repeat(40), run }),
+    { signed: true, verified: true },
+  )
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[0].args.slice(0, 2), ['sign', '/sha1'])
+  assert.deepEqual(calls[1].args, ['verify', '/pa', '/all', file])
+  assert.throws(() => signInstaller({
+    file,
+    thumbprint: 'A'.repeat(40),
+    run: () => ({ status: 1, stderr: 'bad sign' }),
+  }), /signtool sign failed/)
+  let call = 0
+  assert.throws(() => signInstaller({
+    file,
+    thumbprint: 'A'.repeat(40),
+    run: () => (++call === 1 ? { status: 0 } : { status: 1, stderr: 'bad verify' }),
+  }), /signtool verify failed/)
+  assert.throws(() => signInstaller({
+    file: path.join(tempRoot(), 'missing.exe'),
+    thumbprint: 'A'.repeat(40),
+    run,
+  }), /does not exist/)
 })
 
 check('the NSIS script is per-user, stop-only and preserves local data', () => {

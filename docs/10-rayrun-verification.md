@@ -997,7 +997,10 @@
   卸载项和安装版 Bots 加载通过；静默卸载删除安装目录、快捷方式和卸载项，
   保留 `%LOCALAPPDATA%\RayrunBot`；未 destroy。未签名，无自动更新/回滚；
   `checks.yml` 的 `windows-checks` 首次运行成功（run `47364533236`，
-  NSIS 3.13，fixture 安装包 83,358 B）。原型文件在 `/tmp/bot/nsis-*` 与
+  NSIS 3.13，fixture 安装包 83,358 B）。`installer/sign.mjs` 已加入签名钩子：
+  证书在用户证书存储中，`signtool sign` 后必须 `signtool verify /pa /all`
+  成功，否则删除安装包并失败关闭；Windows CI 用自签名证书签 fixture，真实
+  证书与时间戳未配置。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
