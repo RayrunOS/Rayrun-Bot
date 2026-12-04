@@ -134,9 +134,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `%LOCALAPPDATA%\Programs\RayrunBot`，桌面/开始菜单快捷方式、HKCU 卸载项
   正确，安装版加载 Bots；静默卸载后安装目录、快捷方式、卸载项移除，
   `%LOCALAPPDATA%\RayrunBot` 保留；未 destroy。未签名，无自动更新/回滚。
-  测试：`installer` 11/11、全量 `npm test` 44/44；`checks.yml` 新增
-  `windows-checks`（`windows-latest`、Node 24、安装 NSIS、fixture 构建；
-  尚未在 GitHub Actions 首次运行）。截图
+  测试：`installer` 11/11、全量 `npm test` 44/44；`checks.yml` 的
+  `windows-checks` 首次运行成功（run `47364533236`，NSIS 3.13，fixture
+  安装包 83,358 B）。截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
 - `0.1.1-alpha.8` 发布（2026-12-04，代码/文档 + Windows 便携包验证）：
