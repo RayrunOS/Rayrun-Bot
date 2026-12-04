@@ -26,6 +26,7 @@ no real keys: the tests generate an Ed25519 key pair in a temporary directory.
 tools/update-poc/
 ├── manifest.mjs      # canonical JSON, Ed25519 sign/verify, semver, validation
 ├── apply.mjs         # staging, atomic switch, state.json, rollback
+├── release.mjs       # sign a one-file installer release manifest
 ├── test/update.mjs   # plain-Node checks
 └── README.md
 ```
@@ -52,6 +53,22 @@ The signature covers the canonical JSON of the manifest **without** the
   "signature": "base64-ed25519-signature"
 }
 ```
+
+A one-file installer manifest can be produced with the release helper. The key
+is read from `UPDATE_SIGNING_KEY` (base64 of a PKCS8 PEM Ed25519 private key)
+and is never printed:
+
+```bash
+UPDATE_SIGNING_KEY=... \
+node tools/update-poc/release.mjs \
+  --file dist/RayrunBot-setup.exe \
+  --version 1.1.0 --min-version 1.0.0 \
+  --out dist/rayrun-bot.json
+```
+
+The manifest points at the installer basename and its SHA-256. It does not add
+a download URL, freshness window, or an installer runner; those belong to the
+distribution layer.
 
 Validation enforces:
 

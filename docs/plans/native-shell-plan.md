@@ -218,10 +218,12 @@ uninstall 5/5。
   缺失即失败。
 - 下载并校验 zip（必须含 `RayrunBot/Rayrun Bot.exe`），用 NSIS + LZMA 构建，
   导入 PFX 到当前用户证书存储后删除临时 PFX，`signtool sign` 后要求
-  Authenticode `Valid`；只上传签名安装包与 SHA-256 artifact，不发布 npm 或
-  GitHub Release。
+  Authenticode `Valid`；用 `tools/update-poc/release.mjs` 和
+  `UPDATE_SIGNING_KEY` 生成签名的单文件 update manifest，只上传签名安装包、
+  SHA-256 和 manifest artifact，不发布 npm 或 GitHub Release。
 - 尚未运行真实证书/时间戳或真实 1.4–1.7 GB portable zip；契约测试
-  `apps/rayrun-bot-desktop/test/release-workflow.mjs` 已加入。
+  `apps/rayrun-bot-desktop/test/release-workflow.mjs` 与
+  `tools/update-poc/test/update.mjs` 已覆盖。
 
 ## 5. 安全不变量
 

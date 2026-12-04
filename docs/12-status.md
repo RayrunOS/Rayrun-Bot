@@ -141,10 +141,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   失败关闭；Windows CI 用自签名证书签 fixture 并通过 verify（run
   `47366048157`；真实证书/时间戳未配置）。新增
   `.github/workflows/release-installer.yml`：仅手动触发，输入 portable zip
-  的 HTTPS URL/SHA-256/版本，要求 `WINDOWS_CERT_PFX_BASE64` 与
-  `WINDOWS_CERT_PASSWORD`，缺失即失败；下载校验后 LZMA 构建、导入 PFX
-  后删除临时文件、签名并验证、只上传签名安装包与 SHA-256；真实证书/输入
-  尚未运行。契约测试 `release-workflow` 6/6。
+  的 HTTPS URL/SHA-256/版本/min_version，要求 `WINDOWS_CERT_PFX_BASE64`、
+  `WINDOWS_CERT_PASSWORD` 与 `UPDATE_SIGNING_KEY`，缺失即失败；下载校验后
+  LZMA 构建、导入 PFX 后删除临时文件、签名并验证、用
+  `tools/update-poc/release.mjs` 生成签名单文件 update manifest，只上传
+  签名安装包、SHA-256 与 manifest；真实证书/输入尚未运行。契约测试
+  `release-workflow` 7/7，update-poc 14/14。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

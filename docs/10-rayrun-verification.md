@@ -1003,7 +1003,8 @@
   verify（run `47366048157`，`Valid Signature verified`），真实证书与时间戳
   未配置。`.github/workflows/release-installer.yml` 提供手动 release-only
   流程（portable zip URL/SHA-256、签名 secrets、LZMA、PFX 导入/删除、
-  signtool verify、只上传签名 artifact）；契约测试 6/6，尚未用真实证书或
+  signtool verify、`tools/update-poc/release.mjs` 生成签名单文件 manifest、
+  只上传签名 artifact）；契约测试 7/7、update-poc 14/14，尚未用真实证书或
   真实 portable zip 运行。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease

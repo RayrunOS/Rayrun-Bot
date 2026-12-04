@@ -32,6 +32,7 @@ check('validates the HTTPS zip, SHA-256 and signing secrets before building', ()
   assert.match(workflow, /portable_url must be https/)
   assert.match(workflow, /portable_sha256 must be 64 hex characters/)
   assert.match(workflow, /WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD must be configured/)
+  assert.match(workflow, /UPDATE_SIGNING_KEY must be configured/)
   assert.match(workflow, /Invoke-WebRequest/)
   assert.match(workflow, /Get-FileHash \$zip -Algorithm SHA256/)
   assert.match(workflow, /portable zip SHA-256 mismatch/)
@@ -56,6 +57,15 @@ check('builds, signs, verifies and uploads only the signed artifact', () => {
   assert.match(workflow, /actions\/upload-artifact@v4/)
   assert.match(workflow, /if-no-files-found: error/)
   assert.match(workflow, /RayrunBot-setup\.exe\.sha256/)
+})
+
+check('signs a one-file update manifest with the update key', () => {
+  assert.match(workflow, /min_version:/)
+  assert.match(workflow, /secrets\.UPDATE_SIGNING_KEY/)
+  assert.match(workflow, /tools\/update-poc\/release\.mjs/)
+  assert.match(workflow, /--min-version \$env:MIN_VERSION/)
+  assert.match(workflow, /--key-env UPDATE_SIGNING_KEY/)
+  assert.match(workflow, /RayrunBot-setup\.exe\.manifest\.json/)
 })
 
 check('does not publish npm or ask for repository write access', () => {

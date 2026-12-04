@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -17,6 +18,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   UpdateError,
   canonicalize,
@@ -25,6 +27,10 @@ import {
   validateManifest,
 } from '../manifest.mjs'
 import { applyUpdate, currentVersion, readState, rollback, stageUpdate } from '../apply.mjs'
+import { createReleaseManifest } from '../release.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const releaseCli = join(here, '..', 'release.mjs')
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')
 const otherKeys = generateKeyPairSync('ed25519')
@@ -395,6 +401,61 @@ test('rejects rollback without a previous version and a state mismatch', () => {
         }),
       'E_STATE',
     )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('creates a signed one-file installer release manifest', () => {
+  const root = tempDir()
+  try {
+    const file = join(root, 'RayrunBot-setup.exe')
+    writeFileSync(file, 'installer')
+    const manifest = createReleaseManifest({
+      file,
+      version: '1.1.0',
+      minVersion: '1.0.0',
+      key: privateKey,
+    })
+    assert.equal(manifest.app, 'rayrun-bot')
+    assert.equal(manifest.files[0].path, 'RayrunBot-setup.exe')
+    assert.equal(manifest.files[0].sha256, sha256('installer'))
+    assert.doesNotThrow(() => validateManifest(manifest, {
+      app: 'rayrun-bot',
+      installedVersion: '1.0.0',
+      publicKey,
+    }))
+    const tampered = {
+      ...manifest,
+      files: [{ ...manifest.files[0], sha256: '0'.repeat(64) }],
+    }
+    expectCode(() => validateManifest(tampered, { app: 'rayrun-bot', publicKey }), 'E_SIGNATURE')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('the release CLI signs from an environment key', () => {
+  const root = tempDir()
+  try {
+    const file = join(root, 'RayrunBot-setup.exe')
+    const out = join(root, 'rayrun-bot.json')
+    writeFileSync(file, 'installer')
+    const key = Buffer.from(privateKey.export({ type: 'pkcs8', format: 'pem' })).toString('base64')
+    const result = spawnSync(process.execPath, [
+      releaseCli,
+      '--file', file,
+      '--version', '1.1.0',
+      '--min-version', '1.0.0',
+      '--out', out,
+    ], { env: { ...process.env, UPDATE_SIGNING_KEY: key }, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    const manifest = JSON.parse(readFileSync(out, 'utf8'))
+    assert.doesNotThrow(() => validateManifest(manifest, {
+      app: 'rayrun-bot',
+      installedVersion: '1.0.0',
+      publicKey,
+    }))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

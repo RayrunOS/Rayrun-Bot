@@ -86,11 +86,12 @@ installer.
 
 `.github/workflows/release-installer.yml` is manual-only. It takes a HTTPS URL
 and SHA-256 of a zip containing `RayrunBot/Rayrun Bot.exe`, plus a version and
-an optional timestamp URL. It requires the `WINDOWS_CERT_PFX_BASE64` and
-`WINDOWS_CERT_PASSWORD` repository secrets, imports the PFX into the runner's
-certificate store, deletes the temporary PFX, builds with LZMA, signs and
-verifies the installer, and uploads only the signed installer plus its SHA-256.
-It does not publish npm or a GitHub Release.
+an optional timestamp URL. It requires the `WINDOWS_CERT_PFX_BASE64`,
+`WINDOWS_CERT_PASSWORD` and `UPDATE_SIGNING_KEY` repository secrets, imports
+the PFX into the runner's certificate store, deletes the temporary PFX, builds
+with LZMA, signs and verifies the installer, generates a signed one-file update
+manifest with `tools/update-poc/release.mjs`, and uploads the signed installer,
+its SHA-256, and the manifest. It does not publish npm or a GitHub Release.
 
 Contract checks: `node apps/rayrun-bot-desktop/test/release-workflow.mjs`.
 

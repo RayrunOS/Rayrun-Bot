@@ -4,6 +4,7 @@
 # Required repository secrets:
 #   WINDOWS_CERT_PFX_BASE64  base64 of the code-signing PFX
 #   WINDOWS_CERT_PASSWORD    PFX password
+#   UPDATE_SIGNING_KEY       base64 of an Ed25519 PKCS8 PEM private key
 #
 # The portable zip must contain RayrunBot/Rayrun Bot.exe and the pinned
 # resources/plugins tarballs. The workflow refuses to run without the signing
@@ -27,6 +28,11 @@ on:
         description: Installer DisplayVersion
         required: true
         type: string
+      min_version:
+        description: Minimum installed version allowed by the update manifest
+        required: true
+        type: string
+        default: '0.0.0'
       timestamp_url:
         description: Optional RFC 3161 timestamp URL
         required: false
@@ -57,11 +63,15 @@ jobs:
         env:
           CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           PORTABLE_URL: ${{ inputs.portable_url }}
           PORTABLE_SHA256: ${{ inputs.portable_sha256 }}
         run: |
           if (-not $env:CERT_PFX_BASE64 -or -not $env:CERT_PFX_PASSWORD) {
             throw "WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD must be configured"
+          }
+          if (-not $env:UPDATE_SIGNING_KEY) {
+            throw "UPDATE_SIGNING_KEY must be configured"
           }
           if ($env:PORTABLE_URL -notmatch '^https://') {
             throw "portable_url must be https"
@@ -118,7 +128,9 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ inputs.version }}
+          MIN_VERSION: ${{ inputs.min_version }}
           TIMESTAMP_URL: ${{ inputs.timestamp_url }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
           $source = Join-Path $env:RUNNER_TEMP 'portable\RayrunBot'
           $outDir = Join-Path $env:RUNNER_TEMP 'out'
@@ -142,7 +154,9 @@ jobs:
           }
           $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  RayrunBot-setup.exe" | Set-Content -Path "$out.sha256" -Encoding ascii
-          Get-Item $out, "$out.sha256" | Select-Object FullName, Length
+          node tools/update-poc/release.mjs --file $out --version $env:VERSION --min-version $env:MIN_VERSION --out "$out.manifest.json" --key-env UPDATE_SIGNING_KEY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item $out, "$out.sha256", "$out.manifest.json" | Select-Object FullName, Length
       - name: Upload the signed installer
         uses: actions/upload-artifact@v4
         with:
@@ -150,5 +164,6 @@ jobs:
           path: |
             ${{ runner.temp }}/out/RayrunBot-setup.exe
             ${{ runner.temp }}/out/RayrunBot-setup.exe.sha256
+            ${{ runner.temp }}/out/RayrunBot-setup.exe.manifest.json
           if-no-files-found: error
           retention-days: 14
