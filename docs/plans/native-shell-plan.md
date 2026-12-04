@@ -225,6 +225,18 @@ uninstall 5/5。
   `apps/rayrun-bot-desktop/test/release-workflow.mjs` 与
   `tools/update-poc/test/update.mjs` 已覆盖。
 
+### 4.7 App 更新消费者原型（2026-12-05）
+
+- `apps/rayrun-bot-desktop/update/consumer.mjs`：校验调用方提供的签名
+  manifest（公钥由调用方固定），只允许 HTTPS 下载并校验 SHA-256，必须注入
+  经用户批准的 installer runner；记录 current/previous，回滚时运行上一版
+  installer。没有自动下载、自动运行或 UI。
+- 原型从 `tools/update-poc/manifest.mjs` 导入校验内核；App 打包前必须把
+  内核纳入 `resources/app` 或把 kernel 移到 app 内，当前未接。真实公钥、
+  更新源和设置页入口仍未配置。
+- 测试：`update-consumer` 7/7，覆盖签名/版本/篡改、HTTPS、哈希、runner
+  缺失、失败不写 state 和回滚。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
@@ -282,5 +294,6 @@ uninstall 5/5。
    alpha.8 已发布，`?setup=1` 在 npm 路径也生效。
 5. （进行中，2026-12-05）S3 未签名 NSIS 原型已构建，Windows 11 VM
    安装/卸载通过；`windows-latest` CI 与 release-only 签名 workflow 已加入，
-   自签名 fixture 通过；下一步是真实证书/时间戳、真实 portable 输入、更新源
-   与回滚。
+   自签名 fixture 通过；App 更新消费者原型（manifest 校验、HTTPS 下载、显式
+   runner、state/回滚）已加入；下一步是真实证书/时间戳、真实 portable 输入、
+   固定公钥与更新源。

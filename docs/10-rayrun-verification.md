@@ -1005,8 +1005,10 @@
   流程（portable zip URL/SHA-256、签名 secrets、LZMA、PFX 导入/删除、
   signtool verify、`tools/update-poc/release.mjs` 生成签名单文件 manifest、
   只上传签名 artifact）；契约测试 7/7、update-poc 14/14，尚未用真实证书或
-  真实 portable zip 运行。原型文件在 `/tmp/bot/nsis-*` 与
-  `/home/hjyu/installer-build/`，不入库。
+  真实 portable zip 运行。`apps/rayrun-bot-desktop/update/consumer.mjs`
+  增加 App 侧消费者原型：签名 manifest 校验、HTTPS 下载/哈希、必须注入经用户
+  批准的 runner、current/previous state 与回滚；测试 7/7，未接真实公钥/更新源/
+  UI。原型文件在 `/tmp/bot/nsis-*` 与 `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry

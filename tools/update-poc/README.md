@@ -99,6 +99,16 @@ the directory rename removes the new version and leaves the old state.
 `rollback` switches `current` back to `previous`, writes the state first, then
 removes the failed version directory.
 
+## App consumer prototype
+
+`apps/rayrun-bot-desktop/update/consumer.mjs` imports `manifest.mjs` and
+implements the installer-side consumer: verify a signed one-file manifest,
+download over HTTPS with a SHA-256 check, require an injected user-approved
+installer runner, record current/previous state, and run the previous
+installer to roll back. It is not wired to the app UI or a real update source,
+and the portable app must include this kernel in `resources/app` before it can
+ship.
+
 ## What this does not cover
 
 - HTTP download, manifest freshness, mirrors, retries and rate limits;

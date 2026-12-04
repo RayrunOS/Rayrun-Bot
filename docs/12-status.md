@@ -102,7 +102,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow 已加入（未以真实证书运行）；新建电脑的显式费用确认、真实签名/更新待做 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow 与更新消费者原型已加入（未以真实证书/公钥运行）；新建电脑的显式费用确认、真实签名/更新源待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -146,7 +146,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   LZMA 构建、导入 PFX 后删除临时文件、签名并验证、用
   `tools/update-poc/release.mjs` 生成签名单文件 update manifest，只上传
   签名安装包、SHA-256 与 manifest；真实证书/输入尚未运行。契约测试
-  `release-workflow` 7/7，update-poc 14/14。
+  `release-workflow` 7/7，update-poc 14/14。新增
+  `apps/rayrun-bot-desktop/update/consumer.mjs`：校验签名 manifest、只允许
+  HTTPS 下载并校验 SHA-256、必须注入经用户批准的 runner，记录
+  current/previous 并可运行上一版 installer 回滚；`update-consumer` 7/7。
+  未接真实公钥、更新源、UI；打包前需把 update kernel 纳入 `resources/app`。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

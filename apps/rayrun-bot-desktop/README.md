@@ -12,8 +12,11 @@ bot behavior. This is a **spike**, not a released app.
 
 Current state: S2 shell integration and the real Rayrun account flow (Setup,
 first turn, approval Deny/Allow, token checks) passed on Windows 11; S3 has an
-unsigned NSIS prototype that installs and uninstalls on the test VM. Signing,
-updates and rollback are still open; see [`installer/README.md`](installer/README.md).
+unsigned NSIS prototype that installs and uninstalls on the test VM, a signing
+hook, and an update-consumer prototype (`update/consumer.mjs`) with signed
+manifest verification, HTTPS download, and rollback. A real certificate,
+pinned public key, update source and UI are still open; see
+[`installer/README.md`](installer/README.md).
 The shell owns a DSH home
 under the app data directory, installs the pinned `dsh-rayrun-computer` and
 `dsh-rayrun-bots` into its web profile, and starts an installed DSH web host with
