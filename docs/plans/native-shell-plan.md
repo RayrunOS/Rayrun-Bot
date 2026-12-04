@@ -237,6 +237,18 @@ uninstall 5/5。
 - 测试：`update-consumer` 7/7，覆盖签名/版本/篡改、HTTPS、哈希、runner
   缺失、失败不写 state 和回滚。
 
+### 4.8 只读更新检查（2026-12-05）
+
+- `apps/rayrun-bot-desktop/update/check.mjs` 获取并校验 HTTPS 签名 manifest，
+  只返回状态（`up-to-date` / `available` / `required`）、当前/目标/最低版本、
+  安装包名、大小和签名状态；不下载、不运行安装包。
+- 壳的 `Help > Check for updates` 是用户触发的只读入口，动态加载检查模块；
+  需要 `RAYRUN_UPDATE_MANIFEST_URL` 和公钥文件 `update/public-key.pem`
+  （可用 `RAYRUN_UPDATE_PUBLIC_KEY_FILE` 覆盖），缺失时只显示未配置提示。
+  没有自动检查、遥测或自动安装。
+- 测试：`update-check` 4/4。真实公钥、更新源和 Settings/菜单文案尚未配置；
+  便携包打包前仍需把 update kernel 纳入 `resources/app`。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
@@ -295,5 +307,5 @@ uninstall 5/5。
 5. （进行中，2026-12-05）S3 未签名 NSIS 原型已构建，Windows 11 VM
    安装/卸载通过；`windows-latest` CI 与 release-only 签名 workflow 已加入，
    自签名 fixture 通过；App 更新消费者原型（manifest 校验、HTTPS 下载、显式
-   runner、state/回滚）已加入；下一步是真实证书/时间戳、真实 portable 输入、
-   固定公钥与更新源。
+   runner、state/回滚）与只读 `Help > Check for updates` 已加入；下一步是
+   真实证书/时间戳、真实 portable 输入、固定公钥与更新源。

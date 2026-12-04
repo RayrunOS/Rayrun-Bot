@@ -1008,7 +1008,11 @@
   真实 portable zip 运行。`apps/rayrun-bot-desktop/update/consumer.mjs`
   增加 App 侧消费者原型：签名 manifest 校验、HTTPS 下载/哈希、必须注入经用户
   批准的 runner、current/previous state 与回滚；测试 7/7，未接真实公钥/更新源/
-  UI。原型文件在 `/tmp/bot/nsis-*` 与 `/home/hjyu/installer-build/`，不入库。
+  UI。`apps/rayrun-bot-desktop/update/check.mjs` 与壳
+  `Help > Check for updates` 提供只读检查：HTTPS 签名 manifest、版本/最低版本、
+  安装包名/大小/签名状态，不下载/不安装；需要 `RAYRUN_UPDATE_MANIFEST_URL` 与
+  `update/public-key.pem`，缺失时提示未配置；测试 4/4。原型文件在
+  `/tmp/bot/nsis-*` 与 `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry

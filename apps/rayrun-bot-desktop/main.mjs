@@ -1,7 +1,7 @@
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { stopUsedComputers } from './cleanup.mjs'
 import { startDshWeb } from './host.mjs'
 import { redactToken } from './log.mjs'
@@ -22,6 +22,72 @@ const log = (...parts) => {
 }
 
 let host
+
+function sizeText(bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'size unknown'
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KiB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
+}
+
+async function checkForUpdates() {
+  const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const show = (options) => (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))
+  const manifestUrl = process.env.RAYRUN_UPDATE_MANIFEST_URL
+  const keyFile = process.env.RAYRUN_UPDATE_PUBLIC_KEY_FILE || path.join(root, 'update', 'public-key.pem')
+  if (!manifestUrl || !existsSync(keyFile)) {
+    await show({
+      type: 'info',
+      title: 'Updates',
+      message: 'Update checks are not configured',
+      detail: 'Set RAYRUN_UPDATE_MANIFEST_URL and provide update/public-key.pem.',
+    })
+    return
+  }
+  try {
+    // Dynamic import keeps a portable directory without the update kernel
+    // usable; the check reports the packaging gap when clicked.
+    const { checkForUpdate } = await import('./update/check.mjs')
+    const result = await checkForUpdate({
+      manifestUrl,
+      publicKey: readFileSync(keyFile, 'utf8'),
+      currentVersion: app.getVersion(),
+    })
+    if (result.status === 'up-to-date') {
+      await show({
+        type: 'info',
+        title: 'Updates',
+        message: 'Rayrun Bot is up to date',
+        detail: `Current version ${result.currentVersion}. Signature verified.`,
+      })
+      return
+    }
+    const required = result.status === 'required'
+    await show({
+      type: 'info',
+      title: 'Updates',
+      message: required ? `Version ${result.version} is required` : `Version ${result.version} is available`,
+      detail: `Current version ${result.currentVersion}; minimum ${result.minVersion}; installer ${result.fileName} (${sizeText(result.size)}). Signature verified. This check does not download or install.`,
+    })
+  } catch (error) {
+    log('update check failed', String(error?.message ?? error))
+    await show({
+      type: 'error',
+      title: 'Update check failed',
+      message: 'Could not check for updates',
+      detail: String(error?.message ?? error),
+    })
+  }
+}
+
+function buildMenu() {
+  const template = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    { label: 'File', submenu: [{ role: 'quit' }] },
+    { role: 'editMenu' },
+    { label: 'Help', submenu: [{ label: 'Check for updates', click: () => { void checkForUpdates() } }] },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -73,6 +139,7 @@ function managedPluginSpecs() {
 
 async function boot() {
   if (process.argv.includes('--uninstall-cleanup')) return runUninstallCleanup()
+  buildMenu()
   const window = createWindow()
   const command = findDshCommand({ bundled: bundledDshPath() })
   if (!command) {

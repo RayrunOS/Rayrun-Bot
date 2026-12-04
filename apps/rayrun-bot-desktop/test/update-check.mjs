@@ -1,0 +1,126 @@
+/**
+ * Read-only update check. No network or Electron.
+ *
+ *   node apps/rayrun-bot-desktop/test/update-check.mjs
+ */
+import assert from 'node:assert/strict'
+import { generateKeyPairSync } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createReleaseManifest } from '../../../tools/update-poc/release.mjs'
+import { checkForUpdate, MAX_MANIFEST_BYTES } from '../update/check.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const appRoot = path.resolve(here, '..')
+const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+const roots = []
+
+function tempRoot() {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-update-check-'))
+  roots.push(root)
+  return root
+}
+
+function manifestFor(version = '1.1.0', minVersion = '1.0.0') {
+  const root = tempRoot()
+  const file = path.join(root, 'RayrunBot-setup.exe')
+  writeFileSync(file, 'installer')
+  return createReleaseManifest({ file, version, minVersion, key: privateKey })
+}
+
+function response(manifest) {
+  return async () => new Response(JSON.stringify(manifest))
+}
+
+const checks = []
+const check = (name, fn) => checks.push({ name, fn })
+
+check('reports an available signed update with size', async () => {
+  const manifest = manifestFor()
+  const result = await checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.0.0',
+    fetchImpl: response(manifest),
+  })
+  assert.equal(result.status, 'available')
+  assert.equal(result.version, '1.1.0')
+  assert.equal(result.minVersion, '1.0.0')
+  assert.equal(result.fileName, 'RayrunBot-setup.exe')
+  assert.equal(result.size, 'installer'.length)
+  assert.equal(result.signatureValid, true)
+})
+
+check('reports up to date and a required minimum', async () => {
+  const manifest = manifestFor()
+  assert.equal((await checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.1.0',
+    fetchImpl: response(manifest),
+  })).status, 'up-to-date')
+  assert.equal((await checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '0.9.0',
+    fetchImpl: response(manifest),
+  })).status, 'required')
+})
+
+check('rejects a bad signature, non-HTTPS URL, oversized manifest and HTTP failure', async () => {
+  const manifest = manifestFor()
+  await assert.rejects(() => checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.0.0',
+    fetchImpl: response({ ...manifest, files: [{ ...manifest.files[0], sha256: '0'.repeat(64) }] }),
+  }), /signature/)
+  await assert.rejects(() => checkForUpdate({
+    manifestUrl: 'http://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.0.0',
+    fetchImpl: response(manifest),
+  }), /https/)
+  await assert.rejects(() => checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.0.0',
+    fetchImpl: async () => new Response('x'.repeat(MAX_MANIFEST_BYTES + 1)),
+  }), /too large/)
+  await assert.rejects(() => checkForUpdate({
+    manifestUrl: 'https://updates.example/rayrun-bot.json',
+    publicKey,
+    currentVersion: '1.0.0',
+    fetchImpl: async () => new Response('nope', { status: 500 }),
+  }), /fetch failed/)
+})
+
+check('the shell menu exposes a read-only check without download or install', () => {
+  const main = readFileSync(path.join(appRoot, 'main.mjs'), 'utf8')
+  assert.match(main, /Check for updates/)
+  assert.match(main, /checkForUpdate/)
+  assert.match(main, /RAYRUN_UPDATE_MANIFEST_URL/)
+  assert.match(main, /RAYRUN_UPDATE_PUBLIC_KEY_FILE/)
+  assert.match(main, /dialog\.showMessageBox/)
+  assert.doesNotMatch(main, /downloadInstaller|applyInstallerUpdate|rollbackInstaller/)
+})
+
+let failed = 0
+try {
+  for (const { name, fn } of checks) {
+    try {
+      await fn()
+      console.log(`ok   ${name}`)
+    } catch (error) {
+      failed += 1
+      console.log(`FAIL ${name}`)
+      console.log(`     ${error?.stack ?? error}`)
+    }
+  }
+} finally {
+  for (const root of roots) rmSync(root, { recursive: true, force: true })
+}
+console.log(`${checks.length - failed}/${checks.length} update check checks passed`)
+if (failed) process.exitCode = 1

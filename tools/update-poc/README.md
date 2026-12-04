@@ -105,9 +105,11 @@ removes the failed version directory.
 implements the installer-side consumer: verify a signed one-file manifest,
 download over HTTPS with a SHA-256 check, require an injected user-approved
 installer runner, record current/previous state, and run the previous
-installer to roll back. It is not wired to the app UI or a real update source,
-and the portable app must include this kernel in `resources/app` before it can
-ship.
+installer to roll back. `apps/rayrun-bot-desktop/update/check.mjs` adds the
+read-only path: fetch a signed manifest, report version/size/signature status,
+and never download or run an installer. Neither is wired to a real update
+source, and the portable app must include this kernel in `resources/app` before
+it can ship.
 
 ## What this does not cover
 

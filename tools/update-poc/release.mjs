@@ -36,13 +36,14 @@ export function createReleaseManifest({
   if (!key || key.type !== 'private') fail('an Ed25519 private key is required.')
   const name = manifestPath ?? basename(file)
   if (!FILE_NAME.test(name)) fail('manifest file name is unsafe.')
-  const sha256 = createHash('sha256').update(readFileSync(file)).digest('hex')
+  const content = readFileSync(file)
+  const sha256 = createHash('sha256').update(content).digest('hex')
   const manifest = signManifest({
     schema: 1,
     app,
     version,
     minVersion,
-    files: [{ path: name, sha256 }],
+    files: [{ path: name, sha256, size: content.length }],
   }, key)
   validateManifest(manifest, { app, publicKey: createPublicKey(key) })
   return manifest

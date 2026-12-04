@@ -420,6 +420,7 @@ test('creates a signed one-file installer release manifest', () => {
     assert.equal(manifest.app, 'rayrun-bot')
     assert.equal(manifest.files[0].path, 'RayrunBot-setup.exe')
     assert.equal(manifest.files[0].sha256, sha256('installer'))
+    assert.equal(manifest.files[0].size, 'installer'.length)
     assert.doesNotThrow(() => validateManifest(manifest, {
       app: 'rayrun-bot',
       installedVersion: '1.0.0',
