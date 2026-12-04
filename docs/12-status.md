@@ -102,7 +102,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；新建电脑的显式费用确认、签名/更新待做 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow 已加入（未以真实证书运行）；新建电脑的显式费用确认、真实签名/更新待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -139,7 +139,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   安装包 83,358 B）。新增 `installer/sign.mjs`：证书在用户证书存储中，
   `signtool sign` 后必须 `signtool verify /pa /all` 成功，否则删除安装包并
   失败关闭；Windows CI 用自签名证书签 fixture 并通过 verify（run
-  `47366048157`；真实证书/时间戳未配置）。
+  `47366048157`；真实证书/时间戳未配置）。新增
+  `.github/workflows/release-installer.yml`：仅手动触发，输入 portable zip
+  的 HTTPS URL/SHA-256/版本，要求 `WINDOWS_CERT_PFX_BASE64` 与
+  `WINDOWS_CERT_PASSWORD`，缺失即失败；下载校验后 LZMA 构建、导入 PFX
+  后删除临时文件、签名并验证、只上传签名安装包与 SHA-256；真实证书/输入
+  尚未运行。契约测试 `release-workflow` 6/6。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

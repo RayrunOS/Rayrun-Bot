@@ -1001,7 +1001,10 @@
   证书在用户证书存储中，`signtool sign` 后必须 `signtool verify /pa /all`
   成功，否则删除安装包并失败关闭；Windows CI 用自签名证书签 fixture 并通过
   verify（run `47366048157`，`Valid Signature verified`），真实证书与时间戳
-  未配置。原型文件在 `/tmp/bot/nsis-*` 与
+  未配置。`.github/workflows/release-installer.yml` 提供手动 release-only
+  流程（portable zip URL/SHA-256、签名 secrets、LZMA、PFX 导入/删除、
+  signtool verify、只上传签名 artifact）；契约测试 6/6，尚未用真实证书或
+  真实 portable zip 运行。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit

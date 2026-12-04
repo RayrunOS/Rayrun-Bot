@@ -210,6 +210,19 @@ uninstall 5/5。
   manifest 与回滚（内核原型在 `tools/update-poc`）、MSIX/macOS、全新干净机
   验收。原型安装包不入库，也不对外分发。
 
+### 4.6 Release-only 签名 workflow（2026-12-05）
+
+- `.github/workflows/release-installer.yml` 仅 `workflow_dispatch`，不接
+  push/PR；输入 portable zip 的 HTTPS URL、SHA-256、版本和可选 timestamp
+  URL，要求 secrets `WINDOWS_CERT_PFX_BASE64` 与 `WINDOWS_CERT_PASSWORD`，
+  缺失即失败。
+- 下载并校验 zip（必须含 `RayrunBot/Rayrun Bot.exe`），用 NSIS + LZMA 构建，
+  导入 PFX 到当前用户证书存储后删除临时 PFX，`signtool sign` 后要求
+  Authenticode `Valid`；只上传签名安装包与 SHA-256 artifact，不发布 npm 或
+  GitHub Release。
+- 尚未运行真实证书/时间戳或真实 1.4–1.7 GB portable zip；契约测试
+  `apps/rayrun-bot-desktop/test/release-workflow.mjs` 已加入。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
@@ -230,7 +243,8 @@ uninstall 5/5。
   不复制 `dsh-rayrun-computer` 源码。
 - 安装器只从固定 HTTPS 源取产物并校验签名/哈希；失败回滚。
 - S3 原型用 NSIS 3 做每用户安装，源码在 `apps/rayrun-bot-desktop/installer/`；
-  签名证书、Windows 构建机/CI 和更新源仍未决。
+  `release-installer.yml` 提供手动 release-only 签名流程，但真实证书、
+  时间戳和更新源仍未决。
 
 ## 7. 验收标准
 
@@ -249,7 +263,8 @@ uninstall 5/5。
 | Electron vs Tauri | 安装体积、WebView 兼容、维护成本 | 已选 Electron（S0/S1 spike） |
 | DSH npm 包固定版本 | 运行时和插件兼容 | 已固定 0.2.2-rc.5 |
 | 安装器技术（NSIS/MSIX） | 维护成本、安装体验 | 原型用 NSIS；MSIX 后置 |
-| Windows 构建机/CI 与签名证书 | 能否发行 | S3 前 |
+| Windows 构建 CI | 能否构建 | GitHub `windows-latest` 已加入 |
+| 签名证书与时间戳 | 能否发行 | S3 |
 | 自动更新源与回滚 | 普通用户升级 | S3 |
 | macOS 是否同期 | 范围 | S4 |
 | DSH 官方 Desktop 修复后是否回归 B1 | 产品路线 | 上游有稳定版后复审 |
@@ -259,9 +274,11 @@ uninstall 5/5。
 1. （完成）建 `apps/rayrun-bot-desktop/` 最小 Electron 壳（S0）。
 2. （完成）在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
 3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；DSH runtime 已随便携
-   目录分发，插件也随包 tarball 本地安装；签名安装器仍未做。
+   目录分发，插件也随包 tarball 本地安装；签名安装器发布仍未做。
 4. （完成，2026-12-04）S2 受管 DSH_HOME/profile、首启 Setup、脱敏日志与真实
    Rayrun 账号向导/审批 Deny/Allow 已验证；新建电脑的显式费用确认未走。
    alpha.8 已发布，`?setup=1` 在 npm 路径也生效。
-5. （进行中，2026-12-04）S3 未签名 NSIS 原型已构建，Windows 11 VM
-   安装/卸载通过；下一步是 Windows 构建机/CI、代码签名、更新源与回滚。
+5. （进行中，2026-12-05）S3 未签名 NSIS 原型已构建，Windows 11 VM
+   安装/卸载通过；`windows-latest` CI 与 release-only 签名 workflow 已加入，
+   自签名 fixture 通过；下一步是真实证书/时间戳、真实 portable 输入、更新源
+   与回滚。

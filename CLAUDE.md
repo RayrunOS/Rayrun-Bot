@@ -178,6 +178,7 @@ node apps/rayrun-bot-desktop/test/host.mjs
 node apps/rayrun-bot-desktop/test/cleanup.mjs
 node apps/rayrun-bot-desktop/test/uninstall.mjs
 node apps/rayrun-bot-desktop/test/installer.mjs
+node apps/rayrun-bot-desktop/test/release-workflow.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 ```
@@ -187,7 +188,7 @@ node tools/rayrun-deploy/test/contract.mjs
 - 绝不为了让改动通过而削弱或删除安全测试；修行为，或说明为什么测试本身错了。
 - 实时集成测试需要真实 Rayrun 凭据，绝不在 CI 运行。
 - 页面变更只做语法/契约检查不算打通；v0.1 没有浏览器测试框架，手工 golden path 见 `docs/plans/client-plan.md`。
-- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约；`windows-checks` job 在 `windows-latest` 上安装 NSIS 并编译 fixture 安装包，只做安装器契约/构建检查，不签名、不上传产物。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
+- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约；`windows-checks` job 在 `windows-latest` 上安装 NSIS、编译 fixture 安装包并用自签名证书验证签名，只做契约/构建检查；`release-installer.yml` 是手动 release-only 流程，要求签名 secrets，不发 npm/Release。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
 - `.github/workflows/publish.yml` 不在 push/PR 上运行。只有 GitHub Release `published` 会发布 `packages/dsh-rayrun-bots`；`workflow_dispatch` 是 dry run。不要把 npm publish 加进 `checks.yml`，也不要配置 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`。
 
 **“完成”的标准：**
@@ -248,7 +249,8 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node apps/rayrun-bot-desktop/test/host.mjs` | 原生壳 `dsh web`：token URL、launcher 选项顺序、DSH_HOME、退出/超时失败关闭、日志脱敏 |
 | `node apps/rayrun-bot-desktop/test/cleanup.mjs` | 卸载 cleanup：只 stop bot 使用的 Running 电脑、去重、无电脑不查询、RPC 失败关闭 |
 | `node apps/rayrun-bot-desktop/test/uninstall.mjs` | 便携卸载契约：默认保留数据、`--purge` 删除、快捷方式、只停包内 DSH、不 destroy、不直连 Rayrun |
-| `node apps/rayrun-bot-desktop/test/installer.mjs` | S3 安装器原型：便携目录/插件 pin 校验、秘密文件名拒绝、makensis 参数、NSIS 每用户/保留数据/不 destroy 契约 |
+| `node apps/rayrun-bot-desktop/test/installer.mjs` | S3 安装器原型：便携目录/插件 pin 校验、秘密文件名拒绝、makensis 参数、签名钩子、NSIS 每用户/保留数据/不 destroy 契约 |
+| `node apps/rayrun-bot-desktop/test/release-workflow.mjs` | release-only 安装器 workflow：手动触发、输入/secret 门、zip 校验、PFX 导入/删除、签名验证、只上传签名产物、不发 npm |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |

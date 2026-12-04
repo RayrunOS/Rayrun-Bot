@@ -1,0 +1,154 @@
+# Builds and signs the Windows installer from a portable directory supplied as
+# a zip. Manual only: this does not publish a release or npm package.
+#
+# Required repository secrets:
+#   WINDOWS_CERT_PFX_BASE64  base64 of the code-signing PFX
+#   WINDOWS_CERT_PASSWORD    PFX password
+#
+# The portable zip must contain RayrunBot/Rayrun Bot.exe and the pinned
+# resources/plugins tarballs. The workflow refuses to run without the signing
+# secrets, checks the zip SHA-256, signs the installer, verifies it with
+# signtool, and uploads only the signed installer plus its SHA-256.
+
+name: Release installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      portable_url:
+        description: HTTPS URL of a zip containing RayrunBot/
+        required: true
+        type: string
+      portable_sha256:
+        description: SHA-256 of the portable zip (64 hex)
+        required: true
+        type: string
+      version:
+        description: Installer DisplayVersion
+        required: true
+        type: string
+      timestamp_url:
+        description: Optional RFC 3161 timestamp URL
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-installer
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and sign the installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate inputs and signing secrets
+        shell: pwsh
+        env:
+          CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          PORTABLE_URL: ${{ inputs.portable_url }}
+          PORTABLE_SHA256: ${{ inputs.portable_sha256 }}
+        run: |
+          if (-not $env:CERT_PFX_BASE64 -or -not $env:CERT_PFX_PASSWORD) {
+            throw "WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD must be configured"
+          }
+          if ($env:PORTABLE_URL -notmatch '^https://') {
+            throw "portable_url must be https"
+          }
+          if ($env:PORTABLE_SHA256 -notmatch '^[0-9A-Fa-f]{64}$') {
+            throw "portable_sha256 must be 64 hex characters"
+          }
+      - name: Download and verify the portable directory
+        shell: pwsh
+        env:
+          PORTABLE_URL: ${{ inputs.portable_url }}
+          PORTABLE_SHA256: ${{ inputs.portable_sha256 }}
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'rayrun-portable.zip'
+          Invoke-WebRequest -Uri $env:PORTABLE_URL -OutFile $zip -UseBasicParsing
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($actual -ne $env:PORTABLE_SHA256.ToUpperInvariant()) {
+            throw "portable zip SHA-256 mismatch"
+          }
+          $root = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive -Path $zip -DestinationPath $root -Force
+          if (!(Test-Path (Join-Path $root 'RayrunBot\Rayrun Bot.exe'))) {
+            throw "zip must contain RayrunBot\Rayrun Bot.exe"
+          }
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value "${env:ProgramFiles(x86)}\NSIS"
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
+      - name: Import the signing certificate
+        shell: pwsh
+        env:
+          CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'rayrun-signing.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_BASE64))
+            $secure = ConvertTo-SecureString $env:CERT_PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $secure
+            Add-Content -Path $env:GITHUB_ENV -Value "RAYRUN_CERT_THUMBPRINT=$($cert.Thumbprint)"
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+          $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $signtool) {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $signtool) { throw "signtool was not found" }
+          Add-Content -Path $env:GITHUB_ENV -Value "RAYRUN_SIGNTOOL=$signtool"
+      - name: Build and sign the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          TIMESTAMP_URL: ${{ inputs.timestamp_url }}
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'portable\RayrunBot'
+          $outDir = Join-Path $env:RUNNER_TEMP 'out'
+          New-Item -ItemType Directory -Force $outDir | Out-Null
+          $out = Join-Path $outDir 'RayrunBot-setup.exe'
+          $args = @(
+            'apps/rayrun-bot-desktop/installer/build.mjs',
+            '--source', $source,
+            '--out', $out,
+            '--version', $env:VERSION,
+            '--compressor', 'lzma',
+            '--signtool', $env:RAYRUN_SIGNTOOL,
+            '--cert-sha1', $env:RAYRUN_CERT_THUMBPRINT
+          )
+          if ($env:TIMESTAMP_URL) { $args += @('--timestamp-url', $env:TIMESTAMP_URL) }
+          & node @args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $signature = Get-AuthenticodeSignature $out
+          if ($signature.Status -ne 'Valid') {
+            throw "Authenticode status: $($signature.Status) $($signature.StatusMessage)"
+          }
+          $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  RayrunBot-setup.exe" | Set-Content -Path "$out.sha256" -Encoding ascii
+          Get-Item $out, "$out.sha256" | Select-Object FullName, Length
+      - name: Upload the signed installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: rayrun-bot-installer-${{ inputs.version }}
+          path: |
+            ${{ runner.temp }}/out/RayrunBot-setup.exe
+            ${{ runner.temp }}/out/RayrunBot-setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
