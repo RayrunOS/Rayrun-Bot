@@ -991,6 +991,14 @@
   `/tmp/bot/suppress-live-evidence.json`（临时文件，不入库）。测试机 destroy
   （HTTP 204），账号回到 1 台 `rayrun-bot` Running；临时 token 文件、
   HOME/DSH、7090 桥已清理。
+- alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
+  `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
+  `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry
+  读到新版本并给出提示，随后 `npm view` 确认 `0.1.1-alpha.8` 可获取，npm
+  `alpha` 指向它、`latest` 仍为 `0.1.0-alpha.0`。下载的 npm tarball SHA-256
+  与本地构建一致（`b59f0c4e…`）。本机 clean `DSH_HOME` 安装两包 **6.5s**
+  （pnpm `reused 2, downloaded 0`），profile 与 `--dump-config` 均含两个
+  bundle。未接 Rayrun，未创建机器。
 - S2 真实账号便携 App E2E（2026-12-04，Windows 11 Enterprise Eval 23H2 VM，
   QEMU/KVM，Electron 44.7.0，便携 `Rayrun Bot`；bots `0.1.1-alpha.7` checkout
   tarball、依赖 `1.3.2`、DSH `0.2.2-rc.5`，生产 `api.rayrunos.com`）：真实
