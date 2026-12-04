@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-03。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-04。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -9,8 +9,8 @@
 ## 1. 一句话状态
 
 本仓库维护两种交付物（ADR-025）：**DSH 插件**（npm `alpha`；本节与 §3 主要描述）和
-**Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，签名
-安装器未发布）。
+**Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，
+含真实账号向导与审批 Deny/Allow E2E（2026-12-04）；签名安装器未发布）。
 
 Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.7` 已通过 `publish.yml` 从
 `v0.1.1-alpha.7` GitHub Prerelease 发布（OIDC，run `47136524905`，tag commit
@@ -100,7 +100,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.7`（run `47136524905`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导/费用确认未完 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；新建电脑的显式费用确认、签名安装器待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -125,6 +125,37 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- S2 真实账号端到端（2026-12-04，Windows 11 VM 便携目录，bots
+  `0.1.1-alpha.7` checkout tarball、依赖 `1.3.2`、DSH `0.2.2-rc.5`、生产
+  API）：真实 Electron 页面经 CDP 驱动；从 Bots setup 横幅进入向导（受管
+  profile 已存在，不是全新首启），
+  Dependency 显示依赖 1.3.2 与 bots alpha.7 Ready；粘贴真实 token 后显示
+  `Connected · balance ¥6.85 · 1 machines`（token 只进本地 DSH vault，未
+  打印）；电脑步骤复用已有 `rayrun-bot`（`dsh-bot@1`）并显示计费文案；第一个
+  bot 保留 primary `Superagent`。首轮 `S2_E2E_OK` 经 cloudHost 返回，详情关联
+  `rayrun-bot`，运行卡显示 `¥0.08/h` 和低余额提示。审批：两条
+  `rayrun.machine.pause` proposal 在机器 Running 时 `approvals.sync` 导入；
+  第一张 Deny → `not_executed`、机器保持 Running，第二张 Allow once → 本地
+  执行 `done`、Rayrun 状态 `Paused`；随后 `machine.action stop` 收尾为
+  `Stopped`，未 destroy。token 检查：连接后 renderer HTML/body、
+  localStorage、sessionStorage 均不含 token，password 输入已移除；shell 日志
+  `token=` 计数 0、长 token 形态计数 0。截图
+  `/tmp/bot/s2-setup-rayrun.png`、`s2-rayrun-connected.png`、
+  `s2-setup-computer.png`、`s2-first-reply2.png`、
+  `s2-approval-pending2.png`、`s2-approval-denied.png`、
+  `s2-approval-allowed.png`、`s2-final.png`、`logcheck2.png`（临时文件，
+  不入库）。已知缺口：电脑卡把 Paused 与 Stopped 都显示为 `sleeping`；新建
+  电脑的显式费用确认未走。审批轮询缺口已于同日修复并复验，见下一条。
+- 审批轮询保持重试（2026-12-04，client + 契约测试 + Windows VM 复验）：
+  `approvals.sync` 改为 best-effort（失败不影响 `approvals.list`），轮询不再在
+  首次失败时 `clearInterval`；电脑 sleeping 或 Rayrun 尚未连接时下一 tick
+  继续。`client-contract` 新增两条断言。重建 bots checkout tarball
+  （SHA-256 `df414823…`，未发布 npm）并替换 VM 便携包
+  `resources/plugins` 后，用全新受管 profile 重走真实账号 Setup；首轮后新的
+  `rayrun.machine.pause` proposal 在 **9s 内自动出现在页面**，未刷新页面；
+  三张 pending 卡（两张上一 profile 遗留 + 新卡）全部 Deny，机器 `Stopped`。
+  截图 `/tmp/bot/s2fix-poll-auto-cards.png`、`s2fix-final.png`、
+  `vm-download-fix.png`（临时文件，不入库）。全量 `npm test` 43/43。
 - D-S1a Windows 11 VM（2026-12-03，QEMU 8.2.2/KVM，部分通过）：客户机 Windows 11
   Enterprise Evaluation 23H2 build 22631.2428（3 GiB/4 vCPU/64 GiB）；DSH 桌面
   `0.2.2-rc.5` 用 `/S` 静默安装成功，首次启动初始化
@@ -1367,8 +1398,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   失败关闭，不回退到已安装 DSH。两个插件也随包（`resources/plugins` tarball）
   本地安装（alpha.6 1.8s；alpha.7 1.5s），首启直接进入 Setup。便携卸载默认 stop bot 使用的 Running
   云电脑（不 destroy），可 `--purge` 删数据或 `--no-cloud` 跳过云操作。真实
-  Rayrun 账号的向导与费用确认、token 不进 renderer 的实测、签名安装器/自动更新
-  仍未完成。计划见 [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
+  Rayrun 账号的向导与审批 Deny/Allow、token 不进 renderer 的实测已通过
+  （2026-12-04，复用已有电脑）；新建电脑的显式费用确认、签名安装器/自动更新
+  仍未完成。审批同步轮询的失败重试已于 2026-12-04 修复并复验。计划见
+  [原生壳计划](plans/native-shell-plan.md) §4.2–4.4。
 - 发送响应前的合盖窗口：`session.send` 只在 bot 空闲的 detached/cloudHost 回合等到
   task attach；请求尚未到达本地 host、HTTP 响应尚未返回，或消息排在运行回合后面时，
   合盖仍可能丢这一轮。产品保证边界是“收到发送成功响应之后”。

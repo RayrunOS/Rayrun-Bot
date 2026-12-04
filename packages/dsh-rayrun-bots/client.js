@@ -3133,7 +3133,7 @@ window.__ModuleLoader__.load({
           if (running) return
           running = true
           try {
-            await hostRpc('approvals.sync', { botId: selected.id })
+            await hostRpc('approvals.sync', { botId: selected.id }).catch(() => null)
             if (cancelled) return
             await hostRpc('routines.sync', { botId: selected.id }).catch(() => null)
             if (cancelled) return
@@ -3194,7 +3194,8 @@ window.__ModuleLoader__.load({
               // Keep the current roster; the next poll retries it.
             }
           } catch {
-            if (timer) clearInterval(timer)
+            // Keep polling: sync can fail while the machine sleeps or before
+            // Rayrun is connected; a later tick retries.
           } finally {
             running = false
           }

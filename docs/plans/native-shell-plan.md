@@ -1,7 +1,8 @@
 # Rayrun Bot 原生壳计划（方案 A）
 
-> 状态：2026-12-03。**Spike 进行中：S0/S1 已通过；S2 壳侧实现完成并在本机
-> Linux 与 Windows 11 VM 验证，真实账号流程未做；S3 未开始。** 本文把 ADR-024 的“普通人版原生壳”
+> 状态：2026-12-04。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
+> 向导/审批 E2E 已在 Windows 11 VM 验证（复用已有电脑，新建电脑的显式费用确认
+> 未走）；S3 未开始。** 本文把 ADR-024 的“普通人版原生壳”
 > 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
 > 看不到浏览器、地址栏或 localhost。
 >
@@ -179,8 +180,11 @@ Windows 便携卸载（2026-12-03）：`Uninstall Rayrun Bot.cmd` 默认通过�
 模式保留数据；cleanup 在无 token 时返回空列表并退出 0。测试：cleanup 3/3、
 uninstall 5/5。
 
-仍未做：真实 Rayrun token 的向导、余额/费用确认与审批卡 E2E；token 不进
-renderer/页面的实测；签名安装器/自动更新与插件随包版本更新机制。
+已完成（2026-12-04）：真实 Rayrun token 的向导、复用已有电脑的计费提示、
+审批卡 Deny/Allow E2E、token 不进 renderer/页面与 shell 日志的实测，以及
+`approvals.sync` 失败后继续轮询的修复与 VM 复验。
+仍未做：新建电脑的显式费用确认；签名安装器/自动更新与插件随包版本更新机制。
+已知缺口：电脑卡把 Paused 与 Stopped 都显示为 `sleeping`。
 
 ## 5. 安全不变量
 
@@ -229,7 +233,7 @@ renderer/页面的实测；签名安装器/自动更新与插件随包版本更�
 2. （完成）在 Windows VM 上启动空窗口，确认独立窗口/无地址栏。
 3. （部分完成）启动 DSH web 并在窗口内加载 Bots（S1）；DSH runtime 已随便携
    目录分发，插件也随包 tarball 本地安装；签名安装器仍未做。
-4. （部分完成）S2 受管 DSH_HOME/profile、首启 Setup 与脱敏日志已接入，本机
-   Linux 和 Windows 壳侧已验证；alpha.7 已发布，`?setup=1` 在 npm 路径也生效。
-   下一步用真实 Rayrun 账号走完向导与费用确认。
+4. （完成，2026-12-04）S2 受管 DSH_HOME/profile、首启 Setup、脱敏日志与真实
+   Rayrun 账号向导/审批 Deny/Allow 已验证；新建电脑的显式费用确认未走。
+   alpha.7 已发布，`?setup=1` 在 npm 路径也生效。
 5. （下一步）S3 安装器、签名和更新。

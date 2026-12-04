@@ -543,6 +543,10 @@ assert.match(client, /approval\.originChat/)
 assert.match(client, /approval\.riskOutside/)
 assert.match(client, /targetKey/)
 assert.match(client, /risk: \['outside', 'irreversible'\]/)
+// A transient sync failure (sleeping machine, Rayrun not connected yet) must
+// not stop the approval/list poll; the next tick retries.
+assert.match(client, /await hostRpc\('approvals\.sync', \{ botId: selected\.id \}\)\.catch\(\(\) => null\)/)
+assert.doesNotMatch(client, /catch \{\s*if \(timer\) clearInterval\(timer\)\s*\}/)
 assert.match(client, /const APPROVAL_PARSE_ERROR = '\[\[rayrun-approval-parse-error\]\]'/)
 assert.match(proposal, /export const APPROVAL_PARSE_ERROR = '\[\[rayrun-approval-parse-error\]\]'/)
 assert.match(client, /kind: typeof kind === 'string' \? kind : null/)

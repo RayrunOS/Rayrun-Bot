@@ -1,6 +1,6 @@
 # 版本矩阵
 
-> 状态：2026-12-03。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-04。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
@@ -93,6 +93,8 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（本机） | `1.3.2`（npm） | checkout（`0.1.1-alpha.5` + 未发布委派收尾） | 24.15.0 + Rayrun hosted `sys520084` | 4 worker 路由矩阵：writer-a / writer-b / researcher 明确路由全部命中（8.7–13.4s）；直答问题不委派（5.7s，`2 + 2 = 4`）；歧义请求委派 writer-a；未知目标 Ghost 不委派（5.9s）；Slow Writer `sleep 30` 期间页面显示 worker working，39.0s 完成 `SLOW_OK`；测试机 `rayrun-bot-matrix-20261201` destroy | [`12-status.md`](12-status.md) §3.1（2026-12-01） |
 | `0.2.2-rc.5`（Windows 11 VM，DSH Desktop CLI） | `1.3.2`（npm，受管 profile） | `0.1.1-alpha.6`（npm，受管 profile） | Electron 44.7.0 + Windows 11 Enterprise Eval 23H2 | 原生壳 S2 壳侧：全新 `%LOCALAPPDATA%\RayrunBot` 经 `dsh plugin add` 安装两包 1m36s；`dsh web --patch` 加载 Bots，DSH 的 DeepSeek 登录弹窗未出现（Preview Notice 一次）；Setup Dependency 显示 v1.3.2 / v0.1.1-alpha.6 Ready；关窗 taskkill 结束 DSH 树、electron/DeepSeek Harness 为 0，日志无 `token=`；便携 `Rayrun Bot.exe` 自带 `resources/dsh` 运行时，未设 `RAYRUN_DSH_CMD`、已安装 DeepSeek Harness 目录改名后仍加载 Bots（约 1.7 GB 绿色目录）；插件从 `resources/plugins` tarball 本地安装 **1.8s**（pnpm `downloaded 0`），首启直接进入 Setup，二次启动不重装；便携卸载默认 stop bot 使用的 Running 云电脑（不 destroy），`--purge` 删除数据；无 token 的 cleanup 返回空列表，VM purge/保留数据 smoke 通过；真实 Rayrun token/费用确认未做 | [`plans/native-shell-plan.md`](plans/native-shell-plan.md) §4.4（2026-12-03） |
 | `0.2.2-rc.5`（本机，clean `HOME`） | `1.3.2`（npm） | `0.1.1-alpha.7`（npm `alpha`） | 24.15.0 | npm alpha.7 产物：官方 registry 安装两包 **2.5s**，`--dump-config` 与 DSH web 页面均包含两个 bundle（页面 41.9 KB）；未接 Rayrun，未创建机器 | [`12-status.md`](12-status.md) §3.1（2026-12-03） |
+| `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.7`（checkout tarball） | Windows 11 Enterprise Eval 23H2 + Rayrun hosted prod | 便携 App S2 真实账号（CDP 驱动真实 Electron 页面）：Setup 连接 `¥6.85 / 1 台`，复用 `rayrun-bot`（`dsh-bot@1`），首轮 `S2_E2E_OK`；审批 pause Deny → `not_executed`、Allow → `Paused`；token 不进 renderer/storage/shell 日志；机器 stop、未 destroy。缺口：未走新建计费确认 | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
+| `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.7`（checkout tarball，SHA-256 `df414823…`） | Windows 11 Enterprise Eval 23H2 + Rayrun hosted prod | 审批轮询修复复验：全新受管 profile、真实 token；首轮后新的 `rayrun.machine.pause` proposal 在 9s 内自动显示（未刷新页面）；三张 pending 全部 Deny，机器 `Stopped`；未走新建计费确认 | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、

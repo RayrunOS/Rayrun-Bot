@@ -1,6 +1,6 @@
 # 路线图
 
-*状态：2026-12-03。Pre-alpha。两个独立项目：云电脑插件
+*状态：2026-12-04。Pre-alpha。两个独立项目：云电脑插件
 `RayrunOS/dsh-rayrun-computer` 保持独立，并作为依赖被消费。下面的里程碑来自塑造本
 仓库的产品调研；它们是方向，不是承诺。v0.1 客户端壳、health 路由、持久化本地名册
 和按轮次的 runtime（依赖 1.1+ 用 detached，1.0.x 用单轮 `rayrun_agent`）已经存在；
@@ -86,7 +86,8 @@ App 只消费插件构建产物。
 
 - S0/S1：独立窗口 + 加载 Bots（已通过）。
 - S2：受管 DSH_HOME/profile、首启 Setup、费用确认（壳侧、离线插件安装、首启
-  Setup、卸载已通过；真实 Rayrun 账号的向导/费用确认 E2E 待做）。
+  Setup、卸载、真实账号向导与审批 Deny/Allow 已通过；新建电脑的显式费用确认
+  待做）。
 - S3：签名安装器、自动更新、卸载、回滚、版本矩阵（待做）。
 - 退出标准：干净 Windows 双击安装 → 向导 → 第一个 bot，全程不需要终端或 DSH
   CLI；卸载保留用户数据并说明云电脑计费。
@@ -126,8 +127,9 @@ B1（官方 DSH Desktop 修复后）复审保留，B2 作为完整品牌/单一�
   更新故事仍待做）；v1.0 发行版是 ADR-024 原生壳，见
   [原生壳计划](native-shell-plan.md)；
 - 原生壳 S0/S1/S2 已在 Windows VM 验证独立窗口、无地址栏/localhost、DSH web +
-  插件加载、受管 profile、离线插件、首启 Setup 和卸载；剩余真实账号费用确认
-  E2E 与 S3 安装器/签名/更新/回滚。D-S1a 已证明官方 DSH Desktop 0.2.2-rc.5 启动
+  插件加载、受管 profile、离线插件、首启 Setup、卸载、真实账号向导与审批
+  Deny/Allow；剩余新建电脑的显式费用确认与 S3 安装器/签名/更新/回滚。D-S1a
+  已证明官方 DSH Desktop 0.2.2-rc.5 启动
   失败（见 [桌面安装器计划](desktop-installer-plan.md) §4.5），所以不能用 B1 作为
   唯一路径；
 - 公开、带日期的状态文档，与已发布代码一致（[12-status.md](../12-status.md)）。

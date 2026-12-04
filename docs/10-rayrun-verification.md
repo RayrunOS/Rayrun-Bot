@@ -1,6 +1,6 @@
 # 10 — 验证、测试与 Rayrun 缺口
 
-> 状态：2026-12-01。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
+> 状态：2026-12-04。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
 > 所有需要计算资源的验证与测试都走 Rayrun（真实 token 页面例外见 §2.6）；Rayrun 不满足
 > 的项记在这里，不静默改用本地或其他云，也不把未验证写成已实现。平台能力需求本身仍以
 > [`08-integration.md`](08-integration.md) 为准。
@@ -991,6 +991,35 @@
   `/tmp/bot/suppress-live-evidence.json`（临时文件，不入库）。测试机 destroy
   （HTTP 204），账号回到 1 台 `rayrun-bot` Running；临时 token 文件、
   HOME/DSH、7090 桥已清理。
+- S2 真实账号便携 App E2E（2026-12-04，Windows 11 Enterprise Eval 23H2 VM，
+  QEMU/KVM，Electron 44.7.0，便携 `Rayrun Bot`；bots `0.1.1-alpha.7` checkout
+  tarball、依赖 `1.3.2`、DSH `0.2.2-rc.5`，生产 `api.rayrunos.com`）：真实
+  Electron 页面经 CDP 驱动；从 Bots setup 横幅进入向导（受管 profile 已存在，
+  不是全新首启）；粘贴真实 token 后
+  `Connected · balance ¥6.85 · 1 machines`，token 只在本地 DSH vault；电脑
+  步骤复用已有 `rayrun-bot`（`dsh-bot@1`，2C/2G），显示计费文案；第一个 bot
+  保留 primary `Superagent`。首轮 `S2_E2E_OK`，详情关联 `rayrun-bot`，
+  Running 卡显示 `¥0.08/h`、余额低提示。审批：两条 `rayrun.machine.pause`
+  proposal 在机器 Running 时 `approvals.sync` 导入；Deny 一条 →
+  `not_executed`、机器保持 Running；Allow once 另一条 → 本地执行 `done`、
+  Rayrun 状态 `Paused`；随后 `machine.action stop` 收尾为 `Stopped`，未
+  destroy。token 检查：连接后 renderer HTML/body、localStorage、
+  sessionStorage 均不含 token，password 输入移除；shell 日志 `token=` 计数
+  0、长 token 形态计数 0。证据截图
+  `/tmp/bot/s2-setup-rayrun.png`、`s2-rayrun-connected.png`、
+  `s2-setup-computer.png`、`s2-first-reply2.png`、`s2-approval-pending2.png`、
+  `s2-approval-denied.png`、`s2-approval-allowed.png`、`s2-final.png`、
+  `logcheck2.png`（临时文件，不入库）。已知缺口：电脑卡把 Paused 与 Stopped
+  都显示为 `sleeping`；新建电脑的显式费用确认未走。审批轮询失败重试已于同日
+  修复并复验，见下一条。
+- 审批轮询修复复验（2026-12-04，同一 Windows 11 VM 便携包；重建的 bots
+  checkout tarball SHA-256 `df414823…`，未发布 npm；全新受管 profile）：
+  `approvals.sync` 改为 best-effort，轮询不再在首次失败时停止。真实 token
+  Setup 后首轮；新的 `rayrun.machine.pause` proposal 在 **9s 内自动显示**，
+  未刷新页面；三张 pending 卡（两张上一 profile 遗留 + 新卡）全部 Deny，
+  机器 `Stopped`。组件测试 `client-contract` 新增两条断言；全量 `npm test`
+  43/43。截图 `/tmp/bot/s2fix-poll-auto-cards.png`、`s2fix-final.png`、
+  `vm-download-fix.png`（临时文件，不入库）。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
@@ -1010,6 +1039,8 @@
 - `profiles/desktop` 的创建、插件写入和 Electron 启动；
 - 在 Rayrun 云端沙箱内放真实 token 并直接操作云电脑（出于安全刻意不做；依赖库验证
   在本机进行，token 未进入沙箱）；
+- 便携 App 走“新建云电脑 + 显式 Create 费用确认”的路径（2026-12-04 的 S2 E2E
+  复用了已有机器）；
 - 在 Rayrun 沙箱内复验 roster 页面路径（本机 DSH 已完成；roster 不需要真实 token，
   应可在沙箱内复现）；
 - 核实 `$DSH_HOME/.credentials.yaml`（DSH web auth secret）在云端 workspace 上的文件
