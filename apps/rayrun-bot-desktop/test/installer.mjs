@@ -139,6 +139,18 @@ check('the NSIS script is per-user, stop-only and preserves local data', () => {
   assert.doesNotMatch(script, /RMDir \/r "\$LOCALAPPDATA\\RayrunBot"/)
 })
 
+check('create-fixture writes a valid portable source', () => {
+  const directory = path.join(tempRoot(), 'fixture')
+  const result = spawnSync(process.execPath, [
+    path.join(installerDir, 'create-fixture.mjs'),
+    directory,
+  ], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  const plan = validatePortableSource(directory)
+  assert.equal(plan.critical.length, CRITICAL_FILES.length)
+  assert.equal(plan.plugins.length, expectedPluginFiles().length)
+})
+
 check('build.mjs --check validates without NSIS', () => {
   const source = makeSource()
   const result = spawnSync(process.execPath, [

@@ -996,7 +996,9 @@
   安装到 `%LOCALAPPDATA%\Programs\RayrunBot`，桌面/开始菜单快捷方式、HKCU
   卸载项和安装版 Bots 加载通过；静默卸载删除安装目录、快捷方式和卸载项，
   保留 `%LOCALAPPDATA%\RayrunBot`；未 destroy。未签名，无自动更新/回滚；
-  原型文件在 `/tmp/bot/nsis-*` 与 `/home/hjyu/installer-build/`，不入库。
+  `checks.yml` 新增 `windows-checks`（安装 NSIS + fixture 构建），尚未在
+  GitHub Actions 首次运行。原型文件在 `/tmp/bot/nsis-*` 与
+  `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry

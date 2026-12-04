@@ -72,6 +72,45 @@ jobs:
       - name: Run the Rayrun deploy contract checks
         run: node tools/rayrun-deploy/test/contract.mjs
 
+  windows-checks:
+    name: windows checks (node 24)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value "${env:ProgramFiles(x86)}\NSIS"
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
+      - name: Syntax-check the installer prototype
+        shell: pwsh
+        run: |
+          node --check apps/rayrun-bot-desktop/installer/stage.mjs
+          node --check apps/rayrun-bot-desktop/installer/build.mjs
+          node --check apps/rayrun-bot-desktop/installer/create-fixture.mjs
+          node --check apps/rayrun-bot-desktop/test/installer.mjs
+      - name: Run the installer checks
+        shell: pwsh
+        run: node apps/rayrun-bot-desktop/test/installer.mjs
+      - name: Build an installer from a fixture
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'rayrun-installer-fixture'
+          $out = Join-Path $env:RUNNER_TEMP 'RayrunBot-setup.exe'
+          node apps/rayrun-bot-desktop/installer/create-fixture.mjs $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node apps/rayrun-bot-desktop/installer/build.mjs --source $source --out $out --version 0.0.0-ci --compressor zlib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path $out)) { throw "installer was not built" }
+          Get-Item $out | Select-Object FullName, Length
+
   dsh-plugin:
     name: dsh ${{ matrix.dsh }} (node ${{ matrix.node }})
     runs-on: ubuntu-latest

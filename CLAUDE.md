@@ -187,7 +187,7 @@ node tools/rayrun-deploy/test/contract.mjs
 - 绝不为了让改动通过而削弱或删除安全测试；修行为，或说明为什么测试本身错了。
 - 实时集成测试需要真实 Rayrun 凭据，绝不在 CI 运行。
 - 页面变更只做语法/契约检查不算打通；v0.1 没有浏览器测试框架，手工 golden path 见 `docs/plans/client-plan.md`。
-- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
+- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约；`windows-checks` job 在 `windows-latest` 上安装 NSIS 并编译 fixture 安装包，只做安装器契约/构建检查，不签名、不上传产物。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
 - `.github/workflows/publish.yml` 不在 push/PR 上运行。只有 GitHub Release `published` 会发布 `packages/dsh-rayrun-bots`；`workflow_dispatch` 是 dry run。不要把 npm publish 加进 `checks.yml`，也不要配置 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`。
 
 **“完成”的标准：**
