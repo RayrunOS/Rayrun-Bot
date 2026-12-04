@@ -86,26 +86,28 @@ check('does not walk the bundled DSH runtime for secret-like names', () => {
 })
 
 check('build arguments carry the source, output, version and script', () => {
+  const source = path.resolve('/tmp/source')
+  const outFile = path.resolve('/tmp/out/RayrunBot-setup.exe')
   const args = buildArguments({
-    source: '/tmp/source',
-    outFile: '/tmp/out/RayrunBot-setup.exe',
+    source,
+    outFile,
     version: '0.0.0-spike',
     definePrefix: '/',
     scriptPath,
   })
-  assert.equal(args[0], '/DSOURCE=/tmp/source')
-  assert.equal(args[1], '/DSOURCEGLOB=/tmp/source/*.*')
-  assert.equal(args[2], '/DOUT=/tmp/out/RayrunBot-setup.exe')
+  assert.equal(args[0], `/DSOURCE=${source}`)
+  assert.equal(args[1], `/DSOURCEGLOB=${path.join(source, '*.*')}`)
+  assert.equal(args[2], `/DOUT=${outFile}`)
   assert.equal(args[3], '/DAPPVERSION=0.0.0-spike')
   assert.equal(args[4], scriptPath)
   const posix = buildArguments({
-    source: '/tmp/source',
-    outFile: '/tmp/out/RayrunBot-setup.exe',
+    source,
+    outFile,
     version: '0.0.0-spike',
     definePrefix: '-',
     scriptPath,
   })
-  assert.equal(posix[0], '-DSOURCE=/tmp/source')
+  assert.equal(posix[0], `-DSOURCE=${source}`)
 })
 
 check('build arguments can select a prototype compressor', () => {
