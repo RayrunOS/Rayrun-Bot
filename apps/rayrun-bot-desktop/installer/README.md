@@ -50,8 +50,9 @@ node apps/rayrun-bot-desktop/installer/build.mjs `
 
 Omitting `--cert-sha1` produces an unsigned prototype. There is no real
 certificate or timestamp service yet; Windows CI creates a self-signed
-certificate, signs a fixture installer, and checks that an Authenticode
-signature exists.
+certificate, signs a fixture installer, and requires `signtool verify` to pass.
+The first signing run (`47366048157`) succeeded; the real certificate and
+timestamp service remain unconfigured.
 
 ## Installer behavior
 

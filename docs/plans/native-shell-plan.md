@@ -204,8 +204,8 @@ uninstall 5/5。
   `npm test` 44/44；`checks.yml` 的 `windows-checks` 首次运行成功
   （run `47364533236`，NSIS 3.13，fixture 安装包 83,358 B）。签名钩子
   `installer/sign.mjs` 已加入：证书在用户存储中，sign 后必须 verify 成功，
-  否则删除安装包并失败关闭；CI 用自签名证书签 fixture，真实证书/时间戳
-  未配置。
+  否则删除安装包并失败关闭；CI 用自签名证书签 fixture 并通过 verify
+  （run `47366048157`），真实证书/时间戳未配置。
 - 尚未做：代码签名与时间戳、Windows 构建机/CI、证书保管、签名更新
   manifest 与回滚（内核原型在 `tools/update-poc`）、MSIX/macOS、全新干净机
   验收。原型安装包不入库，也不对外分发。

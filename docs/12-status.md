@@ -138,7 +138,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `windows-checks` 首次运行成功（run `47364533236`，NSIS 3.13，fixture
   安装包 83,358 B）。新增 `installer/sign.mjs`：证书在用户证书存储中，
   `signtool sign` 后必须 `signtool verify /pa /all` 成功，否则删除安装包并
-  失败关闭；Windows CI 用自签名证书签 fixture（真实证书/时间戳未配置）。
+  失败关闭；Windows CI 用自签名证书签 fixture 并通过 verify（run
+  `47366048157`；真实证书/时间戳未配置）。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
