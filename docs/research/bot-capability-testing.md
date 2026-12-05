@@ -6,7 +6,8 @@
 >
 > 相关：[Bot 模型](../02-bot-model.md)、[云端 bot runtime](../04-cloud-host.md)、
 > [审批](../05-approvals.md)、[安全](../07-security.md)、
-> [Grok Bot 功能矩阵](grok-bot-feature-matrix.md)。
+> [Grok Bot 功能矩阵](grok-bot-feature-matrix.md)。完整系统设计见
+> [`../plans/bot-testing-system.md`](../plans/bot-testing-system.md)。
 
 ## 1. 先定义“具备能力”
 
