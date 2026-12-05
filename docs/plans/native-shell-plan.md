@@ -256,10 +256,11 @@ uninstall 5/5。
   `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
   raw URL 见其 README；它不是 release。2026-12-05 用 raw URL 实测：
   `status=available`、`0.0.1`、18 B、`signatureValid=true`。
-- 测试：`update-check` 5/5。2026-12-05 在 VM 的打包 App 中按
-  `Alt+Shift+U` 实测：raw test manifest 弹出“Version 0.0.1 is available”，
-  当前 0.0.0、最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，并明确
-  不下载/不安装。真实更新源和 Settings 入口尚未配置。
+- 测试：`update-check` 6/6。2026-12-05 在 VM 的打包 App 中按
+  `Alt+Shift+U` 实测：签名测试 manifest 弹出“Version 0.0.1 is available”，
+  当前 0.0.0、最低 0.0.0、安装包 18 B、签名已验证，并明确
+  不下载/不安装；此前 18 B 被取整显示为 1 KiB，`formatSize` 已修复。
+  真实更新源和 Settings 入口尚未配置。
 
 ### 4.9 resources/app 打包（2026-12-05）
 

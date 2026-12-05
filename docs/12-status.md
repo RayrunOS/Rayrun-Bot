@@ -163,12 +163,13 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   manifest（raw URL 见 fixture README），不是 release。2026-12-05 用 raw URL
   实测 `status=available`、`0.0.1`、18 B、`signatureValid=true`；打包后的
   VM App 也按 `Alt+Shift+U` 实测：弹出“Version 0.0.1 is available”，显示
-  当前 0.0.0、最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，并明确
-  不下载/不安装。`update-check` 5/5。新增 `installer/pack-app.mjs`：组装 `resources/app`，
+  当前 0.0.0、最低 0.0.0、安装包 18 B、签名已验证，并明确
+  不下载/不安装（此前 18 B 被取整显示为 1 KiB，`formatSize` 已修复）。
+  `update-check` 6/6。新增 `installer/pack-app.mjs`：组装 `resources/app`，
   复制 shell/update 模块/公钥，并把 `tools/update-poc/manifest.mjs` 打包到
   `update/kernel/manifest.mjs`；`update/kernel.mjs` 在 checkout 用 tools，
   打包后回退到内置 kernel。`stage.mjs` 要求这些文件，公钥做精确放行；
-  `pack-app` 3/3。真实更新源未配置，VM/安装器未用新打包源重跑。
+  `pack-app` 3/3。真实更新源未配置；VM 已用新打包源重跑，安装器尚未。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

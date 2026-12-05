@@ -10,6 +10,14 @@ import {
 
 export const MAX_MANIFEST_BYTES = 64 * 1024
 
+/** Human-readable installer size for the update dialog. */
+export function formatSize(bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'size unknown'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KiB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
+}
+
 function fail(message) {
   throw new Error(message)
 }

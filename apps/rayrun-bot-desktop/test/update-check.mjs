@@ -11,7 +11,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createReleaseManifest } from '../../../tools/update-poc/release.mjs'
 import { validateManifest } from '../../../tools/update-poc/manifest.mjs'
-import { checkForUpdate, MAX_MANIFEST_BYTES } from '../update/check.mjs'
+import { checkForUpdate, formatSize, MAX_MANIFEST_BYTES } from '../update/check.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const appRoot = path.resolve(here, '..')
@@ -52,6 +52,19 @@ check('reports an available signed update with size', async () => {
   assert.equal(result.fileName, 'RayrunBot-setup.exe')
   assert.equal(result.size, 'installer'.length)
   assert.equal(result.signatureValid, true)
+})
+
+check('formats installer sizes without rounding bytes up to a kibibyte', () => {
+  assert.equal(formatSize(0), '0 B')
+  assert.equal(formatSize(18), '18 B')
+  assert.equal(formatSize(1023), '1023 B')
+  assert.equal(formatSize(1024), '1 KiB')
+  assert.equal(formatSize(1536), '2 KiB')
+  assert.equal(formatSize(1024 * 1024), '1.0 MiB')
+  assert.equal(formatSize(1.5 * 1024 * 1024), '1.5 MiB')
+  assert.equal(formatSize(-1), 'size unknown')
+  assert.equal(formatSize(1.5), 'size unknown')
+  assert.equal(formatSize(Number.MAX_SAFE_INTEGER + 1), 'size unknown')
 })
 
 check('reports up to date and a required minimum', async () => {

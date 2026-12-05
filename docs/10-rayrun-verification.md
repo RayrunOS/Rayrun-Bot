@@ -1018,11 +1018,12 @@
   是同一把钥匙签的只读测试 manifest，不是 release。2026-12-05 用 raw URL 实测
   `status=available`、`0.0.1`、18 B、`signatureValid=true`；打包后的 VM App
   按 `Alt+Shift+U` 实测弹出“Version 0.0.1 is available”，显示当前 0.0.0、
-  最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，不下载/不安装。
-  测试 5/5。`installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
+  最低 0.0.0、安装包 18 B、签名已验证，不下载/不安装；此前 18 B 被取整
+  显示为 1 KiB，`formatSize` 已修复。测试 6/6。
+  `installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
   `update/kernel/manifest.mjs`，`update/kernel.mjs` 在打包后走内置 kernel；
   `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
-  VM/安装器尚未用新打包源重跑。原型文件在 `/tmp/bot/nsis-*` 与
+  VM 已用新打包源重跑，安装器尚未。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit

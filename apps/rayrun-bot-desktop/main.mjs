@@ -23,12 +23,6 @@ const log = (...parts) => {
 
 let host
 
-function sizeText(bytes) {
-  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'size unknown'
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KiB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
-}
-
 async function checkForUpdates() {
   const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
   const show = (options) => (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))
@@ -46,7 +40,7 @@ async function checkForUpdates() {
   try {
     // Dynamic import keeps a portable directory without the update kernel
     // usable; the check reports the packaging gap when clicked.
-    const { checkForUpdate } = await import('./update/check.mjs')
+    const { checkForUpdate, formatSize } = await import('./update/check.mjs')
     const result = await checkForUpdate({
       manifestUrl,
       publicKey: readFileSync(keyFile, 'utf8'),
@@ -66,7 +60,7 @@ async function checkForUpdates() {
       type: 'info',
       title: 'Updates',
       message: required ? `Version ${result.version} is required` : `Version ${result.version} is available`,
-      detail: `Current version ${result.currentVersion}; minimum ${result.minVersion}; installer ${result.fileName} (${sizeText(result.size)}). Signature verified. This check does not download or install.`,
+      detail: `Current version ${result.currentVersion}; minimum ${result.minVersion}; installer ${result.fileName} (${formatSize(result.size)}). Signature verified. This check does not download or install.`,
     })
   } catch (error) {
     log('update check failed', String(error?.message ?? error))
