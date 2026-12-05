@@ -221,6 +221,9 @@ uninstall 5/5。
   Authenticode `Valid`；用 `tools/update-poc/release.mjs` 和
   `UPDATE_SIGNING_KEY` 生成签名的单文件 update manifest，只上传签名安装包、
   SHA-256 和 manifest artifact，不发布 npm 或 GitHub Release。
+- `dry_run=true` 用 `create-fixture.mjs` 生成最小 portable 目录和自签名证书，
+  仍用 `UPDATE_SIGNING_KEY` 签 manifest；用于在没有真实证书/zip 时验证完整
+  构建、签名、manifest 和上传路径。
 - 尚未运行真实证书/时间戳或真实 1.4–1.7 GB portable zip；契约测试
   `apps/rayrun-bot-desktop/test/release-workflow.mjs` 与
   `tools/update-poc/test/update.mjs` 已覆盖。

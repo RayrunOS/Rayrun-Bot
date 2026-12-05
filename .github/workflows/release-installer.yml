@@ -16,14 +16,21 @@ name: Release installer
 on:
   workflow_dispatch:
     inputs:
+      dry_run:
+        description: Build a self-signed test fixture instead of the supplied portable zip
+        required: true
+        type: boolean
+        default: false
       portable_url:
-        description: HTTPS URL of a zip containing RayrunBot/
-        required: true
+        description: HTTPS URL of a zip containing RayrunBot/ (required unless dry_run)
+        required: false
         type: string
+        default: ''
       portable_sha256:
-        description: SHA-256 of the portable zip (64 hex)
-        required: true
+        description: SHA-256 of the portable zip (required unless dry_run)
+        required: false
         type: string
+        default: ''
       version:
         description: Installer DisplayVersion
         required: true
@@ -61,25 +68,29 @@ jobs:
       - name: Validate inputs and signing secrets
         shell: pwsh
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           PORTABLE_URL: ${{ inputs.portable_url }}
           PORTABLE_SHA256: ${{ inputs.portable_sha256 }}
         run: |
-          if (-not $env:CERT_PFX_BASE64 -or -not $env:CERT_PFX_PASSWORD) {
-            throw "WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD must be configured"
-          }
           if (-not $env:UPDATE_SIGNING_KEY) {
             throw "UPDATE_SIGNING_KEY must be configured"
           }
-          if ($env:PORTABLE_URL -notmatch '^https://') {
-            throw "portable_url must be https"
-          }
-          if ($env:PORTABLE_SHA256 -notmatch '^[0-9A-Fa-f]{64}$') {
-            throw "portable_sha256 must be 64 hex characters"
+          if ($env:DRY_RUN -ne 'true') {
+            if (-not $env:CERT_PFX_BASE64 -or -not $env:CERT_PFX_PASSWORD) {
+              throw "WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD must be configured"
+            }
+            if ($env:PORTABLE_URL -notmatch '^https://') {
+              throw "portable_url must be https"
+            }
+            if ($env:PORTABLE_SHA256 -notmatch '^[0-9A-Fa-f]{64}$') {
+              throw "portable_sha256 must be 64 hex characters"
+            }
           }
       - name: Download and verify the portable directory
+        if: ${{ !inputs.dry_run }}
         shell: pwsh
         env:
           PORTABLE_URL: ${{ inputs.portable_url }}
@@ -96,28 +107,43 @@ jobs:
           if (!(Test-Path (Join-Path $root 'RayrunBot\Rayrun Bot.exe'))) {
             throw "zip must contain RayrunBot\Rayrun Bot.exe"
           }
+      - name: Create a fixture portable directory
+        if: ${{ inputs.dry_run }}
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'portable\RayrunBot'
+          node apps/rayrun-bot-desktop/installer/create-fixture.mjs $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install NSIS
         shell: pwsh
         run: |
           choco install nsis -y --no-progress
           Add-Content -Path $env:GITHUB_PATH -Value "${env:ProgramFiles(x86)}\NSIS"
           & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
-      - name: Import the signing certificate
+      - name: Prepare the signing certificate
         shell: pwsh
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
-          $pfx = Join-Path $env:RUNNER_TEMP 'rayrun-signing.pfx'
-          try {
-            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_BASE64))
-            $secure = ConvertTo-SecureString $env:CERT_PFX_PASSWORD -AsPlainText -Force
-            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $secure
-            Add-Content -Path $env:GITHUB_ENV -Value "RAYRUN_CERT_THUMBPRINT=$($cert.Thumbprint)"
-          } finally {
-            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          if ($env:DRY_RUN -eq 'true') {
+            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Rayrun Bot Dry Run" -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable
+            $cer = Join-Path $env:RUNNER_TEMP 'rayrun-dry-run.cer'
+            Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          } else {
+            $pfx = Join-Path $env:RUNNER_TEMP 'rayrun-signing.pfx'
+            try {
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_BASE64))
+              $secure = ConvertTo-SecureString $env:CERT_PFX_PASSWORD -AsPlainText -Force
+              $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $secure
+            } finally {
+              Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+            }
           }
-          $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          Add-Content -Path $env:GITHUB_ENV -Value "RAYRUN_CERT_THUMBPRINT=$($cert.Thumbprint)"
+          $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
           if (-not $signtool) {
             $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
               Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName

@@ -93,6 +93,11 @@ with LZMA, signs and verifies the installer, generates a signed one-file update
 manifest with `tools/update-poc/release.mjs`, and uploads the signed installer,
 its SHA-256, and the manifest. It does not publish npm or a GitHub Release.
 
+`dry_run=true` skips the portable zip and PFX secrets, generates the minimal
+fixture and a self-signed certificate, and still uses `UPDATE_SIGNING_KEY` for
+the manifest. Use it to verify the complete build/sign/manifest/upload path
+without a real certificate.
+
 Contract checks: `node apps/rayrun-bot-desktop/test/release-workflow.mjs`.
 
 ## Not implemented yet

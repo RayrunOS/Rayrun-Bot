@@ -20,6 +20,14 @@ check('is manual-only and never runs on push or pull requests', () => {
   assert.doesNotMatch(workflow, /pull_request_target/)
 })
 
+check('supports a self-signed dry run without real signing inputs', () => {
+  assert.match(workflow, /dry_run:/)
+  assert.match(workflow, /Create a fixture portable directory/)
+  assert.match(workflow, /create-fixture\.mjs/)
+  assert.match(workflow, /New-SelfSignedCertificate/)
+  assert.match(workflow, /DRY_RUN/)
+})
+
 check('runs on a Windows runner with Node 24 and NSIS', () => {
   assert.match(workflow, /runs-on: windows-latest/)
   assert.match(workflow, /node-version: '24'/)
