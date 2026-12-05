@@ -5,7 +5,8 @@
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
 >
-> 相关：[Bot 能力测试调研](../research/bot-capability-testing.md)、
+> 相关：[测试系统总体设计](test-system-design.md)（单元/契约/功能/系统/Bot 的
+> 总体分层）、[Bot 能力测试调研](../research/bot-capability-testing.md)、
 > [Bot 模型](../02-bot-model.md)、[云端 bot runtime](../04-cloud-host.md)、
 > [审批](../05-approvals.md)、[安全](../07-security.md)、
 > [插件与 App 差异](../13-plugin-vs-app.md)。
