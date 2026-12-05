@@ -26,6 +26,8 @@ const APP_FILES = [
   'index.html',
   'package.json',
   'uninstall-win.cmd',
+  'icon.png',
+  'icon.ico',
 ]
 const UPDATE_FILES = [
   'check.mjs',

@@ -6,18 +6,26 @@
  * The fixture contains only the files stage.mjs requires, so makensis can
  * compile the real script without a 1.7 GB Electron/DSH tree.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { CRITICAL_FILES, expectedPluginFiles } from './stage.mjs'
 
+const here = path.dirname(fileURLToPath(import.meta.url))
+const appRoot = path.resolve(here, '..')
 const root = path.resolve(process.argv[2] ?? 'rayrun-installer-fixture')
 const files = [
   ...CRITICAL_FILES,
   ...expectedPluginFiles().map((plugin) => plugin.path),
 ]
+const assets = new Map([
+  ['resources/app/icon.ico', path.join(appRoot, 'icon.ico')],
+  ['resources/app/icon.png', path.join(appRoot, 'icon.png')],
+])
 for (const relative of files) {
   const full = path.join(root, relative)
   mkdirSync(path.dirname(full), { recursive: true })
-  writeFileSync(full, 'fixture\n')
+  if (assets.has(relative)) copyFileSync(assets.get(relative), full)
+  else writeFileSync(full, 'fixture\n')
 }
 console.log(root)

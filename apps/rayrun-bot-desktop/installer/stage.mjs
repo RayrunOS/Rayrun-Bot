@@ -13,6 +13,8 @@ export const CRITICAL_FILES = [
   'Rayrun Bot.exe',
   'resources/app/main.mjs',
   'resources/app/profile.mjs',
+  'resources/app/icon.png',
+  'resources/app/icon.ico',
   'resources/app/update/check.mjs',
   'resources/app/update/kernel.mjs',
   'resources/app/update/kernel/manifest.mjs',
@@ -118,6 +120,7 @@ export function buildArguments({ source, outFile, version, scriptPath, compresso
     `${prefix}DSOURCEGLOB=${path.join(root, '*.*')}`,
     `${prefix}DOUT=${path.resolve(outFile)}`,
     `${prefix}DAPPVERSION=${version.trim()}`,
+    `${prefix}DAPPICON=${path.join(root, 'resources', 'app', 'icon.ico')}`,
   ]
   if (compressor !== undefined) {
     if (compressor !== 'zlib' && compressor !== 'lzma' && compressor !== 'bzip2') {

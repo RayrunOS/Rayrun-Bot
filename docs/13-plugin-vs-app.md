@@ -32,9 +32,9 @@
   host 执行 typed 机器动作。
 - 本地优先的安全边界：Rayrun token 只在 host/vault，DeepSeek key 只经 Rayrun
   credential 注入，审批留在本地，无遥测，绝不自动 destroy。
-- Bots 返回 DSH Conversation 的入口（ADR-022）由同一份客户端代码提供。App 里这个
-  入口仍然存在，返回的是同一个应用窗口内的 DSH Conversation；App 内该路径未单独
-  验收。
+- Bots 返回 DSH Conversation 的入口（ADR-022）由同一份客户端代码提供。浏览器/插件
+  路径保留这个入口；App 只展示 Bots，shell 写入 `rayrun_bot_shell=app` 后客户端隐藏
+  该按钮。
 
 ## 2. 差异总表
 
@@ -141,9 +141,10 @@ App 每次启动还会写 `managed-patch.yml`，通过 `dsh web --patch` 叠加
 “Get started / DeepSeek 登录或 API key”引导。这样普通用户不会在 App 里先看到
 一个与 Bots Setup 冲突的 DSH 凭据向导。注意：
 
-- Rayrun token 在两种路径里都写 host vault。Bots Setup 是产品向导入口；插件路径
-  还可以通过云电脑插件自己的 Connection settings 连接。被关闭的是 DSH 自己的
-  DeepSeek 凭据引导，不是 Rayrun 连接步骤。
+- Rayrun token 在两种路径里都写 host vault。Bots Setup 是产品向导入口，账号密码/
+  微信扫码/API token 都调用云电脑插件的同源 RPC；插件路径还可以通过云电脑插件
+  自己的 Connection settings 连接。被关闭的是 DSH 自己的 DeepSeek 凭据引导，不是
+  Rayrun 连接步骤。
 - DSH 的 Preview Notice 仍会出现一次，由用户自己确认；App 不预置、不绕过。
 - 插件路径不写这个 patch；用户自己的 DSH onboarding 保持原样。
 
@@ -221,10 +222,10 @@ App 把壳日志写到 `dsh-home` 旁的 `shell-window.log`，内容包括 DSH �
 - `packages/dsh-rayrun-bots/client.js`：`?setup=1` 初始 screen、Open desktop 的
   `window.open` 与弹窗兜底。
 
-尚未单独验收的 App 路径：真实 Rayrun token 的 Setup 向导、费用确认与审批卡
-E2E，token 不进 renderer 的实测，App 内 Open desktop，真实 token 的卸载清理，
-以及签名安装器/自动更新。证据缺口以 [`12-status.md`](12-status.md) §3.1 和
-[`10-rayrun-verification.md`](10-rayrun-verification.md) 为准。
+尚未单独验收的 App 路径：账号密码/微信扫码走完登录（二维码窗口已拉起，未扫码）、
+费用确认与审批卡 E2E，token 不进 renderer 的实测，App 内 Open desktop，真实 token
+的卸载清理，以及签名安装器/自动更新。证据缺口以 [`12-status.md`](12-status.md)
+§3.1 和 [`10-rayrun-verification.md`](10-rayrun-verification.md) 为准。
 
 如果 App 壳改动以上任一行为，或 `MANAGED_PLUGINS` 的 pin 变化，本文应同步更新；
 版本组合仍登记到 [`version-matrix.md`](version-matrix.md)，实现状态仍回

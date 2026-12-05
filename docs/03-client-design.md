@@ -45,7 +45,7 @@
 | 对话 | 中栏 | markdown 消息、日期分隔、内联审批/收据卡、composer | P0 |
 | Bot 详情 | 右栏 | 名字/职责、Activity（routines、电脑、用量）、Library（真实 bot 从云工作区列出产物） | P0 |
 | 内联审批卡 | 对话内 | 动作、风险、来源、TTL；Deny / Allow once；列表 attention 点 | P0 |
-| 首次设置向导 | 独立页 | 依赖检查 → Rayrun 连接（API token）→ DeepSeek key → 电脑 + 第一个 bot | P0 |
+| 首次设置向导 | 独立页 | 依赖检查 → Rayrun 登录（账号密码/微信，API token 回退）→ 云电脑（可选 DeepSeek key）+ 第一个 bot | P0 |
 | 用量块 | 详情 + 列表底部 | 余额、机器小时、本周花费、低余额提示 | P0 |
 | 设置 | 独立页 | Rayrun 账号、用量、更新提示、低余额、语言 | P1 |
 | 电脑视图 | 深链 | 打开独立云电脑插件的 desktop 页面；不重建 noVNC | P0（路径见 ADR-008） |
@@ -155,13 +155,14 @@ attention、snippet 与时间。chat 来源没有 TTL，显示 `waits for you`�
 
 ## 6. 首次设置与失败状态
 
-**向导四步**：依赖检查 → Rayrun 连接（API token）→ 云电脑 → 第一个 bot。
-依赖步骤显示 host 检测到的插件版本；Rayrun 步骤把粘贴的 token 交给云电脑插件的
-`connection.save`，再用 `overview` 显示真实余额/机器数；失败显示一句可执行错误。用户
-密码/微信登录仍在云电脑插件里，尚未在 Bots 内暴露。
+**向导四步**：依赖检查 → Rayrun 登录（账号密码/微信扫码，API token 回退）→ 云电脑 → 第一个 bot。
+依赖步骤显示 host 检测到的插件版本；Rayrun 步骤调用云电脑插件的
+`login.password` / `login.wechat.*` 同源 RPC，密码只在页面内存，token 只进 host
+vault；API token 回退 tab 仍调用 `connection.save`。成功后用 `overview` 显示真实
+余额/机器数；失败显示一句可执行错误。
 
-**云电脑步骤**：先用 `overview` 查找已有机器；有则直接采用并显示名称，Bots 不修改它的
-设置或模型凭据。没有机器时，用户填写名称和可选的 DeepSeek key，点“创建云电脑”调用
+**云电脑步骤**：只用 `overview` 查找名为 `rayrun-bot` 的专用机；有则采用并显示名称，
+Bots 不修改它的设置或模型凭据，也不自动采用账号里的其他机器。没有机器时，用户填写名称和可选的 DeepSeek key，点“创建云电脑”调用
 `machine.create`，规格取插件的 `defaults`（2 vCPU、至少 2 GB、远程桌面）。cloudHost
 模式使用 `dsh-bot@1`；detached 模式使用 `deepseek-harness@1`，并避开已知 shell
 oneshot（`dsh-bot@1`、`dsh-bot-devcheck@1`）。key 只作为 `modelKey` 交给云电脑插件

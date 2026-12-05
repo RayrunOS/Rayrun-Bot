@@ -26,9 +26,11 @@ const check = (name, fn) => checks.push({ name, fn })
 check('copies the shell, update modules, pinned key and kernel', () => {
   const out = path.join(tempRoot(), 'resources', 'app')
   packApp({ source: appRoot, out })
-  for (const file of ['main.mjs', 'host.mjs', 'index.html', 'package.json']) {
+  for (const file of ['main.mjs', 'host.mjs', 'index.html', 'package.json', 'icon.png', 'icon.ico']) {
     assert.equal(existsSync(path.join(out, file)), true, file)
   }
+  assert.match(readFileSync(path.join(out, 'main.mjs'), 'utf8'), /rayrun_bot_shell/)
+  assert.match(readFileSync(path.join(out, 'index.html'), 'utf8'), /icon\.png/)
   for (const file of ['check.mjs', 'consumer.mjs', 'kernel.mjs', 'public-key.pem']) {
     assert.equal(existsSync(path.join(out, 'update', file)), true, file)
   }

@@ -90,6 +90,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     title: 'Rayrun Bot',
+    icon: path.join(root, 'icon.png'),
     backgroundColor: '#0b1220',
     autoHideMenuBar: true,
     show: false,
@@ -131,6 +132,19 @@ function managedPluginSpecs() {
   return bundledPluginSources(process.resourcesPath) ?? MANAGED_PLUGINS
 }
 
+async function markAppShell(window, url) {
+  try {
+    await window.webContents.session.cookies.set({
+      url: new URL(url).origin,
+      name: 'rayrun_bot_shell',
+      value: 'app',
+      path: '/',
+    })
+  } catch (error) {
+    log('app shell marker failed', String(error?.message ?? error))
+  }
+}
+
 async function boot() {
   if (process.argv.includes('--uninstall-cleanup')) return runUninstallCleanup()
   buildMenu()
@@ -157,6 +171,7 @@ async function boot() {
       log,
     })
     log('DSH web ready', firstRun ? '(first run)' : '')
+    await markAppShell(window, host.url)
     await window.loadURL(host.url)
     if (firstRun) {
       // The token URL redirects to the bare page and drops its query, so open

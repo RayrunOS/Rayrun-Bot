@@ -1025,6 +1025,19 @@
   `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
   VM 已用新打包源重跑，安装器尚未。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
+- Rayrun 账号登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App）：
+  把新 `resources/app` 和 `dsh-rayrun-bots` tarball 推进现有受管 profile，App
+  正常启动；Bots header 显示 Rayrun 蓝色 Boxes logo，安装版不再显示“回到
+  DeepSeek Harness”（左侧栏 shell cookie `rayrun_bot_shell=app` 生效）。Setup
+  Rayrun 步骤显示账号密码、微信登录和 API token 回退 tab；`login.methods`
+  返回微信可用。点微信按钮后 host 用 Edge CDP 打开
+  `dashboard.rayrunos.com/login`，页面出现“Waiting for WeChat scan…”并显示二维码；
+  未实际扫码，Cancel 后 Edge 关闭并回到登录页。账号密码未用真实凭据提交。
+  用临时 token 走回退 tab 连接成功，overview 显示余额 ¥4.58 / 1 台机器；Computer
+  步骤显示 `Using the dedicated computer · rayrun-bot`，未采用其他机器。临时
+  CDP portproxy 与脚本已删除；token 未打印。截图
+  `/tmp/bot/vm-login-page2.png`、`vm-login-wechat-screen.png`、
+  `vm-login-computer.png`（临时文件，不入库）。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry

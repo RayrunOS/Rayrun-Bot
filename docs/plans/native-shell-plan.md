@@ -63,9 +63,9 @@ Rayrun Bot.exe (Electron shell, our code)
 1. 双击签名安装器 → 安装到当前用户 → 创建 Rayrun Bot 快捷方式。
 2. 打开 Rayrun Bot.exe：自己的窗口，标题和图标是 Rayrun Bot。
 3. 首启向导（App 内）：
-   - 连接 Rayrun（粘贴 token；token 只进 host vault）；
+   - 连接 Rayrun（账号密码/微信扫码，或粘贴 token；token 只进 host vault）；
    - 添加 DeepSeek key（存为 Rayrun credential）；
-   - 采用已有云电脑或新建（显示费用并确认，绝不自动 destroy）；
+   - 采用 `rayrun-bot` 专用云电脑或新建（显示费用并确认，绝不自动 destroy）；
    - 创建第一个 bot。
 4. 以后打开 App 直接回到 Bots；关闭窗口后 session 和 transcript 保留。
 5. 设置里提供“重新运行设置”“退出登录”“卸载说明”，以及外部 Rayrun/DeepSeek
@@ -139,8 +139,8 @@ Notice。
 tarball 是当前 checkout 的构建（alpha.8），已包含该参数，VM 上首启直接进入
 Setup；按 npm alpha.6 及更早版本安装（没有包内 tarball）时仍会停在 Bots（primary
 首启说明和 setup 横幅）；npm alpha.8 已包含该参数，npm 路径同样生效。Rayrun
-token 仍由 Setup 经同源 RPC 写 host vault；
-DeepSeek key 交给 Rayrun credential，不进入页面或工作区。费用确认沿用插件 Setup
+登录仍由 Setup 经云电脑插件的同源 RPC 完成（账号密码/微信/API token），token 只写
+host vault，密码只在页面内存；DeepSeek key 交给 Rayrun credential，不进入页面或工作区。费用确认沿用插件 Setup
 的计费文案和显式 Create 按钮；Rayrun 不提供建机前单价，因此不显示具体金额。启动
 或插件安装失败时窗口回到壳失败页，日志里的 `token=` 查询参数在写入前脱敏。
 
@@ -274,7 +274,23 @@ uninstall 5/5。
   `kernel.mjs`、`kernel/manifest.mjs` 和 `public-key.pem`；秘密文件名扫描
   对这个公钥做精确放行。
 - 测试：`pack-app` 3/3，验证打包后 check 走内置 kernel；本机便携源已重新
-  pack，VM/安装器未重新跑。
+  pack，VM 已重新跑，安装器未重新跑。
+
+### 4.10 Rayrun 登录、品牌与专用机（2026-12-05）
+
+- Setup 的 Rayrun 步骤改为账号密码 + 微信扫码，调用 `dsh-rayrun-computer` 1.3.2
+  的 `login.methods`、`login.password`、`login.wechat.start|status|cancel` 同源
+  RPC；API token 保留为回退 tab。密码只在页面内存，token 只进 host vault。
+- 微信窗口由云电脑插件的 host 侧启动（Windows 上为 Edge CDP），Bots 页面只轮询
+  flow 状态；没有本地浏览器时回退为打开登录页 + token 回退。
+- 云电脑步骤只复用名为 `rayrun-bot` 的专用机，不再自动采用账号里的其他机器。
+- App shell 写入 `rayrun_bot_shell=app` cookie；Bots 客户端据此隐藏“回到
+  DeepSeek Harness”，插件/浏览器路径保留。
+- 品牌换成 Rayrun 蓝色 Boxes logo：插件 `icon.svg`、Bots header、App 窗口/启动页、
+  NSIS 安装器/快捷方式图标。
+- 测试：`client-contract`、`locale-audit`、`pack-app` 3/3、`installer` 13/13、
+  全量 `npm test` 48/48；VM 实测见 `docs/10-rayrun-verification.md`（二维码窗口已
+  拉起但未扫码，账号密码未用真实凭据提交，token 回退连接成功）。
 
 ## 5. 安全不变量
 

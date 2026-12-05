@@ -18,6 +18,7 @@ import {
 import { buildSignArguments, buildVerifyArguments, signInstaller } from '../installer/sign.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+const appRoot = path.resolve(here, '..')
 const installerDir = path.resolve(here, '..', 'installer')
 const scriptPath = path.join(installerDir, 'rayrun-bot.nsi')
 const roots = []
@@ -100,7 +101,8 @@ check('build arguments carry the source, output, version and script', () => {
   assert.equal(args[1], `/DSOURCEGLOB=${path.join(source, '*.*')}`)
   assert.equal(args[2], `/DOUT=${outFile}`)
   assert.equal(args[3], '/DAPPVERSION=0.0.0-spike')
-  assert.equal(args[4], scriptPath)
+  assert.equal(args[4], `/DAPPICON=${path.join(source, 'resources', 'app', 'icon.ico')}`)
+  assert.equal(args[5], scriptPath)
   const posix = buildArguments({
     source,
     outFile,
@@ -120,8 +122,8 @@ check('build arguments can select a prototype compressor', () => {
     definePrefix: '/',
     scriptPath,
   })
-  assert.equal(args[4], '/DCOMPRESSOR=zlib')
-  assert.equal(args[5], scriptPath)
+  assert.equal(args[5], '/DCOMPRESSOR=zlib')
+  assert.equal(args[6], scriptPath)
   assert.throws(() => buildArguments({
     source: '/tmp/source',
     outFile: '/tmp/out/RayrunBot-setup.exe',
@@ -194,6 +196,9 @@ check('the NSIS script is per-user, stop-only and preserves local data', () => {
   assert.match(script, /--uninstall-cleanup/)
   assert.match(script, /RMDir \/r "\$INSTDIR"/)
   assert.doesNotMatch(script, /RMDir \/r "\$LOCALAPPDATA\\RayrunBot"/)
+  assert.match(script, /Icon "\$\{APPICON\}"/)
+  assert.match(script, /UninstallIcon "\$\{APPICON\}"/)
+  assert.match(script, /CreateShortcut[^\n]*icon\.ico/)
 })
 
 check('create-fixture writes a valid portable source', () => {
@@ -206,6 +211,10 @@ check('create-fixture writes a valid portable source', () => {
   const plan = validatePortableSource(directory)
   assert.equal(plan.critical.length, CRITICAL_FILES.length)
   assert.equal(plan.plugins.length, expectedPluginFiles().length)
+  assert.deepEqual(
+    readFileSync(path.join(directory, 'resources', 'app', 'icon.ico')),
+    readFileSync(path.join(appRoot, 'icon.ico')),
+  )
 })
 
 check('build.mjs --check validates without NSIS', () => {

@@ -173,6 +173,21 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
+- Rayrun 登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App 实测）：
+  Bots Setup 的 Rayrun 步骤改为用户名密码 + 微信扫码，直接调用
+  `dsh-rayrun-computer` 1.3.2 的 `login.methods`、`login.password`、
+  `login.wechat.start|status|cancel` 同源 RPC；密码只在页面内存，token 只进
+  host vault；API token 保留为回退 tab。VM 中微信按钮拉起 Edge 到
+  `dashboard.rayrunos.com/login` 的扫码页，取消后回到 Setup；用临时 token
+  连接后 overview 显示余额/机器数。电脑步骤只复用名为 `rayrun-bot` 的专用机，
+  不再自动采用账号里的其他机器；文案明确“独立云电脑”。App 通过 shell cookie
+  `rayrun_bot_shell=app` 隐藏“回到 DeepSeek Harness”按钮，DSH 插件路径保留。
+  品牌换成 Rayrun 蓝色 Boxes logo：插件 `icon.svg`、Bots header、App 窗口/启动页
+  和 NSIS 快捷方式。测试：`client-contract`、`locale-audit`、`pack-app` 3/3、
+  `installer` 13/13、全量 `npm test` 48/48；账号密码与微信扫码未用真实凭据走完，
+  见 `docs/10-rayrun-verification.md`。截图
+  `/tmp/bot/vm-login-page2.png`、`vm-login-wechat-screen.png`、
+  `vm-login-computer.png`（临时文件，不入库）。该构建尚未发布新版本。
 - `0.1.1-alpha.8` 发布（2026-12-04，代码/文档 + Windows 便携包验证）：
   `packages/dsh-rayrun-bots/package.json` 升到 `0.1.1-alpha.8`；App
   `MANAGED_PLUGINS` 与 desktop profile 测试同步；便携包 `resources/plugins`

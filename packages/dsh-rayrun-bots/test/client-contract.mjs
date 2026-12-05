@@ -228,6 +228,15 @@ const required = [
   'user.youInitials',
   'setup.open',
   'setup.imageUnsupported',
+  'setup.rayrunTitle',
+  'setup.loginTabAccount',
+  'setup.loginUsername',
+  'setup.loginPassword',
+  'setup.loginAction',
+  'setup.invalidCredentials',
+  'setup.wechatAction',
+  'setup.wechatWaiting',
+  'setup.wechatBrowser',
   'setup.computerTitle',
   'setup.computerExisting',
   'setup.computerNeedsRayrun',
@@ -343,7 +352,8 @@ assert.ok(zhOption !== -1 && enOption !== -1 && zhOption < enOption, 'Chinese op
 assert.equal(client.includes('The bot layer is under construction'), false)
 assert.equal(client.includes('A1 skeleton'), false)
 assert.match(client, /M2\.97 12\.92A2 2 0 0 0 2 14\.63/)
-assert.match(client, /stroke: '#003d9b'/)
+assert.match(client, /fill: '#003d9b'/)
+assert.match(client, /stroke: '#fff'/)
 assert.equal((client.match(/fetch\(/g) || []).length, 3)
 assert.match(client, /fetch\('\/plugins\/rayrun-bots\?action=health'/)
 assert.ok(client.includes('/plugins/rayrun-bots/attachments?botId='), 'attachment upload stays same-origin')
@@ -737,6 +747,24 @@ assert.match(client, /'aria-required': 'true'/)
 assert.match(client, /Boolean\(name\.trim\(\) && job\.trim\(\)\)/)
 assert.match(client, /if \(step !== 1 && step !== 2\) return undefined/)
 assert.match(client, /disabled: busy \|\| !name\.trim\(\) \|\| !job\.trim\(\)/)
+// Setup signs in through dsh-rayrun-computer's published RPC; the password
+// stays in page memory and the host stores only the token.
+assert.match(client, /rayRpc\('login\.methods'/)
+assert.match(client, /rayRpc\('login\.password'/)
+assert.match(client, /rayRpc\('login\.wechat\.start'/)
+assert.match(client, /rayRpc\('login\.wechat\.status'/)
+assert.match(client, /rayRpc\('login\.wechat\.cancel'/)
+assert.match(client, /setPassword\(''\)/)
+assert.match(client, /window\.open\(data\.url/)
+// The setup computer step only reuses the dedicated rayrun-bot machine.
+assert.match(client, /machines\.find\(\(item\) => item\.name === DEFAULT_COMPUTER\)/)
+assert.doesNotMatch(client, /machines\.find\(\(item\) => item\.name === name\) \|\| pickMachine/)
+// The native shell hides the back-to-Harness control; the DSH plugin keeps it.
+assert.match(client, /const APP_SHELL =/)
+assert.match(client, /rayrun_bot_shell=app/)
+assert.match(client, /hideBack: APP_SHELL/)
+assert.match(client, /hideBack \? null : h\('button'/)
+assert.equal(client.includes("t('list.backToHarness')"), true)
 // Context menu has a keyboard path and roving focus.
 assert.match(client, /event\.key !== 'ContextMenu'/)
 assert.match(client, /event\.key === 'ArrowDown'/)

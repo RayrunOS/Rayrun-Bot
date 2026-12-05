@@ -27,9 +27,14 @@ Unicode true
 !ifndef COMPRESSOR
   !define COMPRESSOR lzma
 !endif
+!ifndef APPICON
+  !error "APPICON is required (Rayrun icon .ico path)."
+!endif
 
 Name "Rayrun Bot"
 OutFile "${OUT}"
+Icon "${APPICON}"
+UninstallIcon "${APPICON}"
 InstallDir "$LOCALAPPDATA\Programs\RayrunBot"
 InstallDirRegKey HKCU "Software\RayrunBot" "InstallDir"
 RequestExecutionLevel user
@@ -59,7 +64,7 @@ Section "Rayrun Bot" SecInstall
   WriteRegStr HKCU "Software\RayrunBot" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "Rayrun Bot"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${APPVERSION}"
-  WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\Rayrun Bot.exe"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\resources\app\icon.ico"
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "Rayrun"
   WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -67,8 +72,8 @@ Section "Rayrun Bot" SecInstall
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
 
   CreateDirectory "$SMPROGRAMS\Rayrun Bot"
-  CreateShortcut "$SMPROGRAMS\Rayrun Bot\Rayrun Bot.lnk" "$INSTDIR\Rayrun Bot.exe"
-  CreateShortcut "$DESKTOP\Rayrun Bot.lnk" "$INSTDIR\Rayrun Bot.exe"
+  CreateShortcut "$SMPROGRAMS\Rayrun Bot\Rayrun Bot.lnk" "$INSTDIR\Rayrun Bot.exe" "" "$INSTDIR\resources\app\icon.ico" 0
+  CreateShortcut "$DESKTOP\Rayrun Bot.lnk" "$INSTDIR\Rayrun Bot.exe" "" "$INSTDIR\resources\app\icon.ico" 0
 SectionEnd
 
 Section "Uninstall"

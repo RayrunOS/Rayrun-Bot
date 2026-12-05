@@ -20,6 +20,14 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useEffect, useRef, useState } = React
     const PREVIEW = new URLSearchParams(window.location.search)
+    const APP_SHELL = (() => {
+      try {
+        if (document.cookie.split('; ').includes('rayrun_bot_shell=app')) return true
+      } catch {
+        // fall through to the query marker
+      }
+      return PREVIEW.get('shell') === 'app'
+    })()
     const FIRST_RUN_PREVIEW = PREVIEW.get('first-run') === '1'
     const OPEN_SETUP = PREVIEW.get('setup') === '1'
     const DEMO_PREVIEW = PREVIEW.get('preview') === '1'
@@ -409,8 +417,26 @@ window.__ModuleLoader__.load({
     "dependencyMissing": "Missing — install dsh-rayrun-computer, then restart DSH.",
     "dependencyIncompatible": "Not supported · {version} (need {required}).",
     "rayrunTitle": "Connect Rayrun",
-    "rayrunBody": "The cloud computer is provided by Rayrun. Paste a Rayrun API token; the cloud-computer plugin stores it in the DSH vault.",
+    "rayrunBody": "The cloud computer is provided by Rayrun. Sign in with your Rayrun username and password, or WeChat; the cloud-computer plugin creates a token and stores it in the DSH vault. You can also paste an API token.",
     "notConnected": "Not connected",
+    "loginTabAccount": "Account",
+    "loginUsername": "Rayrun username or email",
+    "loginPassword": "Password",
+    "loginAction": "Sign in",
+    "loginBusy": "Signing in…",
+    "loginRequired": "Enter your Rayrun username and password.",
+    "loginFailed": "Sign-in failed: {message}",
+    "invalidCredentials": "Incorrect username or password.",
+    "loginHint": "Rayrun creates an API token after sign-in; the cloud-computer plugin stores it in the DSH vault. Your password is not stored.",
+    "loginOk": "Signed in.",
+    "wechatAction": "Sign in with WeChat",
+    "wechatWaiting": "Waiting for WeChat scan…",
+    "wechatAuthorizing": "WeChat confirmed; finishing sign-in…",
+    "wechatCancel": "Cancel",
+    "wechatUnavailable": "This Rayrun deployment has WeChat sign-in disabled.",
+    "wechatBrowser": "The Rayrun sign-in page opened in your browser. Finish signing in there; if the token is not stored automatically, paste an API token.",
+    "wechatFailed": "WeChat sign-in failed: {message}",
+    "wechatOk": "Signed in with WeChat.",
     "tokenPlaceholder": "Paste a Rayrun API token",
     "useToken": "Use API token",
     "tokenHint": "Paste a Rayrun API token from the console. The cloud-computer plugin stores it in the DSH vault.",
@@ -421,11 +447,10 @@ window.__ModuleLoader__.load({
     "connectFailed": "Could not connect: {message}",
     "tokenRejected": "Rayrun rejected this API token. Check the token and try again.",
     "connect": "Connect",
-    "accountLine": "Account: — · Balance: —",
     "computerTitle": "Cloud computer",
-    "computerBody": "Bots creates one cloud computer on your Rayrun account. It is billable while it runs. The DeepSeek key becomes its model credential and does not go into the workspace.",
-    "computerExisting": "Using your existing computer · {name}",
-    "computerExistingHint": "The cloud-computer plugin owns this machine's settings and model credential.",
+    "computerBody": "Bots creates a dedicated cloud computer named rayrun-bot on your Rayrun account. It is billable while it runs. The DeepSeek key becomes its model credential and does not go into the workspace.",
+    "computerExisting": "Using the dedicated computer · {name}",
+    "computerExistingHint": "Bots uses this machine for its bots; the cloud-computer plugin owns its settings and model credential.",
     "computerNeedsRayrun": "Connect Rayrun on the previous step before creating a computer.",
     "computerChecking": "Checking your Rayrun computers…",
     "computerLoadFailed": "Could not read your Rayrun computers: {message}",
@@ -997,8 +1022,26 @@ window.__ModuleLoader__.load({
     "dependencyMissing": "缺失 — 安装 dsh-rayrun-computer 后重启 DSH。",
     "dependencyIncompatible": "不受支持 · {version}（需要 {required}）。",
     "rayrunTitle": "连接 Rayrun",
-    "rayrunBody": "云电脑由 Rayrun 提供。粘贴 Rayrun API token；云电脑插件会把它存进 DSH 凭证库。",
+    "rayrunBody": "云电脑由 Rayrun 提供。用 Rayrun 用户名密码或微信登录；云电脑插件会自动创建 token 并存入 DSH 凭证库。也可以粘贴 API token。",
     "notConnected": "未连接",
+    "loginTabAccount": "账号登录",
+    "loginUsername": "Rayrun 用户名或邮箱",
+    "loginPassword": "密码",
+    "loginAction": "登录",
+    "loginBusy": "登录中…",
+    "loginRequired": "请输入 Rayrun 用户名和密码。",
+    "loginFailed": "登录失败：{message}",
+    "invalidCredentials": "用户名或密码不正确。",
+    "loginHint": "登录后 Rayrun 会自动创建 API token；云电脑插件把它存进 DSH 凭证库，密码不会被保存。",
+    "loginOk": "登录成功。",
+    "wechatAction": "微信扫一扫登录",
+    "wechatWaiting": "等待微信扫码…",
+    "wechatAuthorizing": "微信已确认，正在完成登录…",
+    "wechatCancel": "取消",
+    "wechatUnavailable": "当前 Rayrun 部署未启用微信登录。",
+    "wechatBrowser": "已在浏览器打开 Rayrun 登录页。完成微信登录后，如果 token 没有自动存入，请回到这里粘贴 API Token。",
+    "wechatFailed": "微信登录失败：{message}",
+    "wechatOk": "微信登录成功。",
     "tokenPlaceholder": "粘贴 Rayrun API token",
     "useToken": "使用 API Token",
     "tokenHint": "从 Rayrun 控制台粘贴 API token；云电脑插件会把它存进 DSH 凭证库。",
@@ -1009,11 +1052,10 @@ window.__ModuleLoader__.load({
     "connectFailed": "连接失败：{message}",
     "tokenRejected": "Rayrun 拒绝了这个 API token。检查后重试。",
     "connect": "连接",
-    "accountLine": "账号：— · 余额：—",
     "computerTitle": "云电脑",
-    "computerBody": "Bots 会在你的 Rayrun 账号上创建一台云电脑。运行期间会计费。DeepSeek key 会成为它的模型凭据，不会进入工作区。",
-    "computerExisting": "使用已有云电脑 · {name}",
-    "computerExistingHint": "这台机器的设置和模型凭据由云电脑插件管理。",
+    "computerBody": "Bots 会在你的 Rayrun 账号上创建一台名为 rayrun-bot 的独立云电脑。运行期间会计费。DeepSeek key 会成为它的模型凭据，不会进入工作区。",
+    "computerExisting": "使用独立云电脑 · {name}",
+    "computerExistingHint": "这台机器专供 Bots 使用；设置和模型凭据由云电脑插件管理。",
     "computerNeedsRayrun": "先在上一页连接 Rayrun，才能创建云电脑。",
     "computerChecking": "正在检查你的 Rayrun 云电脑…",
     "computerLoadFailed": "读取 Rayrun 云电脑失败：{message}",
@@ -1369,6 +1411,8 @@ window.__ModuleLoader__.load({
 .rb-btn:hover { background: #f5f7fb; }
 .rb-btn.rb-primary { background: #0e2050; border-color: #0e2050; color: #fff; }
 .rb-btn.rb-primary:hover { background: #16306e; }
+.rb-btn.rb-wechat { background: #07C160; border-color: #07C160; color: #fff; }
+.rb-btn.rb-wechat:hover { background: #06ad56; }
 .rb-btn.rb-ghost { border-color: transparent; background: transparent; color: #5b6472; }
 .rb-btn.rb-ghost:hover { color: #0f172a; background: #eef2f8; }
 .rb-btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -2554,17 +2598,24 @@ window.__ModuleLoader__.load({
         'svg',
         {
           className: 'rb-mark',
-          width: 20,
-          height: 20,
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: '#003d9b',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
+          width: 22,
+          height: 22,
+          viewBox: '0 0 32 32',
           'aria-hidden': 'true',
         },
-        MARK_PATHS.map((d) => h('path', { key: d, d })),
+        h('rect', { width: 32, height: 32, rx: 8, fill: '#003d9b' }),
+        h(
+          'g',
+          {
+            transform: 'translate(5 5) scale(0.9166)',
+            fill: 'none',
+            stroke: '#fff',
+            strokeWidth: 2.2,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          },
+          MARK_PATHS.map((d) => h('path', { key: d, d })),
+        ),
       )
     }
 
@@ -4019,6 +4070,7 @@ window.__ModuleLoader__.load({
             workingBotId,
             showArchived: state.showArchived,
             archivedCount,
+            hideBack: APP_SHELL,
             onToggleArchived: () => patch({ showArchived: !state.showArchived }),
             onRetryRoster: retryRoster,
             searchButtonRef: searchToggleRef,
@@ -4209,7 +4261,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, searchButtonRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onContextMenu, onNew, onSettings, onSetup, onBackToHarness }) {
+    function ChatList({ t, state, rows, selected, primary = null, activeId = null, searchRef, searchButtonRef, low, connected, balance, rosterLoading, rosterError, workingBotId = null, showArchived = false, archivedCount = 0, hideBack = false, onToggleArchived, onRetryRoster, onSearchToggle, onSearch, onSelect, onContextMenu, onNew, onSettings, onSetup, onBackToHarness }) {
       const userName = state.demo ? t('sample.user.name') : t('user.you')
       const userInitials = state.demo ? t('sample.user.initials') : t('user.youInitials')
       const setupLabel = !connected || state.bots.length === 0 ? t('setup.open') : t('sample.user.foot', { balance })
@@ -4227,7 +4279,7 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'rb-tools' },
-            h('button', { type: 'button', className: 'rb-icon', title: t('list.backToHarness'), 'aria-label': t('list.backToHarness'), onClick: onBackToHarness }, h(BackIcon)),
+            hideBack ? null : h('button', { type: 'button', className: 'rb-icon', title: t('list.backToHarness'), 'aria-label': t('list.backToHarness'), onClick: onBackToHarness }, h(BackIcon)),
             h('button', { ref: searchButtonRef, type: 'button', className: 'rb-icon', title: t('list.search'), 'aria-label': t('list.search'), 'aria-pressed': state.searchOpen ? 'true' : 'false', onClick: onSearchToggle }, h(SearchIcon)),
             rosterLoading || rosterError ? null : h('button', { type: 'button', className: 'rb-icon', title: t('list.newBot'), 'aria-label': t('list.newBot'), onClick: onNew }, '+'),
           ),
@@ -5845,6 +5897,15 @@ window.__ModuleLoader__.load({
       const keyRef = useRef(null)
       const [tokenBusy, setTokenBusy] = useState(false)
       const [tokenError, setTokenError] = useState('')
+      const [loginTab, setLoginTab] = useState('account')
+      const [username, setUsername] = useState('')
+      const [password, setPassword] = useState('')
+      const [loginBusy, setLoginBusy] = useState('')
+      const [loginError, setLoginError] = useState('')
+      const [loginNote, setLoginNote] = useState('')
+      const [methods, setMethods] = useState(null)
+      const [wechat, setWechat] = useState(null)
+      const wechatRef = useRef(null)
       const [connection, setConnection] = useState(null)
       const [machine, setMachine] = useState(null)
       const [machineLoading, setMachineLoading] = useState(false)
@@ -5880,6 +5941,76 @@ window.__ModuleLoader__.load({
             : step === 3
               ? Boolean(name.trim() && job.trim())
               : false
+      const refreshOverview = async () => {
+        const overview = await rayRpc('overview')
+        setConnection(overview)
+        return overview
+      }
+      useEffect(() => {
+        if (step !== 1) return undefined
+        let cancelled = false
+        setMethods(null)
+        void (async () => {
+          try {
+            const data = await rayRpc('login.methods', {})
+            if (!cancelled) setMethods(data.methods)
+          } catch {
+            if (!cancelled) setMethods({ wechat: false })
+          }
+        })()
+        return () => {
+          cancelled = true
+        }
+      }, [step])
+      useEffect(() => {
+        if (!wechat?.flowId || wechat.status !== 'pending') return undefined
+        let cancelled = false
+        const timer = setInterval(() => {
+          void (async () => {
+            try {
+              const data = await rayRpc('login.wechat.status', { flowId: wechat.flowId })
+              if (cancelled) return
+              if (data.status === 'authorized') {
+                setWechat(null)
+                setLoginNote(t('setup.wechatOk'))
+                try {
+                  await refreshOverview()
+                } catch (error) {
+                  setLoginError(t('setup.connectFailed', { message: String(error?.message ?? error) }))
+                }
+              } else if (data.status === 'authorizing') {
+                setWechat((prev) => (prev && prev.status !== 'authorizing' ? { ...prev, status: 'authorizing' } : prev))
+              } else if (data.status !== 'pending') {
+                setWechat(null)
+                setLoginError(data.error || t('setup.wechatFailed', { message: data.status }))
+              }
+            } catch (error) {
+              if (!cancelled) {
+                setWechat(null)
+                setLoginError(t('setup.wechatFailed', { message: String(error?.message ?? error) }))
+              }
+            }
+          })()
+        }, 1000)
+        return () => {
+          cancelled = true
+          clearInterval(timer)
+        }
+      }, [wechat?.flowId, wechat?.status])
+      useEffect(() => {
+        wechatRef.current = wechat
+      }, [wechat])
+      useEffect(() => () => {
+        const flowId = wechatRef.current?.flowId
+        if (flowId) void rayRpc('login.wechat.cancel', { flowId }).catch(() => {})
+      }, [])
+      useEffect(() => {
+        if (step === 1) return
+        const flowId = wechatRef.current?.flowId
+        if (!flowId) return
+        setWechat(null)
+        void rayRpc('login.wechat.cancel', { flowId }).catch(() => {})
+      }, [step])
       useEffect(() => {
         if (step !== 1 && step !== 2) return undefined
         let cancelled = false
@@ -5891,7 +6022,7 @@ window.__ModuleLoader__.load({
             if (cancelled) return
             setConnection(overview)
             const machines = Array.isArray(overview.machines) ? overview.machines : []
-            setMachine(pickMachine(machines) || null)
+            setMachine(machines.find((item) => item.name === DEFAULT_COMPUTER) || null)
           } catch (error) {
             const detail = String(error?.message ?? error)
             if (!cancelled) setMachineError(isInternalFailure(detail)
@@ -5932,6 +6063,59 @@ window.__ModuleLoader__.load({
           setCreating(false)
         }
       }
+      const loginPassword = async () => {
+        const user = username.trim()
+        if (!user || !password) {
+          setLoginError(t('setup.loginRequired'))
+          return
+        }
+        setLoginBusy('password')
+        setLoginError('')
+        setLoginNote('')
+        try {
+          await rayRpc('login.password', { username: user, password })
+          setPassword('')
+          setLoginNote(t('setup.loginOk'))
+          try {
+            await refreshOverview()
+          } catch (error) {
+            setLoginError(t('setup.connectFailed', { message: String(error?.message ?? error) }))
+          }
+        } catch (error) {
+          setLoginError(error?.code === 'invalid_credentials'
+            ? t('setup.invalidCredentials')
+            : t('setup.loginFailed', { message: String(error?.message ?? error) }))
+        } finally {
+          setLoginBusy('')
+        }
+      }
+      const startWechat = async () => {
+        setLoginBusy('wechat')
+        setLoginError('')
+        setLoginNote('')
+        try {
+          const data = await rayRpc('login.wechat.start', {})
+          if (data.mode === 'window' && data.flowId) {
+            setWechat({ flowId: data.flowId, status: 'pending' })
+          } else {
+            if (data.url) window.open(data.url, '_blank', 'noopener,noreferrer')
+            setLoginTab('token')
+            setLoginNote(t('setup.wechatBrowser'))
+          }
+        } catch (error) {
+          setLoginError(error?.code === 'wechat_not_configured'
+            ? t('setup.wechatUnavailable')
+            : t('setup.wechatFailed', { message: String(error?.message ?? error) }))
+        } finally {
+          setLoginBusy('')
+        }
+      }
+      const cancelWechat = async () => {
+        const flowId = wechat?.flowId
+        setWechat(null)
+        setLoginNote('')
+        if (flowId) await rayRpc('login.wechat.cancel', { flowId }).catch(() => {})
+      }
       const createComputer = async () => {
         const name = computerName.trim()
         const key = keyRef.current?.value.trim() ?? ''
@@ -5945,7 +6129,7 @@ window.__ModuleLoader__.load({
             return
           }
           const machines = Array.isArray(overview.machines) ? overview.machines : []
-          const existing = machines.find((item) => item.name === name) || pickMachine(machines)
+          const existing = machines.find((item) => item.name === name)
           if (existing) {
             setConnection(overview)
             setMachine(existing)
@@ -6045,39 +6229,114 @@ window.__ModuleLoader__.load({
               h('p', { className: 'rb-say' }, t('setup.rayrunBody')),
               h(
                 'div',
-                { className: 'rb-line' },
-                h('button', {
-                  type: 'button',
-                  className: 'rb-btn rb-primary',
-                  onClick: () => {
-                    tokenRef.current?.focus()
-                    onFlash(t('setup.tokenHint'))
-                  },
-                }, t('setup.useToken')),
-                h('span', { className: 'rb-faint' }, configured ? t('setup.connectedShort') : t('setup.notConnected')),
-              ),
-              h(
-                'div',
-                { className: 'rb-line', style: { marginTop: 9 } },
-                h('input', {
-                  ref: tokenRef,
-                  className: 'rb-field',
-                  type: 'password',
-                  autoComplete: 'off',
-                  spellCheck: false,
-                  placeholder: t('setup.tokenPlaceholder'),
-                  'aria-label': t('setup.tokenPlaceholder'),
-                }),
-                h('button', { type: 'button', className: 'rb-btn', disabled: tokenBusy, onClick: connectToken }, tokenBusy ? t('setup.connecting') : t('setup.connect')),
-              ),
-              tokenError ? h('p', { className: 'rb-say', role: 'alert', style: { color: '#b45309' } }, tokenError) : null,
-              h(
-                'div',
-                { className: 'rb-faint', style: { marginTop: 10 } },
+                { className: 'rb-faint', style: { marginTop: 6 } },
                 configured
                   ? t('setup.connected', { balance: balanceText(connection.balance), machines: connection.machines.length })
-                  : t('setup.accountLine'),
+                  : t('setup.notConnected'),
               ),
+              h(
+                'div',
+                { className: 'rb-tabs', role: 'tablist', style: { justifyContent: 'flex-start', marginTop: 12, paddingLeft: 0, paddingRight: 0 } },
+                h('button', {
+                  type: 'button',
+                  className: loginTab === 'account' ? 'rb-tab rb-active' : 'rb-tab',
+                  role: 'tab',
+                  'aria-selected': loginTab === 'account' ? 'true' : 'false',
+                  onClick: () => {
+                    setLoginTab('account')
+                    setLoginError('')
+                  },
+                }, t('setup.loginTabAccount')),
+                h('button', {
+                  type: 'button',
+                  className: loginTab === 'token' ? 'rb-tab rb-active' : 'rb-tab',
+                  role: 'tab',
+                  'aria-selected': loginTab === 'token' ? 'true' : 'false',
+                  onClick: () => {
+                    setLoginTab('token')
+                    setLoginError('')
+                  },
+                }, t('setup.useToken')),
+              ),
+              loginTab === 'account' ? h(
+                'div',
+                null,
+                h(
+                  'div',
+                  { className: 'rb-line', style: { marginTop: 10 } },
+                  h('input', {
+                    className: 'rb-field',
+                    value: username,
+                    autoComplete: 'username',
+                    spellCheck: false,
+                    placeholder: t('setup.loginUsername'),
+                    'aria-label': t('setup.loginUsername'),
+                    onChange: (event) => setUsername(event.target.value),
+                  }),
+                ),
+                h(
+                  'div',
+                  { className: 'rb-line', style: { marginTop: 9 } },
+                  h('input', {
+                    className: 'rb-field',
+                    type: 'password',
+                    value: password,
+                    autoComplete: 'current-password',
+                    placeholder: t('setup.loginPassword'),
+                    'aria-label': t('setup.loginPassword'),
+                    onChange: (event) => setPassword(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter' && !loginBusy) void loginPassword()
+                    },
+                  }),
+                  h('button', {
+                    type: 'button',
+                    className: 'rb-btn rb-primary',
+                    disabled: Boolean(loginBusy),
+                    onClick: () => void loginPassword(),
+                  }, loginBusy === 'password' ? t('setup.loginBusy') : t('setup.loginAction')),
+                ),
+                h('p', { className: 'rb-faint' }, t('setup.loginHint')),
+                methods?.wechat ? (
+                  wechat ? h(
+                    'div',
+                    { className: 'rb-line', style: { marginTop: 9 } },
+                    h('span', { className: 'rb-faint' }, wechat.status === 'authorizing' ? t('setup.wechatAuthorizing') : t('setup.wechatWaiting')),
+                    h('button', { type: 'button', className: 'rb-btn', onClick: () => void cancelWechat() }, t('setup.wechatCancel')),
+                  ) : h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'rb-btn rb-wechat',
+                      style: { marginTop: 9 },
+                      disabled: Boolean(loginBusy),
+                      onClick: () => void startWechat(),
+                    },
+                    t('setup.wechatAction'),
+                  )
+                ) : methods ? h('p', { className: 'rb-faint' }, t('setup.wechatUnavailable')) : null,
+              ) : h(
+                'div',
+                null,
+                h(
+                  'div',
+                  { className: 'rb-line', style: { marginTop: 10 } },
+                  h('input', {
+                    ref: tokenRef,
+                    className: 'rb-field',
+                    type: 'password',
+                    autoComplete: 'off',
+                    spellCheck: false,
+                    placeholder: t('setup.tokenPlaceholder'),
+                    'aria-label': t('setup.tokenPlaceholder'),
+                  }),
+                  h('button', { type: 'button', className: 'rb-btn', disabled: tokenBusy, onClick: connectToken }, tokenBusy ? t('setup.connecting') : t('setup.connect')),
+                ),
+                h('p', { className: 'rb-faint' }, t('setup.tokenHint')),
+              ),
+              loginError ? h('p', { className: 'rb-say', role: 'alert', style: { color: '#b45309' } }, loginError) : null,
+              tokenError ? h('p', { className: 'rb-say', role: 'alert', style: { color: '#b45309' } }, tokenError) : null,
+              loginNote ? h('p', { className: 'rb-faint', role: 'status' }, loginNote) : null,
             ) : null,
             step === 2 ? h(
               'div',

@@ -14,8 +14,8 @@ is yours. There is no project-run account, relay, or control plane. You install
 this package into DeepSeek Harness.
 
 > **This is a plugin for DeepSeek Harness, not a standalone assistant.**
-> You need DSH installed, a Rayrun account with an API token, and a DeepSeek
-> API key. If you do not already use DSH, this preview is not the right entry
+> You need DSH installed, a Rayrun account (sign in with your password or
+> WeChat; an API token also works), and a DeepSeek API key. If you do not already use DSH, this preview is not the right entry
 > point yet: install DSH first, then come back.
 >
 > **What bills:** Rayrun bills the cloud computer while it runs; storage may
@@ -68,7 +68,9 @@ Restart DSH after that. The Bots page loads when the page starts.
 
 Then, in Bots:
 
-1. Connect Rayrun. The token stays in the Harness vault on the host. The page does not receive it.
+1. Connect Rayrun. Sign in with your Rayrun password or WeChat, or paste an API
+   token. The token stays in the Harness vault on the host; the page does not
+   receive it.
 2. Adopt a computer you already have, or create one. Creating a computer is billed by Rayrun. The page can stop a machine. Only a confirmed computer update destroys the old computer, after the replacement is ready.
 3. If the computer does not already have a DeepSeek credential, the setup step can store your key as a Rayrun credential. The key is injected into the agent process. It does not go into the workspace or the chat.
 4. Create a bot and send a message. The sample bots shown before you create one are an in-memory preview. They do not run on a computer.

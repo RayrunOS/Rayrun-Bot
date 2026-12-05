@@ -19,8 +19,12 @@ verification, HTTPS download, and rollback, and a read-only
 pinned at `update/public-key.pem`, with a signed test manifest under
 `update/fixtures/`.
 `installer/pack-app.mjs` assembles `resources/app` with the update kernel so a
-packaged app does not depend on `tools/`. A real certificate, update source and
-Settings UI are still open; see [`installer/README.md`](installer/README.md).
+packaged app does not depend on `tools/`. The shell, splash, window and installer
+use the Rayrun logo; the App hides the Bots “back to DeepSeek Harness” control,
+while the plugin/browser path keeps it. Bots Setup signs in through the
+cloud-computer plugin's password, WeChat QR and API-token RPC. A real
+certificate, update source and Settings UI are still open; see
+[`installer/README.md`](installer/README.md).
 The shell owns a DSH home
 under the app data directory, installs the pinned `dsh-rayrun-computer` and
 `dsh-rayrun-bots` into its web profile, and starts an installed DSH web host with
