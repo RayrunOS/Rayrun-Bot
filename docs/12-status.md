@@ -146,7 +146,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   LZMA 构建、导入 PFX 后删除临时文件、签名并验证、用
   `tools/update-poc/release.mjs` 生成签名单文件 update manifest，只上传
   签名安装包、SHA-256 与 manifest；真实证书/输入尚未运行。契约测试
-  `release-workflow` 8/8，update-poc 14/14。新增
+  `release-workflow` 8/8，update-poc 14/14。`dry_run` 实测成功（run
+  `47454766296`）：自签名 fixture、manifest 373 B，artifact 3 files/59,986 B；
+  `version` 必须大于 `min_version`（`0.0.0-dryrun` 会被 semver 拒绝）。新增
   `apps/rayrun-bot-desktop/update/consumer.mjs`：校验签名 manifest、只允许
   HTTPS 下载并校验 SHA-256、必须注入经用户批准的 runner，记录
   current/previous 并可运行上一版 installer 回滚；`update-consumer` 7/7。

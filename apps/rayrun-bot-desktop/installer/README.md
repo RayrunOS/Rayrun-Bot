@@ -96,7 +96,8 @@ its SHA-256, and the manifest. It does not publish npm or a GitHub Release.
 `dry_run=true` skips the portable zip and PFX secrets, generates the minimal
 fixture and a self-signed certificate, and still uses `UPDATE_SIGNING_KEY` for
 the manifest. Use it to verify the complete build/sign/manifest/upload path
-without a real certificate.
+without a real certificate. The version must be greater than `min_version`
+(for example `0.0.1-dryrun` with min `0.0.0`).
 
 Contract checks: `node apps/rayrun-bot-desktop/test/release-workflow.mjs`.
 
