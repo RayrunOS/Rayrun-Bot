@@ -1038,6 +1038,16 @@
   CDP portproxy 与脚本已删除；token 未打印。截图
   `/tmp/bot/vm-login-page2.png`、`vm-login-wechat-screen.png`、
   `vm-login-computer.png`（临时文件，不入库）。
+- App-only 卸载按钮（2026-12-05，Windows 11 VM + 打包 App）：Settings → Account
+  显示“Uninstall Rayrun Bot…”（红色按钮）。点击后主进程弹出原生确认框，默认
+  焦点 Cancel，文案说明只 stop 这个 App 的 bots 使用的云电脑（绝不 destroy）、
+  删除 App/快捷方式、保留 `%LOCALAPPDATA%\RayrunBot`；Cancel 后 App 继续运行。
+  未执行实际卸载，避免移除测试 App；实际卸载器路径和默认/`--purge` 行为由
+  `uninstall` 5/5 与 `installer` 13/13 覆盖。实现没有用自定义 scheme：VM 实测
+  Chromium 会拦截 `rayrun-bot://` 的 `window.open`，改为 `preload.cjs` 暴露
+  `rayrunShell.requestUninstall()` → IPC `rayrun:uninstall`。截图
+  `/tmp/bot/vm-uninstall-settings.png`、`vm-uninstall-dialog3.png`、
+  `vm-uninstall-cancelled.png`（临时文件，不入库）。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit
   `5bfbfa0`，`_npmUser=GitHub Actions`）；workflow 在 150s 内未从 registry

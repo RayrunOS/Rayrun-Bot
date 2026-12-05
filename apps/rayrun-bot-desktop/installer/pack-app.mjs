@@ -18,6 +18,7 @@ const repoRoot = path.resolve(here, '..', '..', '..')
 
 const APP_FILES = [
   'main.mjs',
+  'preload.cjs',
   'host.mjs',
   'profile.mjs',
   'cleanup.mjs',

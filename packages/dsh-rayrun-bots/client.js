@@ -491,6 +491,9 @@ window.__ModuleLoader__.load({
     "pluginMissing": "Missing",
     "pluginIncompatible": "Incompatible",
     "pluginUnknown": "Unknown",
+    "uninstall": "Uninstall Rayrun Bot",
+    "uninstallHint": "Stops the cloud computers used by this app's bots (stop only; never destroys them), removes the app and shortcuts, and keeps your bots and sessions.",
+    "uninstallAction": "Uninstall…",
     "usageHint": "From your Rayrun account. Same-origin RPC; no token in the page.",
     "usageLine": "Balance {balance} · {hours} machine-hours · {machines} machines",
     "usageConnect": "Connect Rayrun to see usage.",
@@ -1096,6 +1099,9 @@ window.__ModuleLoader__.load({
     "pluginMissing": "缺失",
     "pluginIncompatible": "不兼容",
     "pluginUnknown": "未知",
+    "uninstall": "卸载 Rayrun Bot",
+    "uninstallHint": "停止这个 App 的 bots 使用的云电脑（只停机，绝不销毁），删除 App 和快捷方式，并保留你的 bots 和会话。",
+    "uninstallAction": "卸载…",
     "usageHint": "来自你的 Rayrun 账号。同源 RPC；页面不持有 token。",
     "usageLine": "余额 {balance} · {hours} 机时 · {machines} 台云电脑",
     "usageConnect": "连接 Rayrun 后显示用量。",
@@ -1415,6 +1421,8 @@ window.__ModuleLoader__.load({
 .rb-btn.rb-wechat:hover { background: #06ad56; }
 .rb-btn.rb-ghost { border-color: transparent; background: transparent; color: #5b6472; }
 .rb-btn.rb-ghost:hover { color: #0f172a; background: #eef2f8; }
+.rb-btn.rb-danger { border-color: #f1c7c4; color: #b42318; }
+.rb-btn.rb-danger:hover { background: #fef3f2; }
 .rb-btn:disabled { opacity: .45; cursor: not-allowed; }
 .rb-notice { margin: 0 34px 8px; max-width: 760px; align-self: center; width: 100%; color: #b45309; font-size: 11.5px; display: flex; gap: 7px; align-items: center; }
 .rb-notice.rb-quiet { color: #5b6472; }
@@ -6612,6 +6620,16 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
+            APP_SHELL ? h(
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.uninstall'), h('small', null, t('settings.uninstallHint'))),
+              h('button', {
+                type: 'button',
+                className: 'rb-btn rb-danger',
+                onClick: () => window.rayrunShell?.requestUninstall?.(),
+              }, t('settings.uninstallAction')),
+            ) : null,
           ) : null,
           state.settingsTab === 'usage' ? h(
             'div',

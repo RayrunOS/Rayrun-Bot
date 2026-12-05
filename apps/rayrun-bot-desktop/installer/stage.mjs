@@ -12,6 +12,7 @@ import { MANAGED_PLUGINS } from '../profile.mjs'
 export const CRITICAL_FILES = [
   'Rayrun Bot.exe',
   'resources/app/main.mjs',
+  'resources/app/preload.cjs',
   'resources/app/profile.mjs',
   'resources/app/icon.png',
   'resources/app/icon.ico',

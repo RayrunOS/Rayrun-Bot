@@ -51,7 +51,7 @@
 | 窗口 | DSH 自己的窗口或浏览器标签；浏览器路径可能有地址栏 | 固定标题 Rayrun Bot、自动隐藏菜单栏的 Electron 窗口；没有浏览器 chrome 或地址栏 |
 | 打开云桌面 | `window.open`；被拦截时显示链接兜底 | 壳拒绝应用内 `window.open`，http/https 交给系统浏览器；Open desktop 走弹窗被拦截兜底，链接在系统浏览器打开 |
 | 更新 | 用户按 npm pin 执行 `dsh plugin add`；Settings 只读提示 | 还没有自动更新；Settings 提示同样是只读的，复制的命令不作用于受管 profile；更新 App 需要新包 |
-| 卸载 | 移除插件；本地状态可保留或手工删除；不自动停云电脑 | Windows 卸载脚本停止 app bot 使用的 Running 云电脑（只 stop，绝不 destroy），删应用目录和快捷方式；默认保留数据，`--purge` 删除，`--no-cloud` 跳过云操作 |
+| 卸载 | 移除插件；本地状态可保留或手工删除；不自动停云电脑 | Windows 设置/安装器或便携 `.cmd`；App 的 Settings → Account 另有 App-only“Uninstall Rayrun Bot…”按钮（确认后调用同一卸载器）。卸载脚本停止 app bot 使用的 Running 云电脑（只 stop，绝不 destroy），删应用目录和快捷方式；默认保留数据，`--purge` 删除，`--no-cloud` 跳过云操作 |
 | 日志 | DSH 自己的日志 | `shell-window.log`（`dsh-home` 旁）；写入前把 `token=` 查询值脱敏 |
 | 平台与发布 | npm `alpha`；不绑定固定 OS，已验证组合见版本矩阵 | Windows 便携 spike；签名安装器、自动更新和 macOS 构建未做 |
 
@@ -169,6 +169,12 @@ App 每次启动还会写 `managed-patch.yml`，通过 `dsh web --patch` 叠加
 插件路径没有专门的卸载清理：移除插件、按 [`06-local-state.md`](06-local-state.md)
 §7 删除 `$DSH_HOME/state/rayrun-bot/`，Rayrun token 由用户在 vault 里吊销。它
 不会自动停止 bot 使用过的云电脑；机器继续按 Rayrun 的计费规则运行或停止。
+
+App 的 Settings → Account 还有 App-only 的“Uninstall Rayrun Bot…”按钮。它经
+`preload.cjs` 暴露的 `rayrunShell.requestUninstall()` 发 IPC 到主进程；主进程弹出
+默认 Cancel 的确认框，确认后等 App 退出，再启动安装版 `Uninstall.exe` 或便携
+`Uninstall Rayrun Bot.cmd`。按钮不提供 `--purge`，用户数据仍默认保留；浏览器插件
+路径不显示这个按钮。
 
 App 的 Windows 便携包带卸载脚本（仓库源码 `uninstall-win.cmd`，发布名
 `Uninstall Rayrun Bot.cmd`）：

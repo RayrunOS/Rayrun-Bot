@@ -251,6 +251,9 @@ const required = [
   'cost.low',
   'cost.lowShort',
   'settings.setup',
+  'settings.uninstall',
+  'settings.uninstallHint',
+  'settings.uninstallAction',
   'settings.usageHint',
   'settings.usageLine',
   'settings.usageConnect',
@@ -765,6 +768,10 @@ assert.match(client, /rayrun_bot_shell=app/)
 assert.match(client, /hideBack: APP_SHELL/)
 assert.match(client, /hideBack \? null : h\('button'/)
 assert.equal(client.includes("t('list.backToHarness')"), true)
+// The App-only uninstall button asks the shell to run its native uninstaller.
+assert.match(client, /window\.rayrunShell\?\.requestUninstall\?\.\(\)/)
+assert.match(client, /settings\.uninstallAction/)
+assert.match(client, /rb-btn rb-danger/)
 // Context menu has a keyboard path and roving focus.
 assert.match(client, /event\.key !== 'ContextMenu'/)
 assert.match(client, /event\.key === 'ArrowDown'/)

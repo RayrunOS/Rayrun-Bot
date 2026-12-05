@@ -183,11 +183,17 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   不再自动采用账号里的其他机器；文案明确“独立云电脑”。App 通过 shell cookie
   `rayrun_bot_shell=app` 隐藏“回到 DeepSeek Harness”按钮，DSH 插件路径保留。
   品牌换成 Rayrun 蓝色 Boxes logo：插件 `icon.svg`、Bots header、App 窗口/启动页
-  和 NSIS 快捷方式。测试：`client-contract`、`locale-audit`、`pack-app` 3/3、
-  `installer` 13/13、全量 `npm test` 48/48；账号密码与微信扫码未用真实凭据走完，
-  见 `docs/10-rayrun-verification.md`。截图
-  `/tmp/bot/vm-login-page2.png`、`vm-login-wechat-screen.png`、
-  `vm-login-computer.png`（临时文件，不入库）。该构建尚未发布新版本。
+  和 NSIS 快捷方式。App-only Settings → Account 新增“Uninstall Rayrun Bot…”
+  按钮：preload 只暴露 `rayrunShell.requestUninstall`，IPC 到主进程；确认框默认
+  Cancel，确认后等 App 退出再启动安装版 `Uninstall.exe` 或便携
+  `Uninstall Rayrun Bot.cmd`，云电脑只 stop、不 destroy，数据保留。测试：
+  `client-contract`、`locale-audit`、`pack-app` 3/3、`installer` 13/13、
+  `uninstall` 5/5、全量 `npm test` 48/48；账号密码与微信扫码未用真实凭据走完，
+  VM 卸载按钮只验证了确认框和 Cancel，未执行实际卸载。见
+  `docs/10-rayrun-verification.md`。截图 `/tmp/bot/vm-login-page2.png`、
+  `vm-login-wechat-screen.png`、`vm-login-computer.png`、
+  `vm-uninstall-settings.png`、`vm-uninstall-dialog3.png`（临时文件，不入库）。
+  该构建尚未发布新版本。
 - `0.1.1-alpha.8` 发布（2026-12-04，代码/文档 + Windows 便携包验证）：
   `packages/dsh-rayrun-bots/package.json` 升到 `0.1.1-alpha.8`；App
   `MANAGED_PLUGINS` 与 desktop profile 测试同步；便携包 `resources/plugins`

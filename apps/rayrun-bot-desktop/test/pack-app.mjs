@@ -26,10 +26,15 @@ const check = (name, fn) => checks.push({ name, fn })
 check('copies the shell, update modules, pinned key and kernel', () => {
   const out = path.join(tempRoot(), 'resources', 'app')
   packApp({ source: appRoot, out })
-  for (const file of ['main.mjs', 'host.mjs', 'index.html', 'package.json', 'icon.png', 'icon.ico']) {
+  for (const file of ['main.mjs', 'preload.cjs', 'host.mjs', 'index.html', 'package.json', 'icon.png', 'icon.ico']) {
     assert.equal(existsSync(path.join(out, file)), true, file)
   }
-  assert.match(readFileSync(path.join(out, 'main.mjs'), 'utf8'), /rayrun_bot_shell/)
+  const main = readFileSync(path.join(out, 'main.mjs'), 'utf8')
+  assert.match(main, /rayrun_bot_shell/)
+  assert.match(main, /ipcMain\.on\('rayrun:uninstall'/)
+  assert.match(main, /Uninstall\.exe/)
+  assert.match(main, /Uninstall Rayrun Bot\.cmd/)
+  assert.match(readFileSync(path.join(out, 'preload.cjs'), 'utf8'), /requestUninstall/)
   assert.match(readFileSync(path.join(out, 'index.html'), 'utf8'), /icon\.png/)
   for (const file of ['check.mjs', 'consumer.mjs', 'kernel.mjs', 'public-key.pem']) {
     assert.equal(existsSync(path.join(out, 'update', file)), true, file)

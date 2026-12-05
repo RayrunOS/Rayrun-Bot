@@ -22,7 +22,9 @@ pinned at `update/public-key.pem`, with a signed test manifest under
 packaged app does not depend on `tools/`. The shell, splash, window and installer
 use the Rayrun logo; the App hides the Bots “back to DeepSeek Harness” control,
 while the plugin/browser path keeps it. Bots Setup signs in through the
-cloud-computer plugin's password, WeChat QR and API-token RPC. A real
+cloud-computer plugin's password, WeChat QR and API-token RPC. Settings →
+Account has an App-only “Uninstall Rayrun Bot…” button; it asks for confirmation
+and runs the installed or portable uninstaller after the app exits. A real
 certificate, update source and Settings UI are still open; see
 [`installer/README.md`](installer/README.md).
 The shell owns a DSH home

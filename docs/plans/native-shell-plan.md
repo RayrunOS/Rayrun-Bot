@@ -68,8 +68,8 @@ Rayrun Bot.exe (Electron shell, our code)
    - 采用 `rayrun-bot` 专用云电脑或新建（显示费用并确认，绝不自动 destroy）；
    - 创建第一个 bot。
 4. 以后打开 App 直接回到 Bots；关闭窗口后 session 和 transcript 保留。
-5. 设置里提供“重新运行设置”“退出登录”“卸载说明”，以及外部 Rayrun/DeepSeek
-   官方链接。
+5. 设置里提供“重新运行设置”“退出登录”“卸载”（App-only 按钮，确认后调用系统/
+   便携卸载器），以及外部 Rayrun/DeepSeek 官方链接。
 
 ## 4. Spike 阶段
 
@@ -291,6 +291,17 @@ uninstall 5/5。
 - 测试：`client-contract`、`locale-audit`、`pack-app` 3/3、`installer` 13/13、
   全量 `npm test` 48/48；VM 实测见 `docs/10-rayrun-verification.md`（二维码窗口已
   拉起但未扫码，账号密码未用真实凭据提交，token 回退连接成功）。
+
+### 4.11 App-only 卸载按钮（2026-12-05）
+
+- Settings → Account 在 `rayrun_bot_shell=app` 时显示“Uninstall Rayrun Bot…”。
+  `preload.cjs` 只暴露 `rayrunShell.requestUninstall()`，经 IPC
+  `rayrun:uninstall` 到主进程；不用自定义 scheme（Chromium 会拦截）。
+- 主进程弹出原生确认框，默认 Cancel；确认后等待 App 退出，再启动安装版
+  `Uninstall.exe` 或便携 `Uninstall Rayrun Bot.cmd`。云电脑只 stop、不 destroy，
+  用户数据默认保留，不提供 `--purge`。
+- 测试：`client-contract`、`pack-app` 3/3、`installer` 13/13、`uninstall` 5/5；
+  VM 实测按钮、确认框和 Cancel 后继续运行，未执行实际卸载。
 
 ## 5. 安全不变量
 

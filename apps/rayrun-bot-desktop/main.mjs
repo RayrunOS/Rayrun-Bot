@@ -1,7 +1,8 @@
+import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { stopUsedComputers } from './cleanup.mjs'
 import { startDshWeb } from './host.mjs'
 import { redactToken } from './log.mjs'
@@ -83,6 +84,77 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
+function uninstallTarget() {
+  const directory = path.dirname(app.getPath('exe'))
+  for (const name of ['Uninstall.exe', 'Uninstall Rayrun Bot.cmd']) {
+    const candidate = path.join(directory, name)
+    if (existsSync(candidate)) return candidate
+  }
+  return null
+}
+
+async function requestUninstall(window) {
+  if (process.platform !== 'win32') {
+    await dialog.showMessageBox(window, {
+      type: 'error',
+      title: 'Uninstall Rayrun Bot',
+      message: 'Uninstall is not available on this platform.',
+      detail: 'Use the Windows app or remove the app folder manually.',
+    })
+    return
+  }
+  const target = uninstallTarget()
+  if (!target) {
+    await dialog.showMessageBox(window, {
+      type: 'error',
+      title: 'Uninstall Rayrun Bot',
+      message: 'Uninstaller not found',
+      detail: 'This build is running from a source checkout or an incomplete portable folder.',
+    })
+    return
+  }
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'warning',
+    buttons: ['Cancel', 'Uninstall'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+    title: 'Uninstall Rayrun Bot',
+    message: 'Uninstall Rayrun Bot?',
+    detail: 'This stops the cloud computers used by this app\'s bots (stop only; it never destroys them). Your bots and sessions under %LOCALAPPDATA%\\RayrunBot are kept. The app and its shortcuts are removed.',
+  })
+  if (response !== 1) return
+  log('uninstall requested', target)
+  const script = [
+    `Wait-Process -Id ${process.pid} -Timeout 20 -ErrorAction SilentlyContinue`,
+    `Start-Process -FilePath '${String(target).replace(/'/g, "''")}' -WindowStyle Normal`,
+  ].join('; ')
+  try {
+    const helper = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', script], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    })
+    helper.on('error', (error) => log('uninstall helper failed', String(error?.message ?? error)))
+    helper.unref()
+  } catch (error) {
+    log('uninstall helper failed', String(error?.message ?? error))
+    await dialog.showMessageBox(window, {
+      type: 'error',
+      title: 'Uninstall Rayrun Bot',
+      message: 'Could not start the uninstaller',
+      detail: String(error?.message ?? error),
+    })
+    return
+  }
+  app.quit()
+}
+
+ipcMain.on('rayrun:uninstall', (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender)
+  if (window) void requestUninstall(window)
+})
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1280,
@@ -98,6 +170,7 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      preload: path.join(root, 'preload.cjs'),
     },
   })
 
