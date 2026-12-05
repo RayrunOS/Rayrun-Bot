@@ -84,7 +84,7 @@ function buildMenu() {
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'File', submenu: [{ role: 'quit' }] },
     { role: 'editMenu' },
-    { label: 'Help', submenu: [{ label: 'Check for updates', click: () => { void checkForUpdates() } }] },
+    { label: 'Help', submenu: [{ label: 'Check for updates', accelerator: 'Alt+Shift+U', click: () => { void checkForUpdates() } }] },
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }

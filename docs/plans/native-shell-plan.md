@@ -247,16 +247,19 @@ uninstall 5/5。
 - `apps/rayrun-bot-desktop/update/check.mjs` 获取并校验 HTTPS 签名 manifest，
   只返回状态（`up-to-date` / `available` / `required`）、当前/目标/最低版本、
   安装包名、大小和签名状态；不下载、不运行安装包。
-- 壳的 `Help > Check for updates` 是用户触发的只读入口，动态加载检查模块；
-  需要 `RAYRUN_UPDATE_MANIFEST_URL` 和公钥文件 `update/public-key.pem`
-  （可用 `RAYRUN_UPDATE_PUBLIC_KEY_FILE` 覆盖），缺失时只显示未配置提示。
-  没有自动检查、遥测或自动安装。
+- 壳的 `Help > Check for updates` 是用户触发的只读入口（快捷键
+  `Alt+Shift+U`），动态加载检查模块；需要 `RAYRUN_UPDATE_MANIFEST_URL` 和
+  公钥文件 `update/public-key.pem`（可用 `RAYRUN_UPDATE_PUBLIC_KEY_FILE`
+  覆盖），缺失时只显示未配置提示。没有自动检查、遥测或自动安装。
 - 公钥已固定为 [`apps/rayrun-bot-desktop/update/public-key.pem`](../../apps/rayrun-bot-desktop/update/public-key.pem)；
   私钥不入库，保存在仓库外并作为 `UPDATE_SIGNING_KEY` GitHub Actions secret。
   `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
   raw URL 见其 README；它不是 release。2026-12-05 用 raw URL 实测：
   `status=available`、`0.0.1`、18 B、`signatureValid=true`。
-- 测试：`update-check` 5/5。真实更新源和 Settings 入口尚未配置。
+- 测试：`update-check` 5/5。2026-12-05 在 VM 的打包 App 中按
+  `Alt+Shift+U` 实测：raw test manifest 弹出“Version 0.0.1 is available”，
+  当前 0.0.0、最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，并明确
+  不下载/不安装。真实更新源和 Settings 入口尚未配置。
 
 ### 4.9 resources/app 打包（2026-12-05）
 

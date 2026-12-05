@@ -154,14 +154,17 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   current/previous 并可运行上一版 installer 回滚；`update-consumer` 7/7。
   未接真实公钥、更新源、UI；打包前需把 update kernel 纳入 `resources/app`。
   新增 `apps/rayrun-bot-desktop/update/check.mjs` 与壳的
-  `Help > Check for updates`：校验 HTTPS 签名 manifest，只显示状态、版本/
+  `Help > Check for updates`（快捷键 `Alt+Shift+U`）：校验 HTTPS 签名
+  manifest，只显示状态、版本/
   最低版本、安装包名/大小和签名状态，不下载/不安装；需要
   `RAYRUN_UPDATE_MANIFEST_URL` 与 `update/public-key.pem`，缺失时提示未配置。
   公钥已固定；私钥不入库，仓库外保存并作为 `UPDATE_SIGNING_KEY` GitHub
   secret；`update/fixtures/test-manifest.json` 是同一把钥匙签的只读测试
   manifest（raw URL 见 fixture README），不是 release。2026-12-05 用 raw URL
-  实测 `status=available`、`0.0.1`、18 B、`signatureValid=true`；
-  `update-check` 5/5。新增 `installer/pack-app.mjs`：组装 `resources/app`，
+  实测 `status=available`、`0.0.1`、18 B、`signatureValid=true`；打包后的
+  VM App 也按 `Alt+Shift+U` 实测：弹出“Version 0.0.1 is available”，显示
+  当前 0.0.0、最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，并明确
+  不下载/不安装。`update-check` 5/5。新增 `installer/pack-app.mjs`：组装 `resources/app`，
   复制 shell/update 模块/公钥，并把 `tools/update-poc/manifest.mjs` 打包到
   `update/kernel/manifest.mjs`；`update/kernel.mjs` 在 checkout 用 tools，
   打包后回退到内置 kernel。`stage.mjs` 要求这些文件，公钥做精确放行；

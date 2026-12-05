@@ -115,6 +115,7 @@ check('the pinned key verifies the checked-in fixture manifest', async () => {
 check('the shell menu exposes a read-only check without download or install', () => {
   const main = readFileSync(path.join(appRoot, 'main.mjs'), 'utf8')
   assert.match(main, /Check for updates/)
+  assert.match(main, /Alt\+Shift\+U/)
   assert.match(main, /checkForUpdate/)
   assert.match(main, /RAYRUN_UPDATE_MANIFEST_URL/)
   assert.match(main, /RAYRUN_UPDATE_PUBLIC_KEY_FILE/)

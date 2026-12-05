@@ -15,8 +15,9 @@ first turn, approval Deny/Allow, token checks) passed on Windows 11; S3 has an
 unsigned NSIS prototype that installs and uninstalls on the test VM, a signing
 hook, an update-consumer prototype (`update/consumer.mjs`) with signed manifest
 verification, HTTPS download, and rollback, and a read-only
-`Help > Check for updates` entry. The update public key is pinned at
-`update/public-key.pem`, with a signed test manifest under `update/fixtures/`.
+`Help > Check for updates` entry (also `Alt+Shift+U`). The update public key is
+pinned at `update/public-key.pem`, with a signed test manifest under
+`update/fixtures/`.
 `installer/pack-app.mjs` assembles `resources/app` with the update kernel so a
 packaged app does not depend on `tools/`. A real certificate, update source and
 Settings UI are still open; see [`installer/README.md`](installer/README.md).

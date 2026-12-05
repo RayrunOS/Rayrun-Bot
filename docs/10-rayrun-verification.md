@@ -1011,13 +1011,15 @@
   增加 App 侧消费者原型：签名 manifest 校验、HTTPS 下载/哈希、必须注入经用户
   批准的 runner、current/previous state 与回滚；测试 7/7，未接真实公钥/更新源/
   UI。`apps/rayrun-bot-desktop/update/check.mjs` 与壳
-  `Help > Check for updates` 提供只读检查：HTTPS 签名 manifest、版本/最低版本、
-  安装包名/大小/签名状态，不下载/不安装；需要 `RAYRUN_UPDATE_MANIFEST_URL` 与
+  `Help > Check for updates`（快捷键 `Alt+Shift+U`）提供只读检查：HTTPS
+  签名 manifest、版本/最低版本、安装包名/大小/签名状态，不下载/不安装；需要 `RAYRUN_UPDATE_MANIFEST_URL` 与
   `update/public-key.pem`，缺失时提示未配置。公钥已固定；私钥不入库，仓库外
   保存并作为 `UPDATE_SIGNING_KEY` GitHub secret；`update/fixtures/test-manifest.json`
   是同一把钥匙签的只读测试 manifest，不是 release。2026-12-05 用 raw URL 实测
-  `status=available`、`0.0.1`、18 B、`signatureValid=true`；测试 5/5。
-  `installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
+  `status=available`、`0.0.1`、18 B、`signatureValid=true`；打包后的 VM App
+  按 `Alt+Shift+U` 实测弹出“Version 0.0.1 is available”，显示当前 0.0.0、
+  最低 0.0.0、安装包 1 KiB（18 B fixture）、签名已验证，不下载/不安装。
+  测试 5/5。`installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
   `update/kernel/manifest.mjs`，`update/kernel.mjs` 在打包后走内置 kernel；
   `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
   VM/安装器尚未用新打包源重跑。原型文件在 `/tmp/bot/nsis-*` 与
