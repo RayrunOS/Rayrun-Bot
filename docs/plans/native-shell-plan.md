@@ -256,8 +256,21 @@ uninstall 5/5。
   `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
   raw URL 见其 README；它不是 release。2026-12-05 用 raw URL 实测：
   `status=available`、`0.0.1`、18 B、`signatureValid=true`。
-- 测试：`update-check` 5/5。真实更新源和 Settings 入口尚未配置；便携包打包前
-  仍需把 update kernel 纳入 `resources/app`。
+- 测试：`update-check` 5/5。真实更新源和 Settings 入口尚未配置。
+
+### 4.9 resources/app 打包（2026-12-05）
+
+- `apps/rayrun-bot-desktop/installer/pack-app.mjs` 组装 `resources/app`：
+  shell 文件、`update/` 的 check/consumer/kernel/public-key，以及
+  `tools/update-poc/manifest.mjs` 的打包副本
+  `update/kernel/manifest.mjs`。repo 内不复制 kernel。
+- `update/kernel.mjs` 在 checkout 中加载 `tools/update-poc/manifest.mjs`；
+  打包后模块不存在时回退到 `./kernel/manifest.mjs`，其他错误继续抛出。
+- 安装器 `stage.mjs` 现在要求 `resources/app/update/check.mjs`、
+  `kernel.mjs`、`kernel/manifest.mjs` 和 `public-key.pem`；秘密文件名扫描
+  对这个公钥做精确放行。
+- 测试：`pack-app` 3/3，验证打包后 check 走内置 kernel；本机便携源已重新
+  pack，VM/安装器未重新跑。
 
 ## 5. 安全不变量
 

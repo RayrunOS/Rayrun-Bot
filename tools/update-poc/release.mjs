@@ -13,7 +13,7 @@
  */
 import { createHash, createPrivateKey, createPublicKey } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { signManifest, validateManifest } from './manifest.mjs'
 
@@ -94,4 +94,4 @@ function main() {
   console.log(values.out)
 }
 
-if (process.argv[1] && process.argv[1].endsWith('release.mjs')) main()
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.dirname, 'release.mjs')) main()

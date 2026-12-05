@@ -6,7 +6,7 @@ import {
   compareVersions,
   parseVersion,
   validateManifest,
-} from '../../../tools/update-poc/manifest.mjs'
+} from './kernel.mjs'
 
 export const MAX_MANIFEST_BYTES = 64 * 1024
 

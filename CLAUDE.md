@@ -43,7 +43,7 @@
 - `docs/12-status.md` — 实现状态的唯一事实源。
 - `docs/` — 编号顶层文档：00-product-direction、01-system-architecture、02-bot-model、03-client-design、04-cloud-host、05-approvals、06-local-state、07-security、08-integration、09-deployment、10-rayrun-verification、11-dsh-rayrun-computer-issues、12-status、13-plugin-vs-app、faq；子目录：`adr/`（ADR 登记）、`plans/`（MVP/客户端/路线图）、`design/`（UI/人格）、`research/`（调研）、`mockups/`（视觉素材）。
 - `packages/dsh-rayrun-bots/` — 第一种交付物：插件包。host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
-- `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
+- `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名/打包原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）与 `release.mjs` 单文件发行 manifest CLI；不进入插件运行时，也不进 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
@@ -178,6 +178,7 @@ node apps/rayrun-bot-desktop/test/host.mjs
 node apps/rayrun-bot-desktop/test/cleanup.mjs
 node apps/rayrun-bot-desktop/test/uninstall.mjs
 node apps/rayrun-bot-desktop/test/installer.mjs
+node apps/rayrun-bot-desktop/test/pack-app.mjs
 node apps/rayrun-bot-desktop/test/release-workflow.mjs
 node apps/rayrun-bot-desktop/test/update-consumer.mjs
 node apps/rayrun-bot-desktop/test/update-check.mjs
@@ -252,6 +253,7 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node apps/rayrun-bot-desktop/test/cleanup.mjs` | 卸载 cleanup：只 stop bot 使用的 Running 电脑、去重、无电脑不查询、RPC 失败关闭 |
 | `node apps/rayrun-bot-desktop/test/uninstall.mjs` | 便携卸载契约：默认保留数据、`--purge` 删除、快捷方式、只停包内 DSH、不 destroy、不直连 Rayrun |
 | `node apps/rayrun-bot-desktop/test/installer.mjs` | S3 安装器原型：便携目录/插件 pin 校验、秘密文件名拒绝、makensis 参数、签名钩子、NSIS 每用户/保留数据/不 destroy 契约 |
+| `node apps/rayrun-bot-desktop/test/pack-app.mjs` | `resources/app` 打包：shell/update 模块/公钥/内核复制，打包后 check 走内置 kernel，缺文件失败关闭 |
 | `node apps/rayrun-bot-desktop/test/release-workflow.mjs` | release-only 安装器 workflow：手动触发、输入/secret 门、zip 校验、PFX 导入/删除、签名验证、只上传签名产物、不发 npm |
 | `node apps/rayrun-bot-desktop/test/update-consumer.mjs` | App 更新消费者原型：manifest 校验、HTTPS 下载/哈希、需显式 runner、state 记录与回滚 |
 | `node apps/rayrun-bot-desktop/test/update-check.mjs` | 只读更新检查：签名 manifest、HTTPS、版本/最低版本、大小、失败关闭；shell 菜单不下载/不安装 |

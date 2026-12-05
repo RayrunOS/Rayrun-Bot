@@ -12,7 +12,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmS
 import { dirname, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { validateManifest } from '../../../tools/update-poc/manifest.mjs'
+import { validateManifest } from './kernel.mjs'
 
 const SHA256 = /^[0-9a-fA-F]{64}$/
 const APP = 'rayrun-bot'

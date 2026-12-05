@@ -1017,7 +1017,10 @@
   保存并作为 `UPDATE_SIGNING_KEY` GitHub secret；`update/fixtures/test-manifest.json`
   是同一把钥匙签的只读测试 manifest，不是 release。2026-12-05 用 raw URL 实测
   `status=available`、`0.0.1`、18 B、`signatureValid=true`；测试 5/5。
-  真实更新源未配置。原型文件在 `/tmp/bot/nsis-*` 与
+  `installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
+  `update/kernel/manifest.mjs`，`update/kernel.mjs` 在打包后走内置 kernel；
+  `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
+  VM/安装器尚未用新打包源重跑。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - alpha.8 npm 发布与干净安装（2026-12-04）：GitHub prerelease
   `v0.1.1-alpha.8` 触发 `publish.yml`（run `47344814024`，OIDC，tag commit

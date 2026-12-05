@@ -8,6 +8,22 @@ plugin tarballs) into a per-user installer.
 has not been run on a clean Windows machine. The signed installer remains S3
 work; see [`docs/plans/native-shell-plan.md`](../../../docs/plans/native-shell-plan.md).
 
+## Pack resources/app
+
+The installer expects the portable directory to include the assembled shell:
+
+```bash
+node apps/rayrun-bot-desktop/installer/pack-app.mjs \
+  --source apps/rayrun-bot-desktop \
+  --out /path/to/RayrunBot/resources/app
+```
+
+It copies the shell files, `update/` check/consumer/kernel/public key, and a
+packaged copy of `tools/update-poc/manifest.mjs` under
+`update/kernel/manifest.mjs`. The repository does not duplicate the kernel.
+`stage.mjs` requires these update files and allows the pinned public key
+through the secret-name scan.
+
 ## Build
 
 Requirements:

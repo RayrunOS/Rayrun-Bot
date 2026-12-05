@@ -17,8 +17,9 @@ hook, an update-consumer prototype (`update/consumer.mjs`) with signed manifest
 verification, HTTPS download, and rollback, and a read-only
 `Help > Check for updates` entry. The update public key is pinned at
 `update/public-key.pem`, with a signed test manifest under `update/fixtures/`.
-A real certificate, update source and Settings UI are still open; see
-[`installer/README.md`](installer/README.md).
+`installer/pack-app.mjs` assembles `resources/app` with the update kernel so a
+packaged app does not depend on `tools/`. A real certificate, update source and
+Settings UI are still open; see [`installer/README.md`](installer/README.md).
 The shell owns a DSH home
 under the app data directory, installs the pinned `dsh-rayrun-computer` and
 `dsh-rayrun-bots` into its web profile, and starts an installed DSH web host with

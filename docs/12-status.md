@@ -161,7 +161,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   secret；`update/fixtures/test-manifest.json` 是同一把钥匙签的只读测试
   manifest（raw URL 见 fixture README），不是 release。2026-12-05 用 raw URL
   实测 `status=available`、`0.0.1`、18 B、`signatureValid=true`；
-  `update-check` 5/5。真实更新源未配置。
+  `update-check` 5/5。新增 `installer/pack-app.mjs`：组装 `resources/app`，
+  复制 shell/update 模块/公钥，并把 `tools/update-poc/manifest.mjs` 打包到
+  `update/kernel/manifest.mjs`；`update/kernel.mjs` 在 checkout 用 tools，
+  打包后回退到内置 kernel。`stage.mjs` 要求这些文件，公钥做精确放行；
+  `pack-app` 3/3。真实更新源未配置，VM/安装器未用新打包源重跑。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。

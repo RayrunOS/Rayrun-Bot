@@ -13,10 +13,15 @@ export const CRITICAL_FILES = [
   'Rayrun Bot.exe',
   'resources/app/main.mjs',
   'resources/app/profile.mjs',
+  'resources/app/update/check.mjs',
+  'resources/app/update/kernel.mjs',
+  'resources/app/update/kernel/manifest.mjs',
+  'resources/app/update/public-key.pem',
   'resources/dsh/resources/runtime/cli/bin/dsh.cmd',
 ]
 
 export const SECRET_NAME = /(^\.env($|\.))|(\.(key|pem|p12|pfx)$)|(^id_(rsa|ed25519)$)|token/i
+const PUBLIC_FILES = new Set(['resources/app/update/public-key.pem'])
 
 const SCAN_DIRS = [
   { path: '', recurse: false },
@@ -69,7 +74,7 @@ function findSecretNames(directory, relative, recurse) {
   const found = []
   for (const entry of entries) {
     const next = relative ? `${relative}/${entry.name}` : entry.name
-    if (SECRET_NAME.test(entry.name)) found.push(next)
+    if (SECRET_NAME.test(entry.name) && !PUBLIC_FILES.has(next)) found.push(next)
     if (recurse && entry.isDirectory()) {
       found.push(...findSecretNames(path.join(directory, entry.name), next, true))
     }
