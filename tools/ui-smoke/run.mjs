@@ -115,9 +115,9 @@ check('Setup opens with account, token and login fields', async () => {
   const opened = await clickButton(['Open setup', 'Set up Rayrun Bot', '打开设置', '首次设置'])
   if (!opened) {
     // A first-run setup screen is already open.
-    await waitFor(`document.querySelector('[data-screen="setup"]')`, 'Setup')
+    await waitFor(`Boolean(document.querySelector('[data-screen="setup"]'))`, 'Setup')
   }
-  await waitFor(`document.querySelector('[data-screen="setup"]')`, 'Setup')
+  await waitFor(`Boolean(document.querySelector('[data-screen="setup"]'))`, 'Setup')
   const continued = await clickButton(['Continue', '继续', 'Skip for now', '暂时跳过'])
   if (!continued) throw new Error('Setup has no visible Continue/Skip control')
   await waitFor(`Boolean(document.querySelector('input[autocomplete="username"]'))`, 'the login form')
@@ -145,7 +145,7 @@ check('Settings exposes the App-only uninstall action', async () => {
     return true
   })()`)
   if (!opened) throw new Error('Settings button not found')
-  await waitFor(`document.querySelector('[data-screen="settings"]')`, 'Settings')
+  await waitFor(`Boolean(document.querySelector('[data-screen="settings"]'))`, 'Settings')
   const uninstall = await evaluate(`Boolean([...document.querySelectorAll('button')].find((button) => {
     const text = (button.textContent || '').trim()
     return /Uninstall|卸载/.test(text) && button.classList.contains('rb-danger')
