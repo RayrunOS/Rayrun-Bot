@@ -12,6 +12,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { applyAppVersion, applyUpdateUrl } from './app-config.mjs'
 import { buildArguments, validatePortableSource } from './stage.mjs'
 import { signInstaller } from './sign.mjs'
 
@@ -20,7 +21,7 @@ const scriptPath = path.join(here, 'rayrun-bot.nsi')
 
 function usage(message) {
   if (message) console.error(message)
-  console.error('usage: node build.mjs --source <portable-dir> [--out <installer.exe>] [--version <label>] [--compressor <zlib|lzma|bzip2>] [--signtool <path> --cert-sha1 <thumbprint> [--timestamp-url <url>]] [--check]')
+  console.error('usage: node build.mjs --source <portable-dir> [--out <installer.exe>] [--version <semver>] [--update-url <https-url>] [--compressor <zlib|lzma|bzip2>] [--signtool <path> --cert-sha1 <thumbprint> [--timestamp-url <url>]] [--check]')
   process.exit(2)
 }
 
@@ -31,6 +32,7 @@ try {
       source: { type: 'string' },
       out: { type: 'string' },
       version: { type: 'string' },
+      'update-url': { type: 'string' },
       compressor: { type: 'string' },
       signtool: { type: 'string' },
       'cert-sha1': { type: 'string' },
@@ -58,6 +60,7 @@ console.log(`critical files: ${plan.critical.length}`)
 for (const plugin of plan.plugins) console.log(`plugin: ${plugin.name} ${plugin.version} (${plugin.size} B)`)
 console.log(`out: ${outFile}`)
 console.log(`version: ${version}`)
+if (values['update-url']) console.log(`update url: ${values['update-url']}`)
 
 if (values.check) {
   console.log(JSON.stringify(buildArguments({
@@ -68,6 +71,14 @@ if (values.check) {
     scriptPath,
   })))
   process.exit(0)
+}
+
+try {
+  applyAppVersion(plan.source, version)
+  applyUpdateUrl(plan.source, values['update-url'])
+} catch (error) {
+  console.error(String(error?.message ?? error))
+  process.exit(1)
 }
 
 const makensis = process.env.MAKENSIS || (process.platform === 'win32' ? 'makensis.exe' : 'makensis')

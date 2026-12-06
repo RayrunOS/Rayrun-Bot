@@ -49,6 +49,11 @@ on:
         required: true
         type: string
         default: '0.0.0'
+      update_url:
+        description: HTTPS manifest URL baked into the App
+        required: false
+        type: string
+        default: 'https://rayrunos.com/rayrun-bot/updates/latest.json'
       timestamp_url:
         description: Optional RFC 3161 timestamp URL
         required: false
@@ -170,6 +175,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           MIN_VERSION: ${{ inputs.min_version }}
+          UPDATE_URL: ${{ inputs.update_url }}
           TIMESTAMP_URL: ${{ inputs.timestamp_url }}
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
@@ -186,6 +192,7 @@ jobs:
             '--signtool', $env:RAYRUN_SIGNTOOL,
             '--cert-sha1', $env:RAYRUN_CERT_THUMBPRINT
           )
+          if ($env:UPDATE_URL) { $args += @('--update-url', $env:UPDATE_URL) }
           if ($env:TIMESTAMP_URL) { $args += @('--timestamp-url', $env:TIMESTAMP_URL) }
           & node @args
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

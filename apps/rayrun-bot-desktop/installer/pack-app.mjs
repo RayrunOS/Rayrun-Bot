@@ -32,8 +32,11 @@ const APP_FILES = [
 ]
 const UPDATE_FILES = [
   'check.mjs',
+  'config.mjs',
+  'config.json',
   'consumer.mjs',
   'kernel.mjs',
+  'scheduler.mjs',
   'public-key.pem',
 ]
 const KERNEL_FILE = path.join('tools', 'update-poc', 'manifest.mjs')

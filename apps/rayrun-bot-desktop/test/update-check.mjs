@@ -125,15 +125,22 @@ check('the pinned key verifies the checked-in fixture manifest', async () => {
   assert.equal(result.version, '0.0.1')
 })
 
-check('the shell menu exposes a read-only check without download or install', () => {
+check('the shell menu requires explicit confirmation before download and install', () => {
   const main = readFileSync(path.join(appRoot, 'main.mjs'), 'utf8')
   assert.match(main, /Check for updates/)
   assert.match(main, /Alt\+Shift\+U/)
-  assert.match(main, /checkForUpdate/)
-  assert.match(main, /RAYRUN_UPDATE_MANIFEST_URL/)
-  assert.match(main, /RAYRUN_UPDATE_PUBLIC_KEY_FILE/)
-  assert.match(main, /dialog\.showMessageBox/)
-  assert.doesNotMatch(main, /downloadInstaller|applyInstallerUpdate|rollbackInstaller/)
+  assert.match(main, /readUpdateConfig/)
+  assert.match(main, /fetchManifest/)
+  assert.match(main, /describeUpdate/)
+  assert.match(main, /applyInstallerUpdate/)
+  assert.match(main, /schtasks\.exe/)
+  assert.match(main, /buildHelperScript/)
+  assert.match(main, /Roll back last update/)
+  assert.match(main, /rollbackInstaller/)
+  assert.match(main, /buttons: \['Cancel', 'Download and install'\]/)
+  assert.match(main, /defaultId: 0/)
+  assert.match(main, /cancelId: 0/)
+  assert.match(main, /if \(response !== 1\) return/)
 })
 
 let failed = 0

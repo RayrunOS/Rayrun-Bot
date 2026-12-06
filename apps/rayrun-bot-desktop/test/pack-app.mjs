@@ -34,9 +34,13 @@ check('copies the shell, update modules, pinned key and kernel', () => {
   assert.match(main, /ipcMain\.on\('rayrun:uninstall'/)
   assert.match(main, /Uninstall\.exe/)
   assert.match(main, /Uninstall Rayrun Bot\.cmd/)
+  assert.match(main, /Download and install/)
+  assert.match(main, /Roll back last update/)
+  assert.match(main, /readUpdateConfig/)
   assert.match(readFileSync(path.join(out, 'preload.cjs'), 'utf8'), /requestUninstall/)
   assert.match(readFileSync(path.join(out, 'index.html'), 'utf8'), /icon\.png/)
-  for (const file of ['check.mjs', 'consumer.mjs', 'kernel.mjs', 'public-key.pem']) {
+  assert.match(readFileSync(path.join(out, 'update', 'config.json'), 'utf8'), /rayrunos\.com\/rayrun-bot\/updates/)
+  for (const file of ['check.mjs', 'config.mjs', 'config.json', 'consumer.mjs', 'kernel.mjs', 'scheduler.mjs', 'public-key.pem']) {
     assert.equal(existsSync(path.join(out, 'update', file)), true, file)
   }
   assert.equal(existsSync(path.join(out, 'update', 'kernel', 'manifest.mjs')), true)

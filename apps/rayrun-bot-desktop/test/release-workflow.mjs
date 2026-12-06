@@ -65,6 +65,9 @@ check('imports the certificate from secrets without writing the password to disk
 
 check('builds, signs, verifies and uploads only the signed artifact', () => {
   assert.match(workflow, /--compressor', 'lzma'/)
+  assert.match(workflow, /update_url:/)
+  assert.match(workflow, /UPDATE_URL/)
+  assert.match(workflow, /--update-url/)
   assert.match(workflow, /--timestamp-url/)
   assert.match(workflow, /Get-AuthenticodeSignature/)
   assert.match(workflow, /Status -ne 'Valid'/)

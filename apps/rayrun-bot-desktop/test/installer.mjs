@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { applyAppVersion, applyUpdateUrl } from '../installer/app-config.mjs'
 import {
   CRITICAL_FILES,
   buildArguments,
@@ -40,6 +41,8 @@ function writeFile(root, relative, content = 'x') {
 function makeSource() {
   const root = tempRoot()
   for (const relative of CRITICAL_FILES) writeFile(root, relative)
+  writeFile(root, 'resources/app/package.json', JSON.stringify({ name: 'rayrun-bot-desktop', version: '0.0.0' }))
+  writeFile(root, 'resources/app/update/config.json', JSON.stringify({ manifestUrl: 'https://updates.example/fixture.json' }))
   for (const plugin of expectedPluginFiles()) writeFile(root, plugin.path)
   writeFile(root, 'resources/app/extra.mjs')
   return root
@@ -111,6 +114,19 @@ check('build arguments carry the source, output, version and script', () => {
     scriptPath,
   })
   assert.equal(posix[0], `-DSOURCE=${source}`)
+})
+
+check('bakes the app version and update URL into the packaged app', () => {
+  const source = makeSource()
+  applyAppVersion(source, '0.1.2-test')
+  const pkg = JSON.parse(readFileSync(path.join(source, 'resources', 'app', 'package.json'), 'utf8'))
+  assert.equal(pkg.version, '0.1.2-test')
+  assert.throws(() => applyAppVersion(source, 'not a version'), /semver/)
+  applyUpdateUrl(source, 'https://updates.example/rayrun-bot/latest.json')
+  const config = JSON.parse(readFileSync(path.join(source, 'resources', 'app', 'update', 'config.json'), 'utf8'))
+  assert.equal(config.manifestUrl, 'https://updates.example/rayrun-bot/latest.json')
+  assert.throws(() => applyUpdateUrl(source, 'http://updates.example/latest.json'), /https/)
+  assert.throws(() => applyUpdateUrl(source, 'https://user:pass@updates.example/latest.json'), /credentials/)
 })
 
 check('build arguments can select a prototype compressor', () => {

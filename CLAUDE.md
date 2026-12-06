@@ -189,6 +189,7 @@ node apps/rayrun-bot-desktop/test/pack-app.mjs
 node apps/rayrun-bot-desktop/test/release-workflow.mjs
 node apps/rayrun-bot-desktop/test/update-consumer.mjs
 node apps/rayrun-bot-desktop/test/update-check.mjs
+node apps/rayrun-bot-desktop/test/update-flow.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 node tools/check-docs/test/links.mjs
@@ -268,8 +269,9 @@ node tools/bot-eval/test/runner.mjs
 | `node apps/rayrun-bot-desktop/test/installer.mjs` | S3 安装器原型：便携目录/插件 pin 校验、秘密文件名拒绝、makensis 参数、签名钩子、NSIS 每用户/保留数据/不 destroy 契约 |
 | `node apps/rayrun-bot-desktop/test/pack-app.mjs` | `resources/app` 打包：shell/update 模块/公钥/内核复制，打包后 check 走内置 kernel，缺文件失败关闭 |
 | `node apps/rayrun-bot-desktop/test/release-workflow.mjs` | release-only 安装器 workflow：手动触发、输入/secret 门、zip 校验、PFX 导入/删除、签名验证、只上传签名产物、不发 npm |
-| `node apps/rayrun-bot-desktop/test/update-consumer.mjs` | App 更新消费者原型：manifest 校验、HTTPS 下载/哈希、需显式 runner、state 记录与回滚 |
-| `node apps/rayrun-bot-desktop/test/update-check.mjs` | 只读更新检查：签名 manifest、HTTPS、版本/最低版本、大小、失败关闭；shell 菜单不下载/不安装 |
+| `node apps/rayrun-bot-desktop/test/update-consumer.mjs` | App 更新消费者：manifest 校验、HTTPS 下载/哈希、需显式 runner、state 记录与回滚 |
+| `node apps/rayrun-bot-desktop/test/update-check.mjs` | 更新检查：签名 manifest、HTTPS、版本/最低版本、大小、失败关闭；shell 菜单必须显式确认后才下载/安装 |
+| `node apps/rayrun-bot-desktop/test/update-flow.mjs` | 内置更新源配置、manifest 拉取/描述、版本/URL 烘焙、计划任务 helper 路径/参数校验 |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `node tools/check-docs/test/links.mjs` | 所有 Markdown 相对链接可解析（不联网） |

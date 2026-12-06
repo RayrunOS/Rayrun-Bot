@@ -22,11 +22,10 @@ function fail(message) {
   throw new Error(message)
 }
 
-/** @returns {Promise<{status, currentVersion, version, minVersion, fileName, size, signatureValid}>} */
-export async function checkForUpdate({
+/** Fetch, size-limit, parse and signature-check a manifest. */
+export async function fetchManifest({
   manifestUrl,
   publicKey,
-  currentVersion,
   fetchImpl = fetch,
   app = 'rayrun-bot',
 }) {
@@ -38,7 +37,6 @@ export async function checkForUpdate({
   }
   if (parsedUrl.protocol !== 'https:') fail('update manifest URL must be https.')
   if (!publicKey) fail('a pinned update public key is required.')
-  if (typeof currentVersion !== 'string' || currentVersion === '') fail('current version is required.')
 
   const response = await fetchImpl(parsedUrl)
   if (!response?.ok) fail(`update manifest fetch failed (${response?.status ?? 'no response'}).`)
@@ -52,7 +50,16 @@ export async function checkForUpdate({
   }
   validateManifest(manifest, { app, publicKey })
   if (manifest.files.length !== 1) fail('an installer manifest must contain exactly one file.')
+  return manifest
+}
 
+/** Describe an already fetched and validated manifest against the installed version. */
+export function describeUpdate(manifest, { currentVersion, app = 'rayrun-bot' }) {
+  if (typeof currentVersion !== 'string' || currentVersion === '') fail('current version is required.')
+  if (!manifest || manifest.app !== app) fail(`manifest is not for ${app}.`)
+  if (!Array.isArray(manifest.files) || manifest.files.length !== 1) {
+    fail('an installer manifest must contain exactly one file.')
+  }
   const current = parseVersion(currentVersion)
   const target = parseVersion(manifest.version)
   const minimum = parseVersion(manifest.minVersion)
@@ -68,4 +75,16 @@ export async function checkForUpdate({
     size: Number.isSafeInteger(file.size) && file.size >= 0 ? file.size : null,
     signatureValid: true,
   }
+}
+
+/** @returns {Promise<{status, currentVersion, version, minVersion, fileName, size, signatureValid}>} */
+export async function checkForUpdate({
+  manifestUrl,
+  publicKey,
+  currentVersion,
+  fetchImpl = fetch,
+  app = 'rayrun-bot',
+}) {
+  const manifest = await fetchManifest({ manifestUrl, publicKey, fetchImpl, app })
+  return describeUpdate(manifest, { currentVersion, app })
 }

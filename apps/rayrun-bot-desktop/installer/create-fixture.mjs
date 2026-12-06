@@ -22,10 +22,15 @@ const assets = new Map([
   ['resources/app/icon.ico', path.join(appRoot, 'icon.ico')],
   ['resources/app/icon.png', path.join(appRoot, 'icon.png')],
 ])
+const jsonFiles = new Map([
+  ['resources/app/package.json', JSON.stringify({ name: 'rayrun-bot-desktop', version: '0.0.0' })],
+  ['resources/app/update/config.json', JSON.stringify({ manifestUrl: 'https://updates.example/fixture.json' })],
+])
 for (const relative of files) {
   const full = path.join(root, relative)
   mkdirSync(path.dirname(full), { recursive: true })
   if (assets.has(relative)) copyFileSync(assets.get(relative), full)
+  else if (jsonFiles.has(relative)) writeFileSync(full, jsonFiles.get(relative))
   else writeFileSync(full, 'fixture\n')
 }
 console.log(root)
