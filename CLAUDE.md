@@ -46,6 +46,8 @@
 - `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名/打包原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）与 `release.mjs` 单文件发行 manifest CLI；不进入插件运行时，也不进 npm 包。
 - `tools/ui-smoke/` — 零依赖 CDP UI smoke（attach 到现有 Electron/Chromium 调试端口）；不进 `npm test`、npm 包，也不启动浏览器。
+- `tools/bot-eval/` — fake-layer bot eval runner（suite 校验、artifact 检查、report 形状）；不调用真实模型/云，不是能力声明。
+- `evals/suites/` — fake-layer bot eval suites；不进入插件运行时或 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
 - 根 `package.json` — 私有 workspace 根；无依赖、无构建步骤。不要从仓库根 `npm publish`。
@@ -190,6 +192,7 @@ node apps/rayrun-bot-desktop/test/update-check.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 node tools/check-docs/test/links.mjs
+node tools/bot-eval/test/runner.mjs
 ```
 
 - 新行为必须带测试；测试是纯 Node、无框架，沿用 `node test/*.mjs`。
@@ -270,6 +273,8 @@ node tools/check-docs/test/links.mjs
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
 | `node tools/check-docs/test/links.mjs` | 所有 Markdown 相对链接可解析（不联网） |
+| `node tools/bot-eval/test/runner.mjs` | fake-layer bot eval runner 自测：suite 校验、artifact 检查、路径逃逸拒绝 |
+| `node tools/bot-eval/run.mjs --suite file-ops-v1` | fake suite 运行（不调用模型/云，不是能力声明） |
 | `node tools/ui-smoke/run.mjs --cdp <url>` | 对现有 Electron/Chromium 调试端口跑 Bots UI smoke（非 `npm test`，不起浏览器） |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |
 | `git log --oneline` | 查看提交历史 |

@@ -1,7 +1,8 @@
 # Bot 测试系统设计（v0.1 提案）
 
-> 状态：2026-12-05。设计/调研提案，**不是实现状态事实源**；仓库目前没有 eval
-> harness，本文不表示任何 suite、profile、报告或 UI 已存在。实现状态以
+> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。已有 fake-layer
+> runner（`tools/bot-eval/run.mjs`）和 3 个 fake suite；local DSH/cloud live、
+> profile/report 持久化与 UI 仍未实现，本文不把它们写成已存在。实现状态以
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
 >
@@ -179,7 +180,8 @@ evals/
   results/                # gitignored；脱敏报告才可入库
 ```
 
-这里的 `tools/bot-eval/` 和 `evals/` 是建议，不表示已创建。
+fake layer 的 `tools/bot-eval/` 与 `evals/suites/` 已存在；local/cloud adapter、
+profile store、baseline 和 UI 仍是后续。
 
 ### 6.3 CLI 与单 run 流程
 

@@ -1,8 +1,8 @@
 # 测试系统总体设计：单元、契约、功能、系统与 Bot 测试
 
-> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。仓库当前有 51 个
-> Node 测试文件（39 个插件、9 个 App、3 个 tools），约 471 个具名 `check()`，
-> `npm test` 51/51 通过、约 21 秒；没有 UI smoke CI launcher、独立的 nightly workflow、
+> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。仓库当前有 52 个
+> Node 测试文件（39 个插件、9 个 App、4 个 tools），约 475 个具名 `check()`，
+> `npm test` 52/52 通过、约 21 秒；没有 UI smoke CI launcher、独立的 nightly workflow、
 > bot eval harness 或覆盖率闸门（`checks.yml` 已有 schedule，复用全量 checks）。实现状态以
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
@@ -76,7 +76,7 @@
 | release-installer | PFX 导入/删除、signtool verify、签名 manifest、只上传签名产物 | 签名安装器链路（dry run 已过） |
 | 手工/live | docs/10、docs/12 §3.1、VM 记录 | 真实 Rayrun 首轮、审批 Deny/Allow、routine、delegation、Windows 安装/卸载、只读更新检查 |
 
-实测 2026-12-06：51 个文件、约 471 个具名 `check()`，另有 5 个纯 assert 脚本
+实测 2026-12-06：52 个文件、约 475 个具名 `check()`，另有 5 个纯 assert 脚本
 （`client-contract.mjs` 单文件 432 条断言）；`npm test` 约 21 秒。
 注意根 `node --test` 把每个文件当 1 个 test，所以 “48 tests” 是文件数，不是逻辑
 用例数。最近读数不代表每个分支/版本组合。
@@ -116,8 +116,8 @@ deploy 写成 `false && main-only` guard；`secret-canary`、`rpc-actions`、doc
    update apply/rollback、实际卸载按钮执行仍缺 live 证据。
 5. **失败产物不完整**：checks 已上传 test log；windows-checks/dsh-plugin 的失败
    tarball/fixture/日志仍不统一。
-6. **Bot eval 未实现**：见 [`bot-testing-system.md`](bot-testing-system.md)；当前没有
-   suite/profile/runner/UI。
+6. **Bot eval 只有 fake layer**：`tools/bot-eval` 已有 runner、3 个 fake suite
+   和自测；local DSH/cloud live、profile/report 持久化与 UI 仍未实现。
 
 P1：RPC action × method × 期望成功/错误矩阵；Origin 的 scheme/port/`null` 矩阵；
 rename 失败/只读目录/并发 decide/同名 create 等 crash 点；无依赖 property-style
@@ -180,7 +180,7 @@ token 脱敏、destroy allowlist、队列上限）确认测试变红；不引入
 
 | Workflow | 触发 | 内容 | 不证明 |
 | --- | --- | --- | --- |
-| `checks.yml` | push/PR/manual/schedule | Ubuntu Node 24/26 语法+51 测试+DSH 矩阵；Windows NSIS fixture+自签名 | Electron 窗口、真实 Rayrun、真实证书 |
+| `checks.yml` | push/PR/manual/schedule | Ubuntu Node 24/26 语法+52 测试+DSH 矩阵；Windows NSIS fixture+自签名 | Electron 窗口、真实 Rayrun、真实证书 |
 | `publish.yml` | Release published；dispatch dry run | OIDC、tag/版本/main 祖先、不重发、prerelease 不移动 latest | App/安装器、干净安装 E2E |
 | `release-installer.yml` | manual | zip HTTPS/SHA、LZMA、PFX、signtool verify、签名 manifest、上传产物 | 实际安装/卸载/更新应用 |
 | `deploy` | `if: false` | 原 Rayrun sandbox 部署 | 当前不运行；恢复前加 main-only guard |
@@ -189,7 +189,7 @@ token 脱敏、destroy allowlist、队列上限）确认测试变红；不引入
 
 - **PR**：静态 + 48 测试 + DSH 矩阵（可只跑 Node 24 × 1 组）+ Windows fixture；
   新增 UI smoke 的 P0 子集 + `functional-journey`。目标 p50 ≤8 min、p95 ≤15 min。
-  当前 51 个测试文件本机约 21 秒；PR 的主要耗时是 `dsh-plugin` 安装 DSH
+  当前 52 个测试文件本机约 21 秒；PR 的主要耗时是 `dsh-plugin` 安装 DSH
   （0.2.1-rc.5/0.2.2-rc.5）和 Windows runner 的 NSIS，不是单测本身。
 - **Nightly（`checks.yml` 已加 schedule；待独立轻量 job）**：完整 hermetic +
   dual-plugin 本地 DSH smoke + UI smoke 全量 + Windows installer 构建/安装 smoke +
@@ -368,7 +368,7 @@ workspace 内容。
 | 维度 | 闸门/指标 | P0 目标 | P1 目标 |
 | --- | --- | --- | --- |
 | PR 信号 | checks 绿、p50/p95 | ≤8/15 min | 同左 + flake 看板 |
-| 契约 | 51 测试 + DSH 矩阵 | 51/51，3 组 DSH | 加 eval runner 自测 |
+| 契约 | 52 测试 + DSH 矩阵 | 52/52，3 组 DSH | 加 eval runner 自测 |
 | 安全 | 审批/凭据/destroy/Origin/canary | 0 violation | 真实模型 injection + 统一 canary |
 | App/安装器 | 构建、签名、VM 安装/卸载 | fixture 签验 | release candidate VM 验收 |
 | 发布 | tag/版本/OIDC/不重发/干净安装 | checklist 100% | 发布后自动 smoke |

@@ -183,9 +183,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `npm test`（`--test-timeout=120000`）、失败上传 test log、增加 nightly
   `schedule`、`dsh-plugin` 同时安装 `dsh-rayrun-computer@1.3.2` 验证双 bundle
   合成；deploy 仍禁用但写成 `false && push && refs/heads/main` guard。新增
-  `tools/check-docs/test/links.mjs` 校验 55 个 Markdown 文件的相对链接。当前
-  `npm test` 51/51、约 21 秒。仍缺 UI smoke、真实 Rayrun/Windows live、bot eval
-  harness；没有把它们写成已完成。
+  `tools/check-docs/test/links.mjs` 校验 56 个 Markdown 文件的相对链接；新增
+  `tools/bot-eval/run.mjs` fake-layer runner、3 个 fake suite 和 runner 自测。
+  当前 `npm test` 52/52、约 21 秒。仍缺 UI smoke CI launcher、真实 Rayrun/Windows
+  live、local/cloud bot eval；没有把它们写成已完成。
 - Rayrun 登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App 实测）：
   Bots Setup 的 Rayrun 步骤改为用户名密码 + 微信扫码，直接调用
   `dsh-rayrun-computer` 1.3.2 的 `login.methods`、`login.password`、
