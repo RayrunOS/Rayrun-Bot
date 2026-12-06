@@ -1,8 +1,10 @@
 # Rayrun Bot 原生壳计划（方案 A）
 
-> 状态：2026-12-05。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
+> 状态：2026-12-07。**Spike 进行中：S0/S1 已通过；S2 壳侧实现与真实账号
 > 向导/审批 E2E 已在 Windows 11 VM 验证（复用已有电脑，新建电脑的显式费用确认
-> 未走）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载，签名与更新未开始。**
+> 未走）；S3 安装器已用自签名证书完成真实 alpha.8 便携包的构建、签名和 VM
+> 安装/UI smoke；更新检查/下载/安装/回滚已在 VM 通过（2026-12-07）；
+> CA 证书与时间戳未完成。**
 > 本文把 ADR-024 的“普通人版原生壳”
 > 落成技术方案：自己的签名 App 窗口，内置官方 DSH web runtime 和两个插件；用户
 > 看不到浏览器、地址栏或 localhost。
@@ -186,7 +188,7 @@ uninstall 5/5。
 已完成（2026-12-04）：真实 Rayrun token 的向导、复用已有电脑的计费提示、
 审批卡 Deny/Allow E2E、token 不进 renderer/页面与 shell 日志的实测，以及
 `approvals.sync` 失败后继续轮询的修复与 VM 复验。
-仍未做：新建电脑的显式费用确认；签名安装器/自动更新与插件随包版本更新机制。
+仍未做：新建电脑的显式费用确认；CA 代码签名证书、长期 HTTPS 更新源与插件随包版本更新机制。更新/回滚已在测试构建上通过（2026-12-07）。
 已知缺口：电脑卡把 Paused 与 Stopped 都显示为 `sleeping`。
 
 ### 4.5 S3 未签名安装器原型（2026-12-04）
@@ -206,9 +208,12 @@ uninstall 5/5。
   `installer/sign.mjs` 已加入：证书在用户存储中，sign 后必须 verify 成功，
   否则删除安装包并失败关闭；CI 用自签名证书签 fixture 并通过 verify
   （run `47366048157`），真实证书/时间戳未配置。
-- 尚未做：代码签名与时间戳、Windows 构建机/CI、证书保管、签名更新
-  manifest 与回滚（内核原型在 `tools/update-poc`）、MSIX/macOS、全新干净机
-  验收。原型安装包不入库，也不对外分发。
+- 尚未做：CA 代码签名证书与 RFC 3161 时间戳、长期 HTTPS 更新源、Windows
+  构建机/CI（release-only workflow 已手动跑通）、证书长期保管、MSIX/macOS、
+  全新干净机验收。签名 manifest、下载/安装与回滚已实现，并在测试构建上通过
+  （2026-12-07，见 §4.7）。2026-12-06 已用自签名
+  PFX 对真实 alpha.8 包完成一次构建、签名、VM 安装与 UI smoke（run
+  `47646082144`）；测试 secrets 与私钥已删除。原型安装包不入库，也不对外分发。
 
 ### 4.6 Release-only 签名 workflow（2026-12-05）
 
@@ -226,41 +231,50 @@ uninstall 5/5。
   构建、签名、manifest 和上传路径。2026-12-05 实测成功（run
   `47454766296`）：manifest 373 B，artifact 3 files/59,986 B。`version`
   必须大于 `min_version`。
-- 尚未运行真实证书/时间戳或真实 1.4–1.7 GB portable zip；契约测试
+- 2026-12-06 已用自签名 PFX 跑真实 589 MB portable zip（run
+  `47646082144`）：安装包 359,630,536 B，signtool verify 与 Authenticode
+  `Valid`，VM 静默安装 exit 0，UI smoke 5/5；测试 secrets 已删除。真实 CA
+  生产 CA 证书、RFC 3161 时间戳和生产签名更新源仍未配置（测试 manifest
+  与未签名 0.0.2 安装包已上线）。契约测试
   `apps/rayrun-bot-desktop/test/release-workflow.mjs` 与
   `tools/update-poc/test/update.mjs` 已覆盖。
 
-### 4.7 App 更新消费者原型（2026-12-05）
+### 4.7 App 更新消费者与安装流程（2026-12-06）
 
-- `apps/rayrun-bot-desktop/update/consumer.mjs`：校验调用方提供的签名
-  manifest（公钥由调用方固定），只允许 HTTPS 下载并校验 SHA-256，必须注入
-  经用户批准的 installer runner；记录 current/previous，回滚时运行上一版
-  installer。没有自动下载、自动运行或 UI。
-- 原型从 `tools/update-poc/manifest.mjs` 导入校验内核；App 打包前必须把
-  内核纳入 `resources/app` 或把 kernel 移到 app 内，当前未接。真实公钥、
-  更新源和设置页入口仍未配置。
-- 测试：`update-consumer` 7/7，覆盖签名/版本/篡改、HTTPS、哈希、runner
-  缺失、失败不写 state 和回滚。
+- `apps/rayrun-bot-desktop/update/consumer.mjs`：校验签名 manifest（公钥由
+  调用方固定），只允许 HTTPS 下载并校验 SHA-256，必须注入经用户批准的
+  installer runner；记录 current/previous，回滚时运行上一版 installer。
+- 壳在用户确认后调用 consumer；runner 写
+  `%LOCALAPPDATA%\RayrunBot\update\apply-update.cmd`，注册一次性的
+  `RayrunBotUpdate` 计划任务（交互式 `/IT`）并立即运行。任务在 Electron
+  进程树之外执行，等待 5 秒、静默运行安装器 `/S`、再启动 App；App 随后退出。
+  这样安装器可以替换正在被旧进程占用的安装目录，且计划任务不会随 App
+  退出被 job 杀掉。helper 使用固定任务名，下一次更新用 `/F` 覆盖。
+- 更新状态在 `%LOCALAPPDATA%\RayrunBot\update\state.json`；下载和上一版
+  installer 留在 `downloads/`，卸载默认保留。安装器先落盘并校验 SHA-256，
+  没有自动下载或自动运行。
+- 测试：`update-consumer` 7/7、`update-flow` 6/6，覆盖签名/版本/篡改、HTTPS、
+  哈希、runner 缺失、失败不写 state、回滚和计划任务 helper 的路径/参数校验。
 
-### 4.8 只读更新检查（2026-12-05）
+### 4.8 更新检查与内置更新源（2026-12-06）
 
 - `apps/rayrun-bot-desktop/update/check.mjs` 获取并校验 HTTPS 签名 manifest，
-  只返回状态（`up-to-date` / `available` / `required`）、当前/目标/最低版本、
-  安装包名、大小和签名状态；不下载、不运行安装包。
-- 壳的 `Help > Check for updates` 是用户触发的只读入口（快捷键
-  `Alt+Shift+U`），动态加载检查模块；需要 `RAYRUN_UPDATE_MANIFEST_URL` 和
-  公钥文件 `update/public-key.pem`（可用 `RAYRUN_UPDATE_PUBLIC_KEY_FILE`
-  覆盖），缺失时只显示未配置提示。没有自动检查、遥测或自动安装。
-- 公钥已固定为 [`apps/rayrun-bot-desktop/update/public-key.pem`](../../apps/rayrun-bot-desktop/update/public-key.pem)；
-  私钥不入库，保存在仓库外并作为 `UPDATE_SIGNING_KEY` GitHub Actions secret。
-  `update/fixtures/test-manifest.json` 是用同一把钥匙签的只读测试 manifest，
-  raw URL 见其 README；它不是 release。2026-12-05 用 raw URL 实测：
-  `status=available`、`0.0.1`、18 B、`signatureValid=true`。
-- 测试：`update-check` 6/6。2026-12-05 在 VM 的打包 App 中按
-  `Alt+Shift+U` 实测：签名测试 manifest 弹出“Version 0.0.1 is available”，
-  当前 0.0.0、最低 0.0.0、安装包 18 B、签名已验证，并明确
-  不下载/不安装；此前 18 B 被取整显示为 1 KiB，`formatSize` 已修复。
-  真实更新源和 Settings 入口尚未配置。
+  返回状态（`up-to-date` / `available` / `required`）、当前/目标/最低版本、
+  安装包名、大小和签名状态。
+- 壳的 `Help > Check for updates`（快捷键 `Alt+Shift+U`）先展示版本/大小/
+  签名状态；用户必须点 `Download and install` 才会下载和安装，默认按钮是
+  `Cancel`。没有自动检查、遥测或后台安装。
+- `update/config.json` 内置永久 manifest URL
+  `https://rayrunos.com/rayrun-bot/updates/latest.json`；环境变量
+  `RAYRUN_UPDATE_MANIFEST_URL` 和 `RAYRUN_UPDATE_PUBLIC_KEY_FILE` 仅作测试
+  覆盖。公钥固定在 `update/public-key.pem`，私钥不入库，保存在仓库外并作为
+  `UPDATE_SIGNING_KEY` GitHub Actions secret。
+- `build.mjs --version` 会把版本写入 `resources/app/package.json`，使
+  `app.getVersion()` 与 NSIS `DisplayVersion` 一致；`--update-url` 可覆盖内置
+  更新源。`create-fixture.mjs` 为 Windows CI 生成合法的 package/config JSON。
+- 测试：`update-check` 6/6、`update-flow` 6/6。2026-12-05 的只读 VM 检查仍
+  有效；2026-12-07 的真实 0.0.1 → 0.0.2 更新/回滚证据见
+  [`../10-rayrun-verification.md`](../10-rayrun-verification.md) §3.1。
 
 ### 4.9 resources/app 打包（2026-12-05）
 
@@ -324,7 +338,7 @@ uninstall 5/5。
 - 安装器只从固定 HTTPS 源取产物并校验签名/哈希；失败回滚。
 - S3 原型用 NSIS 3 做每用户安装，源码在 `apps/rayrun-bot-desktop/installer/`；
   `release-installer.yml` 提供手动 release-only 签名流程，但真实证书、
-  时间戳和更新源仍未决。
+  生产时间戳和签名更新源仍未决。
 
 ## 7. 验收标准
 
@@ -360,6 +374,7 @@ uninstall 5/5。
    alpha.8 已发布，`?setup=1` 在 npm 路径也生效。
 5. （进行中，2026-12-05）S3 未签名 NSIS 原型已构建，Windows 11 VM
    安装/卸载通过；`windows-latest` CI 与 release-only 签名 workflow 已加入，
-   自签名 fixture 通过；App 更新消费者原型（manifest 校验、HTTPS 下载、显式
-   runner、state/回滚）与只读 `Help > Check for updates` 已加入；下一步是
-   真实证书/时间戳、真实 portable 输入、固定公钥与更新源。
+   自签名 fixture 通过；App 更新消费者、状态/回滚、显式确认的
+   `Help > Check for updates` 与计划任务安装 helper 已加入，0.0.1→0.0.2
+   更新/回滚已在 VM 通过；下一步是 CA 证书/时间戳、长期 HTTPS 更新源与
+   全新干净机验收。

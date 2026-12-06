@@ -1,6 +1,6 @@
 # 版本矩阵
 
-> 状态：2026-12-04。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-07。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
@@ -18,7 +18,7 @@
 | `dsh-rayrun-computer` | `>=1.0.0 <2.0.0` | `packages/dsh-rayrun-bots/lib/dependency.js` |
 | Node | `>=24` | `engines.node` |
 | Rayrun Bot 插件 | `0.1.1-alpha.8`（npm `alpha`） | `packages/dsh-rayrun-bots/package.json` |
-| Rayrun Bot App | 便携 Windows spike；无签名安装器；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.8`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
+| Rayrun Bot App | Windows 便携 + NSIS 安装器（测试构建未签名）；自签名签名链路、0.0.1→0.0.2 更新/回滚已在 VM 通过（2026-12-07）；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.8`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
 
 DSH `0.2.2-rc.5` 会读取并强制执行 `engines.dsh`：超出范围的插件行在合成时被禁用；
 旧运行时忽略该字段。`dsh-rayrun-computer` 的版本由 host 在启动时读取，缺失或不在

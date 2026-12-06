@@ -1,12 +1,14 @@
 # Rayrun Bot installer prototype (S3)
 
-Unsigned NSIS 3 prototype for the native Windows app. It packages an existing
-portable directory (Electron, `resources/app`, `resources/dsh`, and the pinned
-plugin tarballs) into a per-user installer.
+NSIS 3 installer for the native Windows app. It packages an existing portable
+directory (Electron, `resources/app`, `resources/dsh`, and the pinned plugin
+tarballs) into a per-user installer.
 
-**This is not a release artifact.** It is unsigned, has no update source, and
-has not been run on a clean Windows machine. The signed installer remains S3
-work; see [`docs/plans/native-shell-plan.md`](../../../docs/plans/native-shell-plan.md).
+**This is not a release artifact.** Test builds are not Authenticode-signed;
+a signed test manifest and an unsigned 0.0.2 test installer are live on the
+permanent test host, but no production-signed update has been published. The self-signed signing path and the
+0.0.1 -> 0.0.2 update/rollback flow were run on the Windows test VM; see
+[`docs/plans/native-shell-plan.md`](../../../docs/plans/native-shell-plan.md).
 
 ## Pack resources/app
 
@@ -18,8 +20,8 @@ node apps/rayrun-bot-desktop/installer/pack-app.mjs \
   --out /path/to/RayrunBot/resources/app
 ```
 
-It copies the shell files, `update/` check/consumer/kernel/public key, and a
-packaged copy of `tools/update-poc/manifest.mjs` under
+It copies the shell files, `update/` check/config/consumer/scheduler/kernel/
+public key, and a packaged copy of `tools/update-poc/manifest.mjs` under
 `update/kernel/manifest.mjs`. The repository does not duplicate the kernel.
 `stage.mjs` requires these update files and allows the pinned public key
 through the secret-name scan.
@@ -38,11 +40,15 @@ Requirements:
 node apps/rayrun-bot-desktop/installer/build.mjs \
   --source /path/to/RayrunBot \
   --out dist/RayrunBot-setup.exe \
-  --version 0.0.0-spike
+  --version 0.0.0-spike \
+  --update-url https://rayrunos.com/rayrun-bot/updates/latest.json
 ```
 
 `--check` validates the source and prints the makensis arguments without
-building. `MAKENSIS` can point at a non-default `makensis` binary.
+building. `MAKENSIS` can point at a non-default `makensis` binary. The build
+writes `--version` into `resources/app/package.json` so `app.getVersion()` and
+the NSIS `DisplayVersion` agree, and writes `--update-url` into
+`update/config.json`.
 
 The build refuses a missing executable, missing DSH runtime, missing or
 version-mismatched plugin tarballs, and secret-like file names in the app and
@@ -64,11 +70,11 @@ node apps/rayrun-bot-desktop/installer/build.mjs `
   --timestamp-url https://timestamp.example
 ```
 
-Omitting `--cert-sha1` produces an unsigned prototype. There is no real
+Omitting `--cert-sha1` produces an unsigned test build. There is no real CA
 certificate or timestamp service yet; Windows CI creates a self-signed
-certificate, signs a fixture installer, and requires `signtool verify` to pass.
-The first signing run (`47366048157`) succeeded; the real certificate and
-timestamp service remain unconfigured.
+certificate and requires `signtool verify` to pass. The real alpha.8 installer
+was signed with a self-signed test PFX in run `47646082144` and installed on
+the VM; the test secrets and private key were removed.
 
 ## Installer behavior
 
@@ -117,10 +123,22 @@ without a real certificate. The version must be greater than `min_version`
 
 Contract checks: `node apps/rayrun-bot-desktop/test/release-workflow.mjs`.
 
+## Update flow
+
+The App checks the baked HTTPS manifest, verifies the pinned Ed25519 signature,
+and asks before downloading. On confirmation it verifies the installer SHA-256,
+writes `apply-update.cmd` under `%LOCALAPPDATA%\RayrunBot\update`, registers the
+one-shot `RayrunBotUpdate` scheduled task, and quits. The task runs outside the
+App process tree, installs silently, and reopens the App. The previous installer
+is kept for `Help > Roll back last update`; the first update has no previous
+installer to record, so rollback is available after a later update. Tests: `update-check` 6/6,
+`update-consumer` 7/7, `update-flow` 6/6.
+
 ## Not implemented yet
 
-- code signing, timestamping, and certificate handling;
-- signed update manifests, staging, atomic switch, and rollback (the kernel
-  prototype lives in [`tools/update-poc`](../../../tools/update-poc/README.md));
-- MSIX, macOS, and auto-update;
-- a clean Windows install/uninstall run with a real NSIS build.
+- a CA-issued code-signing certificate, RFC 3161 timestamp, and a permanent
+  hosted update source;
+- Authenticode verification before running an update installer (the manifest
+  signature and SHA-256 are verified; test builds are unsigned);
+- MSIX, macOS, and auto-update beyond the manual menu flow;
+- a signed installer clean-machine run with the production certificate.

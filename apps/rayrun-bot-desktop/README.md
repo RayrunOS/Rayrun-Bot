@@ -8,16 +8,22 @@ bot behavior. This is a **spike**, not a released app.
 - S0: branded Electron window, no browser chrome, no address bar, no localhost.
 - S1: start an installed DSH web host on loopback and load Bots in the window.
 - S2: first-run wizard, cost confirmation, local approvals.
-- S3: unsigned NSIS installer prototype; signing, updates and rollback open.
+- S3: NSIS installer; self-signed signing, update check/download/install and rollback tested with local test builds; CA certificate, timestamp and permanent HTTPS source open.
 
 Current state: S2 shell integration and the real Rayrun account flow (Setup,
 first turn, approval Deny/Allow, token checks) passed on Windows 11; S3 has an
-unsigned NSIS prototype that installs and uninstalls on the test VM, a signing
-hook, an update-consumer prototype (`update/consumer.mjs`) with signed manifest
-verification, HTTPS download, and rollback, and a read-only
-`Help > Check for updates` entry (also `Alt+Shift+U`). The update public key is
-pinned at `update/public-key.pem`, with a signed test manifest under
-`update/fixtures/`.
+NSIS installer that installs and uninstalls on the test VM, a signing hook, and
+a working update flow. `Help > Check for updates` (`Alt+Shift+U`) verifies a
+signed HTTPS manifest and asks before downloading; after confirmation the App
+writes the installer and a scheduled helper task, exits, installs, and reopens.
+`Help > Roll back last update` (`Alt+Shift+R`) reinstalls the kept previous
+version when a previous installer is recorded (after an update or a seeded test
+state). The update public key is pinned at `update/public-key.pem`; the
+permanent manifest URL is baked into `update/config.json`
+(`https://rayrunos.com/rayrun-bot/updates/latest.json`); a signed test manifest
+and an unsigned 0.0.2 test installer are live there. Test-build installers are
+not Authenticode-signed yet; the CA certificate, RFC 3161 timestamp and a
+production-signed update source remain open.
 `installer/pack-app.mjs` assembles `resources/app` with the update kernel so a
 packaged app does not depend on `tools/`. The shell, splash, window and installer
 use the Rayrun logo; the App hides the Bots “back to DeepSeek Harness” control,

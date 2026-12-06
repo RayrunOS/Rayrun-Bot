@@ -1,6 +1,6 @@
 # 10 — 验证、测试与 Rayrun 缺口
 
-> 状态：2026-12-05。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
+> 状态：2026-12-07。本文是**验证/测试资源政策**和 **Rayrun 缺口登记册**。
 > 所有需要计算资源的验证与测试都走 Rayrun（真实 token 页面例外见 §2.6）；Rayrun 不满足
 > 的项记在这里，不静默改用本地或其他云，也不把未验证写成已实现。平台能力需求本身仍以
 > [`08-integration.md`](08-integration.md) 为准。
@@ -1023,7 +1023,8 @@
   `installer/pack-app.mjs` 组装 `resources/app` 并把 kernel 打包到
   `update/kernel/manifest.mjs`，`update/kernel.mjs` 在打包后走内置 kernel；
   `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
-  VM 已用新打包源重跑，安装器尚未。原型文件在 `/tmp/bot/nsis-*` 与
+  VM 已用新打包源重跑；安装器当时尚未安装，2026-12-06 已补测（见下）。
+  原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
 - 自签名 PFX 真实签名链路（2026-12-06，release-installer run `47642680688`）：
   用 OpenSSL 生成带 Code Signing EKU 的自签名 PFX，写入 GitHub secrets
@@ -1035,6 +1036,49 @@
   update manifest 376 B。未加 RFC 3161 时间戳，仅测试；测试 secrets 已删除，
   临时 HTTPS fixture 已请求清理。dry-run `47642611586` 也成功。生产证书仍需
   CA/云签名。
+- 真实签名的 Windows 安装包与 VM 安装（2026-12-06，release-installer run
+  `47646082144`）：从最新 alpha.8 便携目录打包 `RayrunBot-latest.zip`
+  （616,777,909 B，SHA-256 `0204b34a…`），经临时 HTTPS 上传到
+  rayrunos.com；workflow 下载并校验 SHA 后 LZMA 构建、用 test-only 自签名
+  PFX 签名，`signtool verify /pa /all` 通过（日志 `signed and verified`），
+  `Get-AuthenticodeSignature` 为 `Valid`；签名安装包 359,630,536 B
+  （SHA-256 `4be557c6…`），manifest 387 B（version
+  `0.1.1-alpha.8-selftest`），并用 App 固定的 `update/public-key.pem` 复验
+  签名。Windows 11 VM 上 `Get-FileHash` 一致；临时把测试根证书导入
+  `LocalMachine\Root` 后 Authenticode `Valid`，随后移除。静默 `/S` 安装
+  exit 0，落到 `%LOCALAPPDATA%\Programs\RayrunBot`，卸载器与 HKCU 卸载项
+  存在；安装版以 `--remote-debugging-port=9222` 启动，`tools/ui-smoke`
+  附着实测 5/5（Bots shell、隐藏 Harness 返回、Setup 账号/密码/token、
+  Settings 卸载按钮、页面与 storage 无 token 形状）。UI smoke 首次运行暴露
+  两处 `Runtime.evaluate` 返回 DOM 节点导致的
+  `Object reference chain is too long`，改为 `Boolean(...)` 后通过。测试
+  secrets 与本地 PFX/私钥已删除；临时 589 MB zip 已从公网清理（HTTPS 404，
+  同目录 `update-test.json` 保留）。未加
+  RFC 3161 时间戳；生产 CA 证书与长期源仍未配置（测试更新源已于
+  2026-12-07 上线，见下一条）。
+- App 更新与回滚（2026-12-07，Windows 11 VM + 0.0.1/0.0.2 测试构建）：
+  用本地 NSIS 3.10 从 alpha.8 便携源构建 0.0.1/0.0.2 测试安装包（zlib，
+  均无 Authenticode 签名），0.0.2 manifest 用固定私钥签名；更新源用本机
+  `https://10.0.2.2:8443/latest.json`，测试证书只通过
+  `NODE_EXTRA_CA_CERTS` 信任，生产内置 URL 仍是
+  `https://rayrunos.com/rayrun-bot/updates/latest.json`。0.0.1 的
+  `Alt+Shift+U` 显示 `Version 0.0.2 is available`、当前 0.0.1、最低 0.0.0、
+  494.9 MiB、签名已验证；第一次在安装包尚未放回时提示
+  `installer download failed (404)`，state 未写，失败关闭。放回安装包后
+  点击 `Download and install`：下载并校验 SHA-256，写
+  `%LOCALAPPDATA%\RayrunBot\update\state.json`，注册
+  `RayrunBotUpdate` 计划任务并在 App 退出后运行 helper；0.0.2 installer
+  安装 exit 0，App 自动重启，state 变为 current 0.0.2 / previous 0.0.1。
+  随后在 0.0.2 中按 `Alt+Shift+R` 确认回滚，计划任务安装 0.0.1，App 重启，
+  state 变为 current 0.0.1 / previous 0.0.2；两次均未 destroy 或创建云电脑。
+  最终 scheduler 测试构建：0.0.1 518,974,934 B（SHA-256 `b37dd70a…`）、
+  0.0.2 518,974,929 B（SHA-256 `c731b381…`），均未 Authenticode 签名。
+  回滚测试前把 0.0.1 installer 预置到 `state.json`；consumer 在第一次更新时
+  `previous.installer` 为 null，只有第二次更新或预置 state 才能从菜单回滚。
+  计划任务在 helper 启动时无法删除正在运行的任务，验证后留下
+  `RayrunBotUpdate` Ready 条目；下次更新用 `/F` 覆盖。测试安装包未签名；内置 `rayrunos.com` 更新源已上线测试 manifest 与 0.0.2
+  安装包（HTTPS 200，签名有效，安装包为未签名测试构建）。生产更新仍需 CA
+  证书、签名安装包与长期运维。
 - Rayrun 账号登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App）：
   把新 `resources/app` 和 `dsh-rayrun-bots` tarball 推进现有受管 profile，App
   正常启动；Bots header 显示 Rayrun 蓝色 Boxes logo，安装版不再显示“回到

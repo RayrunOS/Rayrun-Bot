@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-06。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-07。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -10,8 +10,9 @@
 
 本仓库维护两种交付物（ADR-025）：**DSH 插件**（npm `alpha`；本节与 §3 主要描述）和
 **Rayrun Bot App/安装包**（`apps/rayrun-bot-desktop`；Windows 便携目录已验证，
-含真实账号向导与审批 Deny/Allow E2E、未签名 NSIS 安装器原型安装/卸载
-（2026-12-04）；签名安装器未发布）。
+含真实账号向导与审批 Deny/Allow E2E、NSIS 安装器原型安装/卸载
+（2026-12-04）；自签名安装器已构建并在 VM 安装/UI smoke 通过（2026-12-06），
+更新与回滚已在 VM 通过（2026-12-07），未发布）。
 
 Pre-alpha。`dsh-rayrun-bots@0.1.1-alpha.8` 已通过 `publish.yml` 从
 `v0.1.1-alpha.8` GitHub Prerelease 发布（OIDC，run `47344814024`，tag commit
@@ -102,7 +103,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
 | **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；未签名 NSIS 原型；签名安装器待做 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 未签名 NSIS 原型已构建并通过 VM 安装/卸载（2026-12-04）；release-only 签名 workflow、更新消费者与只读检查已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，但 Windows 签名证书与真实更新源未配置；新建电脑的显式费用确认待做 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；NSIS 安装器；自签名签名与更新/回滚已验证，CA 证书待配置 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 NSIS 原型已通过 VM 安装/卸载（2026-12-04）；自签名真实安装包已构建、签名验证并 VM 静默安装/UI smoke 通过（2026-12-06）；0.0.1→0.0.2 下载/安装与回滚已在 VM 通过（2026-12-07，测试构建未签名）；release-only 签名 workflow、内置更新源 URL、更新检查/下载/安装/回滚已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，内置 `rayrunos.com` 更新源已上线测试 manifest/0.0.2 安装包（未签名测试构建），但 Windows CA 证书与生产签名更新源未配置；新建电脑的显式费用确认待做 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -145,7 +146,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `WINDOWS_CERT_PASSWORD` 与 `UPDATE_SIGNING_KEY`，缺失即失败；下载校验后
   LZMA 构建、导入 PFX 后删除临时文件、签名并验证、用
   `tools/update-poc/release.mjs` 生成签名单文件 update manifest，只上传
-  签名安装包、SHA-256 与 manifest；真实证书/输入尚未运行。契约测试
+  签名安装包、SHA-256 与 manifest；真实 CA 证书/长期更新源尚未配置
+  （2026-12-06 已用自签名证书跑真实输入，见 §3.1）。契约测试
   `release-workflow` 8/8，update-poc 14/14。`dry_run` 实测成功（run
   `47454766296`）：自签名 fixture、manifest 373 B，artifact 3 files/59,986 B；
   `version` 必须大于 `min_version`（`0.0.0-dryrun` 会被 semver 拒绝）。新增
@@ -169,7 +171,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   复制 shell/update 模块/公钥，并把 `tools/update-poc/manifest.mjs` 打包到
   `update/kernel/manifest.mjs`；`update/kernel.mjs` 在 checkout 用 tools，
   打包后回退到内置 kernel。`stage.mjs` 要求这些文件，公钥做精确放行；
-  `pack-app` 3/3。真实更新源未配置；VM 已用新打包源重跑，安装器尚未。
+  `pack-app` 3/3。真实更新源未配置；VM 已用新打包源重跑，安装器当时未装，
+  2026-12-06 已用真实签名安装包补测（见本节末）。
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
@@ -186,11 +189,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   合成；deploy 仍禁用但写成 `false && push && refs/heads/main` guard。新增
   `tools/check-docs/test/links.mjs` 校验 56 个 Markdown 文件的相对链接；新增
   `tools/bot-eval/run.mjs` fake-layer runner、3 个 fake suite 和 runner 自测。
-  当前 `npm test` 52/52、约 21 秒。自签名 PFX 真实签名链路已跑通
-  （release-installer run `47642680688`，signtool verify + Authenticode
-  `Valid`；测试 secrets 已删除，临时 fixture URL 已请求清理）；生产 Windows
-  证书仍未配置。仍缺 UI smoke CI launcher、真实 Rayrun/Windows live、
-  local/cloud bot eval；没有把它们写成已完成。
+  当前 `npm test` 53/53、约 21 秒。自签名 PFX 链路先用 fixture 跑通（run
+  `47642680688`），再用真实 589 MB alpha.8 便携包跑通（run `47646082144`，
+  20m23s）：安装包 359,630,536 B、SHA-256 `4be557c6…`、manifest 387 B，
+  signtool verify + Authenticode `Valid`，manifest 用固定公钥复验；VM
+  `Get-FileHash` 一致、导入测试根后 Authenticode `Valid`、静默 `/S` 安装
+  exit 0。安装版 `tools/ui-smoke` 附着实测 5/5（修掉两处 DOM 返回值序列化
+  错误）。测试 secrets 与本地私钥已删除，临时 fixture 已清理，589 MB zip 已
+  删除（404，同目录 `update-test.json` 保留）；
+  生产 Windows 证书仍未配置。仍缺 UI smoke CI launcher、真实 Rayrun/Windows
+  live、local/cloud bot eval；没有把它们写成已完成。
 - Rayrun 登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App 实测）：
   Bots Setup 的 Rayrun 步骤改为用户名密码 + 微信扫码，直接调用
   `dsh-rayrun-computer` 1.3.2 的 `login.methods`、`login.password`、
