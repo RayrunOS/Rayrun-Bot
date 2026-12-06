@@ -103,6 +103,8 @@ check('maps HTTP-only failures from the dependency status', async () => {
 check('maps dependency error codes and preserves E_ codes', async () => {
   for (const [raw, code] of [
     ['token_required', ERROR_CODES.tokenRequired],
+    ['key_required', ERROR_CODES.keyRequired],
+    ['model_credential_required', ERROR_CODES.keyRequired],
     ['guestd_outdated', ERROR_CODES.guestdOutdated],
     ['workspace_locked', ERROR_CODES.machineBusy],
     ['insufficient_balance', ERROR_CODES.balanceLow],

@@ -225,6 +225,52 @@ check('records a missing, ambiguous or terminated target and an RPC failure as f
   assert.doesNotMatch(audit, /supersecretvalue|sk-abcdefghijklmnop/)
 })
 
+check('two executors cannot execute one approved action twice', async () => {
+  const { root, bot, store } = setup()
+  const created = request(store, bot, { actionId: 'act-concurrent' })
+  store.decide(bot.id, created.id, 'approve')
+  const rpc = fakeRpc()
+  const base = createApprovalActionExecutor({ rpc })
+  let executions = 0
+  const execute = async (action) => {
+    executions += 1
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    return base(action)
+  }
+  const first = openApprovalExecutor({ stateRoot: root, execute })
+  const second = openApprovalExecutor({ stateRoot: root, execute })
+  const results = await Promise.all([
+    first.run(bot.id, created.id),
+    second.run(bot.id, created.id),
+  ])
+  assert.equal(executions, 1)
+  assert.equal(rpc.calls.filter((call) => call.action === 'machine.action').length, 1)
+  assert.equal(results.filter((result) => result.idempotent === true).length, 1)
+})
+
+check('refuses a forged destroy request before any RPC', async () => {
+  const { root, bot, store } = setup()
+  const created = store.createRequest({
+    botId: bot.id,
+    actionId: 'act-destroy',
+    action: { kind: 'rayrun.machine.destroy', machine: 'box' },
+    risk: ['outside', 'irreversible'],
+    origin: 'chat',
+  })
+  store.decide(bot.id, created.id, 'approve')
+  const rpc = fakeRpc()
+  const executor = openApprovalExecutor({
+    stateRoot: root,
+    execute: createApprovalActionExecutor({ rpc }),
+  })
+  const result = await executor.run(bot.id, created.id)
+  assert.equal(result.state, 'refused')
+  assert.ok([ERROR_CODES.approvalUnsupported, ERROR_CODES.approvalInvalid].includes(result.code))
+  assert.equal(rpc.calls.length, 0)
+  const audit = readFileSync(path.join(root, 'logs', 'audit.log'), 'utf8')
+  assert.doesNotMatch(audit, /machine\.destroy|"verb":"destroy"/)
+})
+
 check('returns a completed claim after the request TTL instead of refusing it', async () => {
   const { root, bot, store } = setup()
   const created = store.createRequest({

@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-05。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-06。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -173,6 +173,19 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   截图
   `/tmp/bot/vm-installer-verify.png`、`vm-installed-bots.png`、
   `vm-uninstall2.png`（临时文件，不入库）。
+- 测试基线（2026-12-06，hermetic）：新增
+  `packages/dsh-rayrun-bots/test/secret-canary.mjs`（session/approval/cloud-host
+  三处失败文本与落盘文件不含 canary）和 `rpc-actions.mjs`（29 个 host action
+  必须列入矩阵且被测试提及）；`approval-executor` 增加双 executor exactly-once、
+  伪造 `machine.destroy` 零 RPC；`cloud-host-proposal` 改为拒绝多个 approval
+  block；`cloud-host-runtime` 对 approval 上下文里的 state/status/code 做单行
+  清洗；desktop `profile` 增加 App pin 与插件版本一致性检查。CI 改为直接跑
+  `npm test`（`--test-timeout=120000`）、失败上传 test log、增加 nightly
+  `schedule`、`dsh-plugin` 同时安装 `dsh-rayrun-computer@1.3.2` 验证双 bundle
+  合成；deploy 仍禁用但写成 `false && push && refs/heads/main` guard。新增
+  `tools/check-docs/test/links.mjs` 校验 55 个 Markdown 文件的相对链接。当前
+  `npm test` 51/51、约 21 秒。仍缺 UI smoke、真实 Rayrun/Windows live、bot eval
+  harness；没有把它们写成已完成。
 - Rayrun 登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App 实测）：
   Bots Setup 的 Rayrun 步骤改为用户名密码 + 微信扫码，直接调用
   `dsh-rayrun-computer` 1.3.2 的 `login.methods`、`login.password`、

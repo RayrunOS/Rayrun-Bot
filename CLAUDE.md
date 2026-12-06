@@ -45,6 +45,7 @@
 - `packages/dsh-rayrun-bots/` — 第一种交付物：插件包。host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
 - `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名/打包原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）与 `release.mjs` 单文件发行 manifest CLI；不进入插件运行时，也不进 npm 包。
+- `tools/ui-smoke/` — 零依赖 CDP UI smoke（attach 到现有 Electron/Chromium 调试端口）；不进 `npm test`、npm 包，也不启动浏览器。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
 - 根 `package.json` — 私有 workspace 根；无依赖、无构建步骤。不要从仓库根 `npm publish`。
@@ -141,10 +142,13 @@ node --check apps/rayrun-bot-desktop/log.mjs
 node packages/dsh-rayrun-bots/test/manifest-check.mjs
 node packages/dsh-rayrun-bots/test/locale-audit.mjs
 node packages/dsh-rayrun-bots/test/rpc-contract.mjs
+node packages/dsh-rayrun-bots/test/rpc-actions.mjs
 node packages/dsh-rayrun-bots/test/client-contract.mjs
 node packages/dsh-rayrun-bots/test/bot-schema.mjs
 node packages/dsh-rayrun-bots/test/bot-store.mjs
 node packages/dsh-rayrun-bots/test/local-store.mjs
+node packages/dsh-rayrun-bots/test/attachments.mjs
+node packages/dsh-rayrun-bots/test/library.mjs
 node packages/dsh-rayrun-bots/test/session-runtime.mjs
 node packages/dsh-rayrun-bots/test/routines.mjs
 node packages/dsh-rayrun-bots/test/routine-results.mjs
@@ -172,6 +176,7 @@ node packages/dsh-rayrun-bots/test/approvals.mjs
 node packages/dsh-rayrun-bots/test/approval-executor.mjs
 node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs
 node packages/dsh-rayrun-bots/test/package-contents.mjs
+node packages/dsh-rayrun-bots/test/secret-canary.mjs
 node packages/dsh-rayrun-bots/test/publish-workflow.mjs
 node apps/rayrun-bot-desktop/test/profile.mjs
 node apps/rayrun-bot-desktop/test/host.mjs
@@ -184,6 +189,7 @@ node apps/rayrun-bot-desktop/test/update-consumer.mjs
 node apps/rayrun-bot-desktop/test/update-check.mjs
 node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
+node tools/check-docs/test/links.mjs
 ```
 
 - 新行为必须带测试；测试是纯 Node、无框架，沿用 `node test/*.mjs`。
@@ -216,10 +222,13 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/manifest-check.mjs` | 包清单、bundle 与身份一致性 |
 | `node packages/dsh-rayrun-bots/test/locale-audit.mjs` | en/zh key 对齐、内嵌 locale 一致 |
 | `node packages/dsh-rayrun-bots/test/rpc-contract.mjs` | RPC 信封、同源门、体积上限 |
+| `node packages/dsh-rayrun-bots/test/rpc-actions.mjs` | RPC action 覆盖守卫：host 的 29 个 action 必须列入矩阵且被测试提及 |
 | `node packages/dsh-rayrun-bots/test/client-contract.mjs` | 客户端文案、无外部请求、无占位符 |
 | `node packages/dsh-rayrun-bots/test/bot-schema.mjs` | bot 定义 schema：id 派生、字段边界、模板、createBot |
 | `node packages/dsh-rayrun-bots/test/bot-store.mjs` | 持久 roster：校验、原子写、创建、更新、删除 |
 | `node packages/dsh-rayrun-bots/test/local-store.mjs` | 状态根解析（DSH_HOME/profile/`~/.dsh`）、私有原子写、write-once |
+| `node packages/dsh-rayrun-bots/test/attachments.mjs` | 附件 staging：大小/数量上限、路径安全、公共元数据、清理 |
+| `node packages/dsh-rayrun-bots/test/library.mjs` | 每 bot Library：列表/读取、文件名校验、大小上限、失败关闭 |
 | `node packages/dsh-rayrun-bots/test/session-runtime.mjs` | 持久 session/transcript：队列、fake runtime、失败脱敏、重启恢复 |
 | `node packages/dsh-rayrun-bots/test/routines.mjs` | 本地 routines：schema/上限、到期选择、busy/失败关闭、scheduler 入队与 timer |
 | `node packages/dsh-rayrun-bots/test/routine-results.mjs` | 云端 routine 结果：校验、去重、history 合并、无 session 与损坏文件 |
@@ -247,6 +256,7 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node packages/dsh-rayrun-bots/test/approval-executor.mjs` | 本地 typed executor：先写 claim、幂等、过期/歧义/失败关闭 |
 | `node packages/dsh-rayrun-bots/test/cloud-approval-bridge.mjs` | 云端 proposal 导入/去重/上限、结果脱敏、停机排队 |
 | `node packages/dsh-rayrun-bots/test/package-contents.mjs` | npm tarball 内容：host/client/locale/lib/bundle 与排除项 |
+| `node packages/dsh-rayrun-bots/test/secret-canary.mjs` | 跨 session/approval/cloud-host 的 secret canary：失败文本与落盘文件均不含 token |
 | `node packages/dsh-rayrun-bots/test/publish-workflow.mjs` | npm publish workflow：OIDC、只发 `packages/dsh-rayrun-bots`、prerelease 不移动 `latest` |
 | `node apps/rayrun-bot-desktop/test/profile.mjs` | 原生壳受管 DSH_HOME：pin 安装、重装、overlay、缺失命令/安装失败关闭 |
 | `node apps/rayrun-bot-desktop/test/host.mjs` | 原生壳 `dsh web`：token URL、launcher 选项顺序、DSH_HOME、退出/超时失败关闭、日志脱敏 |
@@ -259,6 +269,8 @@ node tools/rayrun-deploy/test/contract.mjs
 | `node apps/rayrun-bot-desktop/test/update-check.mjs` | 只读更新检查：签名 manifest、HTTPS、版本/最低版本、大小、失败关闭；shell 菜单不下载/不安装 |
 | `node tools/update-poc/test/update.mjs` | 更新内核原型：签名、哈希、版本、原子切换、回滚 |
 | `node tools/rayrun-deploy/test/contract.mjs` | Rayrun 部署契约：main-only、secret 来源、自建/复用 sandbox、stop 不 destroy、URL 不打印 |
+| `node tools/check-docs/test/links.mjs` | 所有 Markdown 相对链接可解析（不联网） |
+| `node tools/ui-smoke/run.mjs --cdp <url>` | 对现有 Electron/Chromium 调试端口跑 Bots UI smoke（非 `npm test`，不起浏览器） |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |
 | `git log --oneline` | 查看提交历史 |
 

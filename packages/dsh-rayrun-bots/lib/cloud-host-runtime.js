@@ -73,6 +73,13 @@ export function hostRuntimeName() {
   return HOST_RUNTIME
 }
 
+const CONTEXT_VALUE = /[^A-Za-z0-9._-]/g
+
+/** Keep execution metadata on one prompt line; it is local state, not model text. */
+function contextValue(value, max = 80) {
+  return String(value ?? '').replace(CONTEXT_VALUE, '').slice(0, max)
+}
+
 /** Recent local approval outcomes, without payloads, for the next bot turn. */
 function approvalContextFor(stateRoot, botId) {
   if (typeof stateRoot !== 'string' || typeof botId !== 'string') return ''
@@ -87,8 +94,8 @@ function approvalContextFor(stateRoot, botId) {
   for (const approval of list) {
     if (approval.state !== 'approved' && approval.state !== 'denied') continue
     const action = approval.action && typeof approval.action === 'object' ? approval.action : {}
-    const kind = typeof action.kind === 'string' ? action.kind : 'action'
-    const machine = typeof action.machine === 'string' ? action.machine : ''
+    const kind = contextValue(action.kind, 80) || 'action'
+    const machine = contextValue(action.machine, 128)
     let execution = null
     try {
       execution = JSON.parse(readFileSync(
@@ -98,9 +105,12 @@ function approvalContextFor(stateRoot, botId) {
     } catch {
       execution = null
     }
-    const state = execution?.state ? `; execution ${execution.state}` : ''
-    const status = typeof execution?.result?.status === 'string' ? ` (${execution.result.status})` : ''
-    const code = typeof execution?.code === 'string' ? ` [${execution.code}]` : ''
+    const stateValue = contextValue(execution?.state, 40)
+    const statusValue = contextValue(execution?.result?.status, 40)
+    const codeValue = contextValue(execution?.code, 80)
+    const state = stateValue ? `; execution ${stateValue}` : ''
+    const status = statusValue ? ` (${statusValue})` : ''
+    const code = codeValue ? ` [${codeValue}]` : ''
     lines.push(`- ${kind}${machine ? ` on ${machine}` : ''}: ${approval.state}${state}${status}${code}`)
     if (lines.length >= 5) break
   }

@@ -10,18 +10,29 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { MANAGED_PATCH, MANAGED_PLUGINS, bundledPluginSources, ensureManagedProfile, findDshCommand, managedPaths, profileHasPlugins } from '../profile.mjs'
 import { fakeDsh } from './helpers/fake-dsh.mjs'
 
 const checks = []
 const check = (name, fn) => checks.push({ name, fn })
 const roots = []
+const appRoot = path.dirname(fileURLToPath(import.meta.url))
+const repoRoot = path.resolve(appRoot, '..', '..', '..')
 
 function setup(mode = 'ok') {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-shell-profile-'))
   roots.push(root)
   return { root, ...fakeDsh(root, mode) }
 }
+
+check('the bots pin matches the plugin package version', () => {
+  const plugin = JSON.parse(readFileSync(path.join(repoRoot, 'packages', 'dsh-rayrun-bots', 'package.json'), 'utf8'))
+  assert.ok(
+    MANAGED_PLUGINS.includes(`dsh-rayrun-bots@${plugin.version}`),
+    `MANAGED_PLUGINS must pin dsh-rayrun-bots@${plugin.version}`,
+  )
+})
 
 check('fresh home installs the pinned plugins and writes the managed overlay', async () => {
   const { root, fake, env, calls } = setup()

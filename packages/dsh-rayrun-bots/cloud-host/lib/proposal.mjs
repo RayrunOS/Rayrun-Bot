@@ -44,7 +44,16 @@ export function extractProposal(text, { botId, defaultMachine = '', origin = 'ch
   const reply = String(text ?? '')
   if (!BOT_ID.test(String(botId ?? ''))) return invalid('proposal bot id is invalid.')
   if (!ORIGINS.has(origin)) return invalid('proposal origin is invalid.')
-  const match = MARKER.exec(reply)
+  const matches = [...reply.matchAll(new RegExp(MARKER.source, 'g'))]
+  if (matches.length > 1) {
+    const cleaned = reply.replace(new RegExp(MARKER.source, 'g'), '').trim()
+    return {
+      text: `${cleaned ? `${cleaned}\n\n` : ''}${APPROVAL_PARSE_ERROR} ${PARSE_ERROR_FALLBACK}`,
+      proposal: null,
+      error: 'multiple approval blocks are not allowed.',
+    }
+  }
+  const match = matches[0]
   if (!match) return { text: reply, proposal: null, error: null }
   const cleaned = `${reply.slice(0, match.index)}${reply.slice(match.index + match[0].length)}`.trim()
   const reject = (message) => ({

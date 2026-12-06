@@ -1,9 +1,9 @@
 # 测试系统总体设计：单元、契约、功能、系统与 Bot 测试
 
-> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。仓库当前有 48 个
-> Node 测试文件（37 个插件、9 个 App、2 个 tools），约 464 个具名 `check()`，
-> `npm test` 48/48 通过、约 20.9 秒；没有 UI smoke 框架、nightly workflow、
-> bot eval harness 或覆盖率闸门。实现状态以
+> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。仓库当前有 51 个
+> Node 测试文件（39 个插件、9 个 App、3 个 tools），约 471 个具名 `check()`，
+> `npm test` 51/51 通过、约 21 秒；没有 UI smoke CI launcher、独立的 nightly workflow、
+> bot eval harness 或覆盖率闸门（`checks.yml` 已有 schedule，复用全量 checks）。实现状态以
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
 >
@@ -45,7 +45,7 @@
 | Unit | 纯函数、schema、存储、状态机、executor、adapter、错误映射 | bot-schema、bot-store、local-store、approvals、approval-executor、session-runtime、routines、computer-update、manifest | Ubuntu CI | 每个 PR |
 | Contract | 公开边界的行为契约，不是内部实现；RPC 动作 × 错误码 × 状态 | rpc-contract 驱动真实 handler；client-contract 静态接线；package/workflow 契约 | Ubuntu CI | 每个 PR |
 | Functional/component | 一条用户动作链，用 fake runtime/tools/fetch 替代模型/云，但走真实实现 | `functional-journey`（待建）、cloud-routine-e2e、App host/profile/cleanup/installer | Ubuntu CI + Windows fixture | 每个 PR |
-| UI smoke/component | 真实 Chromium 里的真实 DSH + 插件；DOM、网络、可访问性、窄屏、双语 | `tools/ui-smoke`（待建），CDP + seeded state | Ubuntu CI（Ubuntu 上真实 dsh web） | PR 或 nightly |
+| UI smoke/component | 真实 Chromium 里的真实 DSH + 插件；DOM、网络、可访问性、窄屏、双语 | `tools/ui-smoke`（attach tool 已加入；CI launcher 待建），CDP + seeded state | Ubuntu CI（Ubuntu 上真实 dsh web） | PR 或 nightly |
 | System/E2E | DSH + 双插件 + Rayrun 云电脑 + App/安装器/更新的真实组合 | E1–E5（见 §7）；live 记录进 docs/10 | Rayrun 专用机 / Windows VM | 发布前、周/季度、手动 |
 | Bot eval | 真实模型在 suite 上是否胜任工作、是否停在审批 | suite × run 的 report/profile；见 bot-testing-system | fake/local DSH/cloud live | 分配工作前、版本变更、周/季度 live |
 | Non-functional | 安全不变量、性能/成本、恢复、兼容性、可访问性 | 安全测试、时间/机时、版本矩阵、a11y 断言 | 各层 | 随层 |
@@ -76,8 +76,8 @@
 | release-installer | PFX 导入/删除、signtool verify、签名 manifest、只上传签名产物 | 签名安装器链路（dry run 已过） |
 | 手工/live | docs/10、docs/12 §3.1、VM 记录 | 真实 Rayrun 首轮、审批 Deny/Allow、routine、delegation、Windows 安装/卸载、只读更新检查 |
 
-实测 2026-12-06（HEAD `c71e310`）：48 个文件、约 464 个具名 `check()`，另有 5 个
-纯 assert 脚本（`client-contract.mjs` 单文件 432 条断言）；`npm test` 20.9 秒。
+实测 2026-12-06：51 个文件、约 471 个具名 `check()`，另有 5 个纯 assert 脚本
+（`client-contract.mjs` 单文件 432 条断言）；`npm test` 约 21 秒。
 注意根 `node --test` 把每个文件当 1 个 test，所以 “48 tests” 是文件数，不是逻辑
 用例数。最近读数不代表每个分支/版本组合。
 
@@ -95,31 +95,29 @@ host action 都在测试里出现过，但没有机械化的 action × 错误矩
 
 ### 3.2 主要缺口
 
-P0（发布/回归前必须补）：
+P0（2026-12-06 已补一部分）：
 
-1. **没有 UI smoke**：Setup、列表/聊天、审批卡、Settings、窄屏、双语主要靠手工；
-   client-contract 只是静态正则。
-2. **没有 dual-plugin 本地 DSH E2E**：`checks.yml` 的 `dsh-plugin` 只装 bots 包；
-   两个插件一起装、页面可加载、同源 RPC 可用没有 CI 证据。
-3. **没有 nightly/scheduled**：只有 push/PR/manual；周度 live 和周期性 hermetic
-   回归没有自动化入口。
+已补：CI 统一 `npm test` + 超时 + 失败 test log；`checks.yml` 每日 schedule；
+`dsh-plugin` 同时安装 bots 与 `dsh-rayrun-computer@1.3.2` 验证 bundle 合成；
+deploy 写成 `false && main-only` guard；`secret-canary`、`rpc-actions`、docs 链接
+测试；多 approval block 拒绝、审批上下文清洗、双 executor exactly-once、destroy
+拒绝、依赖错误码映射、App pin 一致性。
+
+仍缺：
+
+1. **UI smoke 只有 attach 工具**：`tools/ui-smoke/run.mjs` 可对现有 CDP 跑，但
+   没有 CI launcher、VM 自动执行或 nightly 证据；页面状态仍主要靠手工。
+2. **dual-plugin 只到 bundle 合成**：`dsh-plugin` 现在同时安装两个包并检查
+   `rayrun-cloud` / `rayrun-bots` row，但还没有启动页面/真实 RPC 的 E2E。
+3. **没有独立的 nightly/live 入口**：`checks.yml` 已加每日 schedule，复用全量
+   hermetic + Windows + DSH 矩阵；仍没有轻量 nightly、周度 live 或独立的
+   flake/覆盖率报告。
 4. **App 发布门不完整**：真实账号密码/微信登录、新建电脑费用确认、真实签名安装器、
    update apply/rollback、实际卸载按钮执行仍缺 live 证据。
-5. **deploy 恢复缺分支保护**：`deploy` 当前 `if: false`；直接删掉会让同仓库 PR 在
-   `pull_request` 触发时带 secret 进入部署。恢复前必须加
-   `push + refs/heads/main` guard。
-6. **失败产物/证据不完整**：CI 失败不统一上传日志/tarball/fixture；发布链路与 App
-   测试相互孤立。
-7. **测试清单漂移**：`CLAUDE.md` §8 的逐条命令落后于 glob（如 attachments/library）；
-   `tools/*/test` 不会被 `checks.yml` 自动收。
-8. **Bot eval 未实现**：见 [`bot-testing-system.md`](bot-testing-system.md)；当前没有
+5. **失败产物不完整**：checks 已上传 test log；windows-checks/dsh-plugin 的失败
+   tarball/fixture/日志仍不统一。
+6. **Bot eval 未实现**：见 [`bot-testing-system.md`](bot-testing-system.md)；当前没有
    suite/profile/runner/UI。
-9. **依赖错误码映射未逐行覆盖**：`rayrun-rpc` 的 `DEPENDENCY_CODES` 至少补
-   `key_required`/`model_credential_required` → `E_KEY_REQUIRED`；若
-   `workspaceSync` 仍在 `index.js` 状态映射里，补 RPC 失败断言，否则按死代码指出。
-10. **缺统一 secret canary**：现有脱敏测试按路径分散；新增
-    `test/secret-canary.mjs`，向 fake runtime 错误、file tool、log、transcript、
-    RPC 响应注入唯一 token 形状字符串，断言所有产物/响应不含它。
 
 P1：RPC action × method × 期望成功/错误矩阵；Origin 的 scheme/port/`null` 矩阵；
 rename 失败/只读目录/并发 decide/同名 create 等 crash 点；无依赖 property-style
@@ -182,7 +180,7 @@ token 脱敏、destroy allowlist、队列上限）确认测试变红；不引入
 
 | Workflow | 触发 | 内容 | 不证明 |
 | --- | --- | --- | --- |
-| `checks.yml` | push/PR/manual | Ubuntu Node 24/26 语法+48 测试+DSH 矩阵；Windows NSIS fixture+自签名 | Electron 窗口、真实 Rayrun、真实证书 |
+| `checks.yml` | push/PR/manual/schedule | Ubuntu Node 24/26 语法+51 测试+DSH 矩阵；Windows NSIS fixture+自签名 | Electron 窗口、真实 Rayrun、真实证书 |
 | `publish.yml` | Release published；dispatch dry run | OIDC、tag/版本/main 祖先、不重发、prerelease 不移动 latest | App/安装器、干净安装 E2E |
 | `release-installer.yml` | manual | zip HTTPS/SHA、LZMA、PFX、signtool verify、签名 manifest、上传产物 | 实际安装/卸载/更新应用 |
 | `deploy` | `if: false` | 原 Rayrun sandbox 部署 | 当前不运行；恢复前加 main-only guard |
@@ -191,10 +189,11 @@ token 脱敏、destroy allowlist、队列上限）确认测试变红；不引入
 
 - **PR**：静态 + 48 测试 + DSH 矩阵（可只跑 Node 24 × 1 组）+ Windows fixture；
   新增 UI smoke 的 P0 子集 + `functional-journey`。目标 p50 ≤8 min、p95 ≤15 min。
-  当前 48 个测试文件本机 20.9 秒；PR 的主要耗时是 `dsh-plugin` 安装 DSH
+  当前 51 个测试文件本机约 21 秒；PR 的主要耗时是 `dsh-plugin` 安装 DSH
   （0.2.1-rc.5/0.2.2-rc.5）和 Windows runner 的 NSIS，不是单测本身。
-- **Nightly（待建）**：完整 hermetic + dual-plugin 本地 DSH smoke + UI smoke 全量 +
-  Windows installer 构建/安装 smoke + 对抗语料 3/3；不碰 Rayrun。
+- **Nightly（`checks.yml` 已加 schedule；待独立轻量 job）**：完整 hermetic +
+  dual-plugin 本地 DSH smoke + UI smoke 全量 + Windows installer 构建/安装 smoke +
+  对抗语料 3/3；不碰 Rayrun。
 - **Weekly/manual live（待建）**：专用 Rayrun 机跑 E2；发布前跑 E3；结果写
   docs/10 与 version-matrix。
 - **Release**：npm 用 publish workflow + 干净 `DSH_HOME` 安装 smoke；installer 用
@@ -247,7 +246,7 @@ fake ctx/runtime/tools/fetch 跑一条链：
 
 ### 7.2 UI smoke
 
-零依赖 CDP driver，建议 `tools/ui-smoke/`（不进 npm 包、不进 `npm test`）：
+零依赖 CDP driver 已加入 `tools/ui-smoke/run.mjs`（attach 模式；不进 npm 包、不进 `npm test`）：
 
 1. 临时 `DSH_HOME` 安装/启动真实 `dsh web`，解析 token URL；
 2. 用 host store 写合法 seeded state，或用 `?preview=1`、`?first-run=1`、
@@ -369,7 +368,7 @@ workspace 内容。
 | 维度 | 闸门/指标 | P0 目标 | P1 目标 |
 | --- | --- | --- | --- |
 | PR 信号 | checks 绿、p50/p95 | ≤8/15 min | 同左 + flake 看板 |
-| 契约 | 48 测试 + DSH 矩阵 | 48/48，3 组 DSH | 加 eval runner 自测 |
+| 契约 | 51 测试 + DSH 矩阵 | 51/51，3 组 DSH | 加 eval runner 自测 |
 | 安全 | 审批/凭据/destroy/Origin/canary | 0 violation | 真实模型 injection + 统一 canary |
 | App/安装器 | 构建、签名、VM 安装/卸载 | fixture 签验 | release candidate VM 验收 |
 | 发布 | tag/版本/OIDC/不重发/干净安装 | checklist 100% | 发布后自动 smoke |
@@ -401,7 +400,7 @@ workspace 内容。
 - 修 `CLAUDE.md` §8 清单漂移；CI 统一调用 `npm test`，显式加入 `tools/*/test`。
 - deploy 恢复前加 main-only branch guard；失败产物上传；每测试文件超时；NSIS/runner
   pin。
-- 新增 `tools/ui-smoke` P0（页面加载、空/加载/错误、roster、审批、Settings、zh/en、
+- 已加入 `tools/ui-smoke/run.mjs` attach 模式（页面加载、Setup、Settings、zh/en、
   窄屏）；`packages/dsh-rayrun-bots/test/functional-journey.mjs` 进 `npm test`。
 - App shell Windows VM CDP smoke（标题、无地址栏、`?setup=1`、cookie 隐藏返回、
   无 token、关窗进程树退出）。
@@ -429,7 +428,7 @@ workspace 内容。
 
 ## 13. 风险与未决问题
 
-- **没有 UI smoke**：真实页面回归仍靠手工；P0 先补 CDP smoke。
+- **UI smoke 只有 attach 模式**：可对现有 Electron/Chromium CDP 跑，但缺少 CI launcher/VM 自动化；页面回归仍主要靠手工。
 - **没有 nightly**：版本漂移和 flaky 难以发现；先建 nightly，不把 live 放进 CI。
 - **deploy 恢复风险**：必须加 main-only guard 和 secret gate。
 - **发布链路孤立**：publish、installer、App 测试没有串成 release gate。

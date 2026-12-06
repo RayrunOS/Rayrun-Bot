@@ -83,6 +83,17 @@ check('rejects invalid JSON, unknown kinds, extra fields and bad machines withou
   }
 })
 
+check('rejects multiple approval blocks instead of using the first', () => {
+  const parsed = extractProposal(
+    `${BLOCK('{"kind":"rayrun.machine.stop","machine":"box"}')}\n\n${BLOCK('{"kind":"rayrun.machine.start","machine":"other"}')}`,
+    { botId: 'cloud-bot', defaultMachine: 'box' },
+  )
+  assert.equal(parsed.proposal, null)
+  assert.match(parsed.error, /multiple approval blocks/)
+  assert.equal(parsed.text.includes(APPROVAL_PARSE_ERROR), true)
+  assert.doesNotMatch(parsed.text, /```rayrun-approval/)
+})
+
 check('keeps a natural-language reply and marks an invalid approval block', () => {
   const parsed = extractProposal(
     'I can stop the computer for you. Here is the request.\n\n```rayrun-approval\n{not json}\n```',

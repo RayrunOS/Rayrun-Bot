@@ -19,7 +19,11 @@ const deploy = readFileSync(path.join(root, '.github/scripts/deploy-rayrun.mjs')
 
 assert.match(workflow, /^  deploy:$/m, 'missing deploy job')
 assert.match(workflow, /needs: \[checks, dsh-plugin\]/, 'deploy must wait for both check matrices')
-assert.match(workflow, /if: false/, 'deploy job must stay temporarily disabled')
+assert.match(
+  workflow,
+  /if: \$\{\{ false && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \}\}/,
+  'deploy job must stay disabled behind a main-only guard',
+)
 assert.doesNotMatch(
   workflow,
   /if: \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) \|\| github\.event_name == 'workflow_dispatch'/,

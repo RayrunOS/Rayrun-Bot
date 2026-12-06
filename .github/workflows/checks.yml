@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Nightly hermetic regression on the default branch; live Rayrun tests stay manual.
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
@@ -55,22 +58,17 @@ jobs:
           node --check apps/rayrun-bot-desktop/profile.mjs
           node --check apps/rayrun-bot-desktop/process-tree.mjs
           node --check apps/rayrun-bot-desktop/log.mjs
-      - name: Run the plain-Node checks
+      - name: Run the full Node test suite
         run: |
-          for test in packages/dsh-rayrun-bots/test/*.mjs; do
-            echo "--- $test"
-            node "$test"
-          done
-      - name: Run the desktop shell checks
-        run: |
-          for test in apps/rayrun-bot-desktop/test/*.mjs; do
-            echo "--- $test"
-            node "$test"
-          done
-      - name: Run the update prototype checks
-        run: node tools/update-poc/test/update.mjs
-      - name: Run the Rayrun deploy contract checks
-        run: node tools/rayrun-deploy/test/contract.mjs
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/npm-test.log"
+      - name: Upload the test log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checks-node-${{ matrix.node }}-log
+          path: ${{ runner.temp }}/npm-test.log
+          retention-days: 14
 
   windows-checks:
     name: windows checks (node 24)
@@ -164,10 +162,12 @@ jobs:
         run: |
           export PATH="$RUNNER_TEMP/dsh/node_modules/.bin:$PATH"
           dsh --version
-          dsh plugin --profile ci add "$GITHUB_WORKSPACE/packages/dsh-rayrun-bots"
+          dsh plugin --profile ci add "$GITHUB_WORKSPACE/packages/dsh-rayrun-bots" 'dsh-rayrun-computer@1.3.2'
           dsh --profile ci --dump-config > "$RUNNER_TEMP/composed-config.yml"
           grep -A1 '^- id: rayrun-bots$' "$RUNNER_TEMP/composed-config.yml" \
             | grep -q '^  name: dsh-rayrun-bots$'
+          grep -A1 '^- id: rayrun-cloud$' "$RUNNER_TEMP/composed-config.yml" \
+            | grep -q 'dsh-rayrun-computer'
       - name: Install the packed tarball into a second profile and compose it
         env:
           DSH_HOME: ${{ runner.temp }}/dsh-home
@@ -176,17 +176,21 @@ jobs:
           npm pack "$GITHUB_WORKSPACE/packages/dsh-rayrun-bots" --pack-destination "$RUNNER_TEMP"
           TARBALL=$(ls "$RUNNER_TEMP"/dsh-rayrun-bots-*.tgz | head -1)
           test -n "$TARBALL"
-          dsh plugin --profile ci-pack add "$TARBALL"
+          dsh plugin --profile ci-pack add "$TARBALL" 'dsh-rayrun-computer@1.3.2'
           dsh --profile ci-pack --dump-config > "$RUNNER_TEMP/composed-pack.yml"
           grep -A1 '^- id: rayrun-bots$' "$RUNNER_TEMP/composed-pack.yml" \
             | grep -q '^  name: dsh-rayrun-bots$'
+          grep -A1 '^- id: rayrun-cloud$' "$RUNNER_TEMP/composed-pack.yml" \
+            | grep -q 'dsh-rayrun-computer'
 
   deploy:
     name: deploy to Rayrun sandbox
     # Temporarily disabled: the CI-created Rayrun sandbox deployment is paused
     # while the sandbox egress/bootstrap issue is being resolved. Keep the job
-    # and its script in the tree for an easy restore.
-    if: false
+    # and its script in the tree for an easy restore. Remove only the
+    # `false &&` prefix when re-enabling; the rest is the mandatory main-only
+    # guard so pull_request runs can never reach Rayrun secrets.
+    if: ${{ false && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [checks, dsh-plugin]
     runs-on: ubuntu-latest
     timeout-minutes: 15
