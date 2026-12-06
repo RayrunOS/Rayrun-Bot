@@ -1025,6 +1025,16 @@
   `pack-app` 3/3，安装器 `stage` 要求这些文件。真实更新源未配置；
   VM 已用新打包源重跑，安装器尚未。原型文件在 `/tmp/bot/nsis-*` 与
   `/home/hjyu/installer-build/`，不入库。
+- 自签名 PFX 真实签名链路（2026-12-06，release-installer run `47642680688`）：
+  用 OpenSSL 生成带 Code Signing EKU 的自签名 PFX，写入 GitHub secrets
+  `WINDOWS_CERT_PFX_BASE64` / `WINDOWS_CERT_PASSWORD`；workflow 新增 test-only
+  `trust_self_signed` 输入，把 PFX 证书导入 `LocalMachine\Root` 后构建并签名。
+  `signtool verify /pa /all` 成功（日志 `signed and verified`），
+  `Get-AuthenticodeSignature` 为 `Valid`；portable fixture 59,061 B
+  （SHA-256 `a6af6c91…`），installer 119,120 B（SHA-256 `b8ec0e58…`），
+  update manifest 376 B。未加 RFC 3161 时间戳，仅测试；测试 secrets 已删除，
+  临时 HTTPS fixture 已请求清理。dry-run `47642611586` 也成功。生产证书仍需
+  CA/云签名。
 - Rayrun 账号登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App）：
   把新 `resources/app` 和 `dsh-rayrun-bots` tarball 推进现有受管 profile，App
   正常启动；Bots header 显示 Rayrun 蓝色 Boxes logo，安装版不再显示“回到

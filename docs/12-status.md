@@ -186,8 +186,11 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   合成；deploy 仍禁用但写成 `false && push && refs/heads/main` guard。新增
   `tools/check-docs/test/links.mjs` 校验 56 个 Markdown 文件的相对链接；新增
   `tools/bot-eval/run.mjs` fake-layer runner、3 个 fake suite 和 runner 自测。
-  当前 `npm test` 52/52、约 21 秒。仍缺 UI smoke CI launcher、真实 Rayrun/Windows
-  live、local/cloud bot eval；没有把它们写成已完成。
+  当前 `npm test` 52/52、约 21 秒。自签名 PFX 真实签名链路已跑通
+  （release-installer run `47642680688`，signtool verify + Authenticode
+  `Valid`；测试 secrets 已删除，临时 fixture URL 已请求清理）；生产 Windows
+  证书仍未配置。仍缺 UI smoke CI launcher、真实 Rayrun/Windows live、
+  local/cloud bot eval；没有把它们写成已完成。
 - Rayrun 登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App 实测）：
   Bots Setup 的 Rayrun 步骤改为用户名密码 + 微信扫码，直接调用
   `dsh-rayrun-computer` 1.3.2 的 `login.methods`、`login.password`、
