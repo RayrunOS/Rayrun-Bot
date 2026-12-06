@@ -1250,6 +1250,46 @@ check('approvals.sync fails closed when the cloudHost bridge is not enabled', ()
   assert.equal(synced.json.error.code, 'E_RUNTIME_UNAVAILABLE')
 }))
 
+check('approvals are isolated per bot across list, get and decide', () => withState(async (home) => {
+  const { handler } = hostFor()
+  const first = await request(handler, post('bots.create', {
+    name: 'First Approval Bot', label: 'First', instructions: 'Ask first.',
+  }))
+  const second = await request(handler, post('bots.create', {
+    name: 'Second Approval Bot', label: 'Second', instructions: 'Ask first.',
+  }))
+  const store = openApprovalStore(path.join(home, 'state', 'rayrun-bot'))
+  const pending = store.createRequest({
+    botId: first.json.bot.id,
+    actionId: 'act-isolated',
+    action: { kind: 'send-message', target: '#weekly', text: 'hello' },
+    risk: ['outside'],
+    origin: 'chat',
+  })
+
+  const listed = await request(handler, post('approvals.list', { botId: second.json.bot.id }))
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.json.approvals, [])
+
+  const got = await request(handler, post('approvals.get', { botId: second.json.bot.id, id: pending.id }))
+  assert.notEqual(got.status, 200)
+  assert.match(got.json.error.code, /APPROVAL_UNKNOWN|NOT_FOUND/i)
+
+  const decided = await request(handler, post('approvals.decide', {
+    botId: second.json.bot.id,
+    id: pending.id,
+    decision: 'approve',
+  }))
+  assert.notEqual(decided.status, 200)
+
+  const stillPending = await request(handler, post('approvals.get', {
+    botId: first.json.bot.id,
+    id: pending.id,
+  }))
+  assert.equal(stillPending.status, 200)
+  assert.equal(stillPending.json.approval.state, 'pending')
+}))
+
 check('a host proposal can approve a typed action and fails closed without Rayrun', () => withState(async () => {
   const { handler } = hostFor()
   const created = await request(handler, post('bots.create', {

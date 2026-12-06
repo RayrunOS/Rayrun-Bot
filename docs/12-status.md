@@ -179,7 +179,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   必须列入矩阵且被测试提及）；`approval-executor` 增加双 executor exactly-once、
   伪造 `machine.destroy` 零 RPC；`cloud-host-proposal` 改为拒绝多个 approval
   block；`cloud-host-runtime` 对 approval 上下文里的 state/status/code 做单行
-  清洗；desktop `profile` 增加 App pin 与插件版本一致性检查。CI 改为直接跑
+  清洗；`rpc-contract` 增加跨 bot 审批 list/get/decide 隔离；desktop `profile`
+  增加 App pin 与插件版本一致性检查。CI 改为直接跑
   `npm test`（`--test-timeout=120000`）、失败上传 test log、增加 nightly
   `schedule`、`dsh-plugin` 同时安装 `dsh-rayrun-computer@1.3.2` 验证双 bundle
   合成；deploy 仍禁用但写成 `false && push && refs/heads/main` guard。新增
