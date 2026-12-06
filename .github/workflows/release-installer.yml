@@ -10,6 +10,10 @@
 # resources/plugins tarballs. The workflow refuses to run without the signing
 # secrets, checks the zip SHA-256, signs the installer, verifies it with
 # signtool, and uploads only the signed installer plus its SHA-256.
+#
+# `trust_self_signed` is test-only: it imports the supplied PFX certificate as
+# a root so a self-signed signature can pass signtool verify. Never enable it
+# for a production certificate.
 
 name: Release installer
 
@@ -19,6 +23,11 @@ on:
       dry_run:
         description: Build a self-signed test fixture instead of the supplied portable zip
         required: true
+        type: boolean
+        default: false
+      trust_self_signed:
+        description: Test-only - trust the imported PFX as a root so a self-signed signature verifies
+        required: false
         type: boolean
         default: false
       portable_url:
@@ -124,6 +133,7 @@ jobs:
         shell: pwsh
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          TRUST_SELF_SIGNED: ${{ inputs.trust_self_signed }}
           CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           CERT_PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
@@ -140,6 +150,11 @@ jobs:
               $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $secure
             } finally {
               Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+            }
+            if ($env:TRUST_SELF_SIGNED -eq 'true') {
+              $cer = Join-Path $env:RUNNER_TEMP 'rayrun-signing.cer'
+              Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+              Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
             }
           }
           Add-Content -Path $env:GITHUB_ENV -Value "RAYRUN_CERT_THUMBPRINT=$($cert.Thumbprint)"

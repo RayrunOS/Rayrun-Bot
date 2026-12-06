@@ -28,6 +28,12 @@ check('supports a self-signed dry run without real signing inputs', () => {
   assert.match(workflow, /DRY_RUN/)
 })
 
+check('can trust a self-signed PFX only for a test run', () => {
+  assert.match(workflow, /trust_self_signed:/)
+  assert.match(workflow, /TRUST_SELF_SIGNED/)
+  assert.match(workflow, /Import-Certificate -FilePath \$cer -CertStoreLocation Cert:\\LocalMachine\\Root/)
+})
+
 check('runs on a Windows runner with Node 24 and NSIS', () => {
   assert.match(workflow, /runs-on: windows-latest/)
   assert.match(workflow, /node-version: '24'/)
