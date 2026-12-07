@@ -249,7 +249,8 @@ jobs:
           const tokenUrl = readFileSync(process.env.DSH_URL_FILE, 'utf8').trim()
           if (!tokenUrl) throw new Error('missing DSH launch URL')
           const targets = await (await fetch(`${process.env.CDP_URL}/json`)).json()
-          const page = targets.find((target) => target.type === 'page')
+          const pages = targets.filter((target) => target.type === 'page')
+          const page = pages.find((target) => !String(target.url ?? '').startsWith('about:')) ?? pages[0]
           if (!page?.webSocketDebuggerUrl) throw new Error('no page target')
           const ws = new WebSocket(page.webSocketDebuggerUrl)
           let nextId = 1
@@ -277,17 +278,38 @@ jobs:
           }
           const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
           await send('Page.navigate', { url: tokenUrl })
+          let authenticated = false
           for (let i = 0; i < 80; i += 1) {
             const href = await evaluate('location.href').catch(() => null)
             const ready = await evaluate('document.readyState').catch(() => null)
-            if (href && !href.includes('token=') && ready === 'complete') break
+            if (href && !href.includes('token=') && ready === 'complete') {
+              authenticated = true
+              break
+            }
             await sleep(250)
           }
+          if (!authenticated) throw new Error('authentication did not leave the DSH launch URL')
           await send('Page.navigate', { url: 'http://127.0.0.1:7080/?shell=app&setup=1' })
+          let loaded = false
           for (let i = 0; i < 80; i += 1) {
-            if (await evaluate('document.readyState').catch(() => null) === 'complete') break
+            const href = await evaluate('location.href').catch(() => null)
+            const ready = await evaluate('document.readyState').catch(() => null)
+            if (ready === 'complete' && href && href.includes('shell=app')) {
+              loaded = true
+              break
+            }
             await sleep(250)
           }
+          if (!loaded) throw new Error('the Bots page did not load with ?shell=app')
+          let framed = false
+          for (let i = 0; i < 80; i += 1) {
+            if (await evaluate("Boolean(document.querySelector('.rb-frame'))").catch(() => false)) {
+              framed = true
+              break
+            }
+            await sleep(250)
+          }
+          if (!framed) throw new Error('the Bots frame did not render')
           ws.close()
           NODE
       - name: Run the Bots UI smoke
@@ -307,7 +329,10 @@ jobs:
         run: |
           for name in dsh-web chrome; do
             if [ -f "$RUNNER_TEMP/$name.log" ]; then
-              sed -E 's/(token=)[^ &"]+/\1REDACTED/g' \
+              sed -E \
+                -e 's/(token=)[^ &"]+/\1REDACTED/g' \
+                -e 's/(token%3D)[^ &"]+/\1REDACTED/g' \
+                -e 's/("token"[[:space:]]*:[[:space:]]*")[^"]+/\1REDACTED/g' \
                 "$RUNNER_TEMP/$name.log" > "$RUNNER_TEMP/$name.redacted.log" || true
             fi
           done

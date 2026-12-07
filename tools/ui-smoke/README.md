@@ -14,8 +14,9 @@ node tools/ui-smoke/run.mjs --cdp http://127.0.0.1:9222
 Checks: Bots shell loads, the App hides the back-to-Harness control, Setup shows
 account/token/login fields, Settings exposes the App-only uninstall action, and
 the DOM/storage contain no token shapes. The driver pins a 1400×1000 viewport
-so headless browsers render the desktop layout. Screenshots go to
-`/tmp/bot/ui-smoke/` by default; pass `--shot <dir>` to change it.
+so headless browsers render the desktop layout. A failed check also captures a
+screenshot of the current page. Screenshots go to `/tmp/bot/ui-smoke/` by
+default; pass `--shot <dir>` to change it.
 
 ## CI launcher
 
@@ -23,9 +24,10 @@ so headless browsers render the desktop layout. Screenshots go to
 It installs DSH `0.2.2-rc.5` and both plugins into a temporary `DSH_HOME`,
 starts `dsh --profile web` on `127.0.0.1:7080`, launches headless Chrome with
 `--remote-debugging-port=9222`, authenticates with the printed launch URL, and
-navigates to `/?shell=app&setup=1` before running the checks. The job is
-hermetic: no Rayrun token, model call, or cloud machine. Screenshots and the
-token-redacted DSH/Chrome logs are uploaded only on failure.
+navigates to `/?shell=app&setup=1` before running the checks. Authentication,
+the `?shell=app` navigation, and the Bots frame each fail closed on timeout.
+The job is hermetic: no Rayrun token, model call, or cloud machine. Screenshots
+and the token-redacted DSH/Chrome logs are uploaded only on failure.
 
 `tools/ui-smoke/test/workflow.mjs` guards the job shape and is part of
 `npm test`; `run.mjs` itself needs a live browser and still does not run there.

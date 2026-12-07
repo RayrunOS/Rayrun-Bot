@@ -6,7 +6,7 @@
  * The caller owns the browser: start `dsh web` (with both plugins) or the
  * Electron App with `--remote-debugging-port`, then point --cdp at its DevTools
  * endpoint. This tool never launches a browser or a cloud machine, and it is
- * not part of `npm test`; the CI launcher is a separate follow-up.
+ * not part of `npm test`; `checks.yml` runs it in the ui-smoke CI job.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -23,7 +23,8 @@ const endpoint = values.cdp.replace(/\/$/, '')
 const shotDir = values.shot || '/tmp/bot/ui-smoke'
 
 const targets = await (await fetch(`${endpoint}/json`)).json()
-const page = targets.find((target) => target.type === 'page')
+const pages = targets.filter((target) => target.type === 'page')
+const page = pages.find((target) => !String(target.url ?? '').startsWith('about:')) ?? pages[0]
 if (!page?.webSocketDebuggerUrl) throw new Error(`no page target at ${endpoint}`)
 
 const ws = new WebSocket(page.webSocketDebuggerUrl)
@@ -182,6 +183,11 @@ for (const { name, fn } of checks) {
     await screenshot(name.replace(/[^a-z0-9]+/gi, '-').toLowerCase())
   } catch (error) {
     failed += 1
+    try {
+      await screenshot(`failed-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`)
+    } catch (shotError) {
+      console.log(`     screenshot failed: ${shotError?.message ?? shotError}`)
+    }
     console.log(`FAIL ${name}`)
     console.log(`     ${error?.stack ?? error}`)
   }
