@@ -45,7 +45,7 @@
 - `packages/dsh-rayrun-bots/` — 第一种交付物：插件包。host half（`index.js`）、client half（`client.js`）、`lib/`、`cloud-host/`（随包交付的云 host 资产：queue/DSH agent）、`locale/en.json` + `zh.json`、`test/`、`cordis.patch.yml`、包 `README.md`、`package.json`。
 - `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名/打包原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）与 `release.mjs` 单文件发行 manifest CLI；不进入插件运行时，也不进 npm 包。
-- `tools/ui-smoke/` — 零依赖 CDP UI smoke（attach 到现有 Electron/Chromium 调试端口）；不进 `npm test`、npm 包，也不启动浏览器。
+- `tools/ui-smoke/` — 零依赖 CDP UI smoke（attach 到现有 Electron/Chromium 调试端口）与 CI launcher 契约测试；`run.mjs` 不进 `npm test`、npm 包，也不启动浏览器。
 - `tools/bot-eval/` — fake-layer bot eval runner（suite 校验、artifact 检查、report 形状）；不调用真实模型/云，不是能力声明。
 - `evals/suites/` — fake-layer bot eval suites；不进入插件运行时或 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
@@ -194,6 +194,7 @@ node tools/update-poc/test/update.mjs
 node tools/rayrun-deploy/test/contract.mjs
 node tools/check-docs/test/links.mjs
 node tools/bot-eval/test/runner.mjs
+node tools/ui-smoke/test/workflow.mjs
 ```
 
 - 新行为必须带测试；测试是纯 Node、无框架，沿用 `node test/*.mjs`。
@@ -201,7 +202,7 @@ node tools/bot-eval/test/runner.mjs
 - 绝不为了让改动通过而削弱或删除安全测试；修行为，或说明为什么测试本身错了。
 - 实时集成测试需要真实 Rayrun 凭据，绝不在 CI 运行。
 - 页面变更只做语法/契约检查不算打通；v0.1 没有浏览器测试框架，手工 golden path 见 `docs/plans/client-plan.md`。
-- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约；`windows-checks` job 在 `windows-latest` 上安装 NSIS、编译 fixture 安装包并用自签名证书验证签名，只做契约/构建检查；`release-installer.yml` 是手动 release-only 流程，要求签名 secrets，不发 npm/Release。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
+- CI（`.github/workflows/checks.yml`）在 push/PR 上跑语法检查、所有 `test/*.mjs`、更新内核原型的测试和 Rayrun 部署契约；`ui-smoke` job 在 `ubuntu-latest` 上用临时 `DSH_HOME` 启动真实 `dsh web` 和 headless Chrome 跑 Bots UI smoke，不使用 Rayrun token；`windows-checks` job 在 `windows-latest` 上安装 NSIS、编译 fixture 安装包并用自签名证书验证签名，只做契约/构建检查；`release-installer.yml` 是手动 release-only 流程，要求签名 secrets，不发 npm/Release。可选 `deploy` job 目前**暂时停用**（`if: false`）：它曾按名称复用或创建 disposable sandbox，部署验证后 stop（绝不 destroy）；脚本和契约保留。2026-11-29 预演确认 egress 已生效，但镜像 `deepseek-harness@1` 的 DSH `0.2.0-rc.2` 不支持 `--public-url` 且拒绝公网绑定；解决镜像/DSH 版本前保持停用。它只做部署，不做集成测试，也不是 npm publish；PR/fork 永远不运行部署。
 - `.github/workflows/publish.yml` 不在 push/PR 上运行。只有 GitHub Release `published` 会发布 `packages/dsh-rayrun-bots`；`workflow_dispatch` 是 dry run。不要把 npm publish 加进 `checks.yml`，也不要配置 `NPM_TOKEN` 或 `NODE_AUTH_TOKEN`。
 
 **“完成”的标准：**
@@ -219,7 +220,7 @@ node tools/bot-eval/test/runner.mjs
 
 | 命令 | 说明 |
 | --- | --- |
-| `npm test` | 串行运行全部 `packages/dsh-rayrun-bots/test/*.mjs`、`apps/rayrun-bot-desktop/test/*.mjs` 与两个 tools 测试（`node --test`） |
+| `npm test` | 串行运行全部 `packages/dsh-rayrun-bots/test/*.mjs`、`apps/rayrun-bot-desktop/test/*.mjs` 与 tools 测试（`node --test`） |
 | `git diff --check` | 检查尾随空白与冲突标记 |
 | `node --check packages/dsh-rayrun-bots/index.js` | host half 语法检查 |
 | `node --check packages/dsh-rayrun-bots/client.js` | client half 语法检查 |
@@ -278,6 +279,7 @@ node tools/bot-eval/test/runner.mjs
 | `node tools/bot-eval/test/runner.mjs` | fake-layer bot eval runner 自测：suite 校验、artifact 检查、路径逃逸拒绝 |
 | `node tools/bot-eval/run.mjs --suite file-ops-v1` | fake suite 运行（不调用模型/云，不是能力声明） |
 | `node tools/ui-smoke/run.mjs --cdp <url>` | 对现有 Electron/Chromium 调试端口跑 Bots UI smoke（非 `npm test`，不起浏览器） |
+| `node tools/ui-smoke/test/workflow.mjs` | UI smoke CI launcher 契约：真实 dsh web + headless Chrome、无 secret、token 脱敏、失败证据上传 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |
 | `git log --oneline` | 查看提交历史 |
 

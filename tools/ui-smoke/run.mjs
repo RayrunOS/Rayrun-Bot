@@ -62,6 +62,15 @@ async function evaluate(expression) {
   return result.result?.value
 }
 
+// The current checks assume the desktop three-column layout. Pin the viewport
+// so headless Chrome's default window size cannot hide the chat list.
+await send('Emulation.setDeviceMetricsOverride', {
+  width: 1400,
+  height: 1000,
+  deviceScaleFactor: 1,
+  mobile: false,
+})
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function waitFor(expression, label, timeoutMs = 12_000) {

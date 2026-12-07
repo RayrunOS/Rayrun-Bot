@@ -183,6 +183,153 @@ jobs:
           grep -A1 '^- id: rayrun-cloud$' "$RUNNER_TEMP/composed-pack.yml" \
             | grep -q 'dsh-rayrun-computer'
 
+  ui-smoke:
+    name: ui smoke (dsh web, node 24)
+    # Hermetic browser smoke: real dsh web + both plugins + headless Chrome.
+    # The App shell marker (?shell=app) exercises the App-only UI paths without
+    # an Electron window. No Rayrun token, model call, or cloud machine.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install DSH and pnpm in a temporary prefix
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dsh" --no-save --no-package-lock \
+            --no-audit --no-fund \
+            "@deepseek-ai/dsh@0.2.2-rc.5" "pnpm@10.34.9"
+      - name: Install the plugin and dependency into a throwaway web profile
+        env:
+          DSH_HOME: ${{ runner.temp }}/ui-smoke-dsh-home
+        run: |
+          export PATH="$RUNNER_TEMP/dsh/node_modules/.bin:$PATH"
+          dsh plugin --profile web add \
+            "$GITHUB_WORKSPACE/packages/dsh-rayrun-bots" 'dsh-rayrun-computer@1.3.2'
+      - name: Serve DSH web and launch headless Chrome
+        env:
+          DSH_HOME: ${{ runner.temp }}/ui-smoke-dsh-home
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/dsh/node_modules/.bin:$PATH"
+          umask 077
+          nohup dsh --profile web --no-open --host 127.0.0.1 --port 7080 \
+            > "$RUNNER_TEMP/dsh-web.log" 2>&1 < /dev/null &
+          echo "$!" > "$RUNNER_TEMP/dsh-web.pid"
+          for _ in $(seq 1 60); do
+            grep -o 'http://127\.0\.0\.1:7080/?token=[^ ]*' "$RUNNER_TEMP/dsh-web.log" \
+              | tail -1 > "$RUNNER_TEMP/dsh-url" || true
+            if [ -s "$RUNNER_TEMP/dsh-url" ]; then break; fi
+            sleep 1
+          done
+          test -s "$RUNNER_TEMP/dsh-url"
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable)
+          test -n "$CHROME"
+          nohup "$CHROME" --headless=new --disable-gpu --no-first-run \
+            --no-default-browser-check --no-sandbox \
+            --user-data-dir="$RUNNER_TEMP/chrome-profile" \
+            --remote-debugging-port=9222 about:blank \
+            > "$RUNNER_TEMP/chrome.log" 2>&1 < /dev/null &
+          echo "$!" > "$RUNNER_TEMP/chrome.pid"
+          for _ in $(seq 1 60); do
+            curl -sf --max-time 1 http://127.0.0.1:9222/json/version > /dev/null && break
+            sleep 1
+          done
+          curl -sf --max-time 2 http://127.0.0.1:9222/json/version > /dev/null
+      - name: Authenticate the browser and load the Bots shell
+        env:
+          DSH_URL_FILE: ${{ runner.temp }}/dsh-url
+          CDP_URL: http://127.0.0.1:9222
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+          const tokenUrl = readFileSync(process.env.DSH_URL_FILE, 'utf8').trim()
+          if (!tokenUrl) throw new Error('missing DSH launch URL')
+          const targets = await (await fetch(`${process.env.CDP_URL}/json`)).json()
+          const page = targets.find((target) => target.type === 'page')
+          if (!page?.webSocketDebuggerUrl) throw new Error('no page target')
+          const ws = new WebSocket(page.webSocketDebuggerUrl)
+          let nextId = 1
+          const pending = new Map()
+          ws.onmessage = (event) => {
+            const message = JSON.parse(event.data)
+            const entry = pending.get(message.id)
+            if (!entry) return
+            pending.delete(message.id)
+            if (message.error) entry.reject(new Error(message.error.message))
+            else entry.resolve(message.result)
+          }
+          await new Promise((resolve, reject) => {
+            ws.onopen = resolve
+            ws.onerror = () => reject(new Error('CDP connection failed'))
+          })
+          const send = (method, params = {}) => new Promise((resolve, reject) => {
+            const id = nextId++
+            pending.set(id, { resolve, reject })
+            ws.send(JSON.stringify({ id, method, params }))
+          })
+          const evaluate = async (expression) => {
+            const result = await send('Runtime.evaluate', { expression, returnByValue: true })
+            return result.result?.value
+          }
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+          await send('Page.navigate', { url: tokenUrl })
+          for (let i = 0; i < 80; i += 1) {
+            const href = await evaluate('location.href').catch(() => null)
+            const ready = await evaluate('document.readyState').catch(() => null)
+            if (href && !href.includes('token=') && ready === 'complete') break
+            await sleep(250)
+          }
+          await send('Page.navigate', { url: 'http://127.0.0.1:7080/?shell=app&setup=1' })
+          for (let i = 0; i < 80; i += 1) {
+            if (await evaluate('document.readyState').catch(() => null) === 'complete') break
+            await sleep(250)
+          }
+          ws.close()
+          NODE
+      - name: Run the Bots UI smoke
+        run: node tools/ui-smoke/run.mjs --cdp http://127.0.0.1:9222 --shot "$RUNNER_TEMP/ui-smoke"
+      - name: Stop DSH web and Chrome
+        if: always()
+        run: |
+          for file in "$RUNNER_TEMP/dsh-web.pid" "$RUNNER_TEMP/chrome.pid"; do
+            if [ -f "$file" ]; then
+              kill "$(cat "$file")" 2>/dev/null || true
+            fi
+          done
+          pkill -f '[d]sh --profile web --no-open --host 127.0.0.1 --port 7080' 2>/dev/null || true
+          pkill -f '[r]emote-debugging-port=9222' 2>/dev/null || true
+      - name: Redact the local launch token from logs
+        if: always()
+        run: |
+          for name in dsh-web chrome; do
+            if [ -f "$RUNNER_TEMP/$name.log" ]; then
+              sed -E 's/(token=)[^ &"]+/\1REDACTED/g' \
+                "$RUNNER_TEMP/$name.log" > "$RUNNER_TEMP/$name.redacted.log" || true
+            fi
+          done
+      - name: Upload UI smoke screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-${{ github.run_id }}
+          path: ${{ runner.temp }}/ui-smoke
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload redacted logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-logs-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/dsh-web.redacted.log
+            ${{ runner.temp }}/chrome.redacted.log
+          if-no-files-found: ignore
+          retention-days: 14
+
   deploy:
     name: deploy to Rayrun sandbox
     # Temporarily disabled: the CI-created Rayrun sandbox deployment is paused

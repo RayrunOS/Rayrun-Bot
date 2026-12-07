@@ -1,9 +1,10 @@
 # 测试系统总体设计：单元、契约、功能、系统与 Bot 测试
 
-> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。仓库当前有 53 个
-> Node 测试文件（39 个插件、10 个 App、4 个 tools），约 480 个具名 `check()`，
-> `npm test` 53/53 通过、约 21 秒；没有 UI smoke CI launcher、独立的 nightly workflow、
-> bot eval harness 或覆盖率闸门（`checks.yml` 已有 schedule，复用全量 checks）。实现状态以
+> 状态：2026-12-07。设计/调研提案，**不是实现状态事实源**。仓库当前有 54 个
+> Node 测试（39 个插件、10 个 App、5 个 tools），约 480 个具名 `check()`，
+> `npm test` 54/54 通过、约 21 秒；UI smoke CI launcher 已加入（Ubuntu +
+> headless Chrome）；仍没有独立的 nightly workflow、bot eval harness 或覆盖率闸门
+> （`checks.yml` 已有 schedule，复用全量 checks）。实现状态以
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
 >
@@ -401,7 +402,9 @@ workspace 内容。
 - deploy 恢复前加 main-only branch guard；失败产物上传；每测试文件超时；NSIS/runner
   pin。
 - 已加入 `tools/ui-smoke/run.mjs` attach 模式（页面加载、Setup、Settings、zh/en、
-  窄屏）；`packages/dsh-rayrun-bots/test/functional-journey.mjs` 进 `npm test`。
+  窄屏）；`checks.yml` 的 `ui-smoke` job 已加入（Ubuntu + 真实 `dsh web` +
+  headless Chrome，无 Rayrun token）；`packages/dsh-rayrun-bots/test/functional-journey.mjs`
+  待建并进 `npm test`。
 - App shell Windows VM CDP smoke（标题、无地址栏、`?setup=1`、cookie 隐藏返回、
   无 token、关窗进程树退出）。
 - `approval-safety.mjs` 承载 canary、done/exec claim、双进程并发、destroy 扫描。
@@ -428,7 +431,8 @@ workspace 内容。
 
 ## 13. 风险与未决问题
 
-- **UI smoke 只有 attach 模式**：可对现有 Electron/Chromium CDP 跑，但缺少 CI launcher/VM 自动化；页面回归仍主要靠手工。
+- **UI smoke 覆盖仍窄**：已有 attach 工具和 Ubuntu CI launcher，但 CI 只跑 5 项
+  App-shell 子集；完整 P0 flow、错误/窄屏/双语和 Electron 外壳仍靠手工/VM。
 - **没有 nightly**：版本漂移和 flaky 难以发现；先建 nightly，不把 live 放进 CI。
 - **deploy 恢复风险**：必须加 main-only guard 和 secret gate。
 - **发布链路孤立**：publish、installer、App 测试没有串成 release gate。
