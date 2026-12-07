@@ -17,7 +17,7 @@ import { killTree, spawnCommand } from './process-tree.mjs'
 
 export const MANAGED_PLUGINS = [
   'dsh-rayrun-computer@1.3.2',
-  'dsh-rayrun-bots@0.1.1-alpha.8',
+  'dsh-rayrun-bots@0.1.1-alpha.9',
 ]
 
 export const MANAGED_PATCH = [

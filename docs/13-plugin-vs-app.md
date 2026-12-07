@@ -85,7 +85,8 @@ DSH CLI/web host，不启动 DSH Desktop 的图形外壳。
 profile。
 
 App 在代码里固定 `MANAGED_PLUGINS`（当前为 `dsh-rayrun-computer@1.3.2` 和
-`dsh-rayrun-bots@0.1.1-alpha.8`）。启动时：
+`dsh-rayrun-bots@0.1.1-alpha.9`；alpha.9 尚未发布到 npm，便携包需按 checkout
+重新生成对应 tarball）。启动时：
 
 1. 优先使用 `resources/plugins/` 下两个与 pin 同名的 tarball；只有两个都存在时
    才走本地安装，因此便携包可以离线安装插件。

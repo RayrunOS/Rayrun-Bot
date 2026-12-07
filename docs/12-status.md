@@ -72,6 +72,9 @@ cloudHost 首轮与合盖（`session.send` 980ms 返回 attach 后 SIGKILL 本�
 云端写出 `SIGNOFF_NPM_CLOUDHOST_OK`，重启后收取。剩余偏差只有 localhost 代理和
 WebDriver；三分钟门与 npm 产物复验均已完成。
 
+2026-12-07 工作区升到 `0.1.1-alpha.9`（未发布）：Setup 新建电脑改为显式费用确认，
+电脑卡区分 Paused 与 Stopped；npm `alpha` 仍指向 alpha.8，App 便携包与 VM 复验待做。
+
 2026-11-27 首次运行分段计时约 **1m55s–3m03s**（插件安装 61–128s 是主要变量）；
 2026-11-28 零机器账号 + 页面建机的单一连续计时为 **30.8s**，npm 产物
 `0.1.1-alpha.2` 发布后同一路径复验 **34.8s**，三分钟门已关闭，见 §3.1。同日 A6
@@ -102,8 +105,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
-| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
-| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；NSIS 安装器；自签名签名与更新/回滚已验证，CA 证书待配置 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 NSIS 原型已通过 VM 安装/卸载（2026-12-04）；自签名真实安装包已构建、签名验证并 VM 静默安装/UI smoke 通过（2026-12-06）；0.0.1→0.0.2 下载/安装与回滚已在 VM 通过（2026-12-07，测试构建未签名）；release-only 签名 workflow、内置更新源 URL、更新检查/下载/安装/回滚已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，内置 `rayrunos.com` 更新源已上线测试 manifest/0.0.2 安装包（未签名测试构建），但 Windows CA 证书与生产签名更新源未配置；新建电脑的显式费用确认待做 |
+| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；checkout 为 `0.1.1-alpha.9`（未发布，含显式建机费用确认与 Paused 状态）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
+| **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；NSIS 安装器；自签名签名与更新/回滚已验证，CA 证书待配置 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 NSIS 原型已通过 VM 安装/卸载（2026-12-04）；自签名真实安装包已构建、签名验证并 VM 静默安装/UI smoke 通过（2026-12-06）；0.0.1→0.0.2 下载/安装与回滚已在 VM 通过（2026-12-07，测试构建未签名）；release-only 签名 workflow、内置更新源 URL、更新检查/下载/安装/回滚已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，内置 `rayrunos.com` 更新源已上线测试 manifest/0.0.2 安装包（未签名测试构建），但 Windows CA 证书与生产签名更新源未配置；显式建机费用确认与 Paused 状态已在 checkout alpha.9 实现（2026-12-07），App 包未重建、VM 未复验 |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
 不 fork、不复制 bot 逻辑。下面的表主要描述**插件交付物**；App 交付物的细节见 §3.1
@@ -128,6 +131,22 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- 显式建机费用确认与 Paused 状态（2026-12-07，代码/契约）：Setup 的电脑步骤改为
+  两步——先点 `Create cloud computer`，再在确认面板点 `Create and start billing`，
+  确认后才调用 `machine.create`；编辑名称或 Cancel 不会建机。电脑卡把 Rayrun
+  `Paused` 与 `Stopped` 分开：Paused 显示“已暂停/paused”并有独立预览状态
+  `?computer=paused`，Open 仍按 resume 处理；Stopped 仍显示休眠。新增 locale 键
+  en/zh 与内嵌副本同步（535 keys）。插件版本升到 `0.1.1-alpha.9`（未发布；npm
+  `alpha` 仍是 alpha.8），App `MANAGED_PLUGINS` 与 profile 测试同步。测试：
+  `manifest-check`、`locale-audit`、`client-contract`、`package-contents`、
+  desktop `profile` 12/12，全量 `npm test` 53/53。本机 DSH `0.2.2-rc.5` + 临时
+  profile + alpha.9 + headless Firefox：`?computer=paused` 显示已暂停卡片和
+  notice；Setup 依赖显示 Ready；用测试用的 fake `overview` 本地代理（不连接
+  Rayrun、不建机）走到电脑步骤，点 Create 出现确认面板，Cancel 后回到 Create，
+  RPC 日志没有 `machine.create`。截图 `/tmp/bot/alpha9-paused.png`、
+  `alpha9-create-confirm.png`、`alpha9-setup.png`（临时文件，不入库）。真实账号
+  已有 `rayrun-bot` 专用机，Setup 不显示创建表单，因此新确认面板的真实账号/VM
+  复验未做；App 便携包尚未按 alpha.9 重建。
 - S3 未签名 NSIS 安装器原型（2026-12-04，NSIS 3.10 + Windows 11 VM）：
   新增 `apps/rayrun-bot-desktop/installer/`（`stage.mjs`、`build.mjs`、
   `rayrun-bot.nsi`、README）与 `test/installer.mjs`；从 alpha.8 便携目录构建

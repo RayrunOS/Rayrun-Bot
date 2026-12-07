@@ -317,6 +317,21 @@ uninstall 5/5。
 - 测试：`client-contract`、`pack-app` 3/3、`installer` 13/13、`uninstall` 5/5；
   VM 实测按钮、确认框和 Cancel 后继续运行，未执行实际卸载。
 
+### 4.12 显式建机费用确认与 Paused 状态（2026-12-07）
+
+- Setup 的电脑步骤改为两步：先点 `Create cloud computer`，再在确认面板点
+  `Create and start billing`；确认前不调用 `machine.create`，编辑名称或 Cancel
+  不会建机。
+- 电脑卡区分 Rayrun `Paused` 与 `Stopped`：Paused 显示“已暂停 / paused”，Open
+  仍按 resume 处理；新增 `?computer=paused` 预览状态。
+- 插件版本升到 `0.1.1-alpha.9`（未发布），App `MANAGED_PLUGINS` 与 profile 测试
+  同步。测试：`manifest-check`、`locale-audit`、`client-contract`、
+  `package-contents`、desktop `profile` 12/12，全量 `npm test` 53/53。
+- 本机 DSH + 临时 profile + alpha.9 + headless Firefox：Paused 卡片/notice 通过；
+  用测试用 fake `overview` 代理走到电脑步骤，确认面板出现，Cancel 后无
+  `machine.create`。真实账号已有专用机，Setup 不显示创建表单，真实账号/VM 复验
+  未做；便携包/安装包尚未按 alpha.9 重建。
+
 ## 5. 安全不变量
 
 - Rayrun token 只在 host/vault；renderer 和任何 RPC 响应都不含 token。
@@ -376,5 +391,6 @@ uninstall 5/5。
    安装/卸载通过；`windows-latest` CI 与 release-only 签名 workflow 已加入，
    自签名 fixture 通过；App 更新消费者、状态/回滚、显式确认的
    `Help > Check for updates` 与计划任务安装 helper 已加入，0.0.1→0.0.2
-   更新/回滚已在 VM 通过；下一步是 CA 证书/时间戳、长期 HTTPS 更新源与
-   全新干净机验收。
+   更新/回滚已在 VM 通过；alpha.9 的显式费用确认与 Paused 状态已实现
+   （2026-12-07），待重建 App 包并 VM 复验；下一步是 CA 证书/时间戳、
+   长期 HTTPS 更新源与全新干净机验收。

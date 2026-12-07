@@ -10,7 +10,7 @@
  * preview state; decisions are not sent to a worker.
  *
  * Preview states with these DSH page URL parameters: ?first-run=1,
- * ?low-balance=1, ?computer=live|reconnecting|sleeping|unreachable.
+ * ?low-balance=1, ?computer=live|reconnecting|sleeping|paused|unreachable.
  * A native shell opens the setup wizard first with ?setup=1.
  */
 window.__ModuleLoader__.load({
@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
     const OPEN_SETUP = PREVIEW.get('setup') === '1'
     const DEMO_PREVIEW = PREVIEW.get('preview') === '1'
     const LOW_BALANCE_PREVIEW = PREVIEW.get('low-balance') === '1'
-    const COMPUTER_PREVIEW = ['live', 'reconnecting', 'sleeping', 'unreachable'].includes(PREVIEW.get('computer'))
+    const COMPUTER_PREVIEW = ['live', 'reconnecting', 'sleeping', 'paused', 'unreachable'].includes(PREVIEW.get('computer'))
       ? PREVIEW.get('computer')
       : null
 
@@ -279,6 +279,7 @@ window.__ModuleLoader__.load({
     "reconnecting": "reconnecting…",
     "unreachable": "Couldn't reach the computer.",
     "sleeping": "sleeping",
+    "paused": "paused",
     "open": "Open",
     "view": "View",
     "onComputer": "On the computer · {where}",
@@ -317,6 +318,7 @@ window.__ModuleLoader__.load({
     "recovering": "The bot host is restarting. This conversation resumes on its own.",
     "reconnecting": "Computer reconnecting… retrying in 5s",
     "sleeping": "Computer is sleeping. Open it in the cloud-computer plugin to wake it.",
+    "paused": "Computer is paused. Open it in the cloud-computer plugin to resume.",
     "preview": "In-memory preview. Nothing on this page is saved, and approvals are not sent to a worker.",
     "cloud": "Rayrun Bot is a DeepSeek Harness plugin. Bots run on your own Rayrun cloud computer with your DeepSeek key; approvals stay on your local host.",
     "teammateCreated": "Created teammate {name} ({label}). It will be available from your next message.",
@@ -463,6 +465,9 @@ window.__ModuleLoader__.load({
     "computerCreated": "Created · {name}",
     "computerCreateFailed": "Could not create the computer: {message}",
     "computerCost": "Creates a billable machine on your Rayrun account. Bots never destroys it.",
+    "computerConfirm": "Create cloud computer “{name}”? Machine-hour billing starts on your Rayrun account as soon as it is created. Bots never destroys it automatically.",
+    "computerConfirmAction": "Create and start billing",
+    "computerConfirmCancel": "Cancel",
     "botTitle": "First bot",
     "botBody": "Give it a name and one job. It is saved to your local roster and runs on your cloud computer.",
     "open": "Set up Rayrun Bot",
@@ -887,6 +892,7 @@ window.__ModuleLoader__.load({
     "reconnecting": "正在重连…",
     "unreachable": "连不上电脑。",
     "sleeping": "休眠",
+    "paused": "已暂停",
     "open": "打开",
     "view": "查看",
     "onComputer": "电脑上 · {where}",
@@ -925,6 +931,7 @@ window.__ModuleLoader__.load({
     "recovering": "Bot host 正在重启，这个会话会自动恢复。",
     "reconnecting": "电脑正在重连… 5 秒后重试",
     "sleeping": "电脑正在休眠。打开云电脑插件即可唤醒。",
+    "paused": "电脑已暂停。打开云电脑插件即可恢复。",
     "preview": "这是页内预览。内容不会保存，审批也不会发给 worker。",
     "cloud": "Rayrun Bot 是 DeepSeek Harness 的插件。Bot 运行在你自己的 Rayrun 云电脑上，用你的 DeepSeek key；审批决定留在本地 host。",
     "teammateCreated": "已创建 teammate {name}（{label}）。下一条消息起可用。",
@@ -1071,6 +1078,9 @@ window.__ModuleLoader__.load({
     "computerCreated": "已创建 · {name}",
     "computerCreateFailed": "创建云电脑失败：{message}",
     "computerCost": "会在你的 Rayrun 账号上创建一台计费机器。Bots 永不销毁它。",
+    "computerConfirm": "创建云电脑“{name}”？创建后会立即在你的 Rayrun 账号上开始按机时计费。Bots 不会自动销毁它。",
+    "computerConfirmAction": "创建并开始计费",
+    "computerConfirmCancel": "取消",
     "botTitle": "第一个 Bot",
     "botBody": "给它一个名字和一项职责。它会保存到本地名册，并在你的云电脑上运行。",
     "open": "首次设置",
@@ -1269,8 +1279,9 @@ window.__ModuleLoader__.load({
       || machines[0]
     const machineStatus = (status) => status === 'Running' ? 'live'
       : status === 'Starting' || status === 'Stopping' ? 'reconnecting'
-        : status === 'Stopped' || status === 'Paused' ? 'sleeping'
-          : 'unreachable'
+        : status === 'Paused' ? 'paused'
+          : status === 'Stopped' ? 'sleeping'
+            : 'unreachable'
     const MARK_PATHS = [
       'M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z',
       'm7 16.5-4.74-2.85',
@@ -1463,7 +1474,8 @@ window.__ModuleLoader__.load({
 .rb-computer .rb-st { display: flex; align-items: center; gap: 5px; }
 .rb-computer .rb-st.rb-st-live { color: #15803d; }
 .rb-computer .rb-st.rb-st-reconnecting { color: #b45309; }
-.rb-computer .rb-st.rb-st-sleeping { color: #667085; }
+.rb-computer .rb-st.rb-st-sleeping,
+.rb-computer .rb-st.rb-st-paused { color: #667085; }
 .rb-computer .rb-st.rb-st-offline { color: #667085; }
 .rb-computer .rb-st.rb-st-unreachable { color: #b42318; }
 .rb-sections { padding: 14px 16px 24px; display: grid; gap: 20px; }
@@ -4572,16 +4584,17 @@ window.__ModuleLoader__.load({
       }
       if (!computer || computer === 'live') return null
       const sleeping = computer === 'sleeping'
+      const paused = computer === 'paused'
       const unreachable = computer === 'unreachable'
       return h(
         'div',
         {
-          className: unreachable ? 'rb-notice rb-error' : sleeping ? 'rb-notice rb-quiet' : 'rb-notice',
+          className: unreachable ? 'rb-notice rb-error' : sleeping || paused ? 'rb-notice rb-quiet' : 'rb-notice',
           role: 'status',
           'data-computer': computer,
         },
-        h('span', { className: `rb-dot${unreachable ? ' rb-danger' : sleeping ? '' : ' rb-needs'}`, 'aria-hidden': 'true' }),
-        t(sleeping ? 'notice.sleeping' : unreachable ? 'computer.unreachable' : 'notice.reconnecting'),
+        h('span', { className: `rb-dot${unreachable ? ' rb-danger' : sleeping || paused ? '' : ' rb-needs'}`, 'aria-hidden': 'true' }),
+        t(paused ? 'notice.paused' : sleeping ? 'notice.sleeping' : unreachable ? 'computer.unreachable' : 'notice.reconnecting'),
       )
     }
 
@@ -5547,13 +5560,14 @@ window.__ModuleLoader__.load({
         : ''
       const label = status === 'live' ? t('computer.live')
         : status === 'sleeping' ? t('computer.sleeping')
+        : status === 'paused' ? t('computer.paused')
         : status === 'unreachable' ? t('computer.unreachable')
         : status === 'reconnecting' ? t('computer.reconnecting')
         : configured ? (managed ? t('computer.hostManaged') : t('computer.noMachineShort'))
         : t('setup.notConnected')
       const dot = status === 'live' ? 'rb-working'
         : status === 'unreachable' ? 'rb-danger'
-        : status === 'sleeping' || status === 'offline' ? ''
+        : status === 'sleeping' || status === 'paused' || status === 'offline' ? ''
         : 'rb-needs'
       return h(
         'section',
@@ -5919,6 +5933,7 @@ window.__ModuleLoader__.load({
       const [machineLoading, setMachineLoading] = useState(false)
       const [machineBusy, setMachineBusy] = useState(false)
       const [machineError, setMachineError] = useState('')
+      const [confirmCreate, setConfirmCreate] = useState(false)
       const [creating, setCreating] = useState(false)
       const [computerName, setComputerName] = useState(DEFAULT_COMPUTER)
       const steps = [
@@ -6127,6 +6142,7 @@ window.__ModuleLoader__.load({
       const createComputer = async () => {
         const name = computerName.trim()
         const key = keyRef.current?.value.trim() ?? ''
+        setConfirmCreate(false)
         setMachineBusy(true)
         setMachineError('')
         try {
@@ -6373,7 +6389,10 @@ window.__ModuleLoader__.load({
                     maxLength: 64,
                     placeholder: t('setup.computerName'),
                     'aria-label': t('setup.computerName'),
-                    onChange: (event) => setComputerName(event.target.value),
+                    onChange: (event) => {
+                      setComputerName(event.target.value)
+                      setConfirmCreate(false)
+                    },
                   }),
                 ),
                 h(
@@ -6390,15 +6409,35 @@ window.__ModuleLoader__.load({
                   }),
                 ),
                 h('p', { className: 'rb-faint' }, t('setup.computerKeyHint')),
-                h(
+                confirmCreate ? h(
+                  'div',
+                  { className: 'rb-stop-confirm', role: 'status', style: { marginTop: 10 } },
+                  h('p', null, t('setup.computerConfirm', { name: computerName.trim() })),
+                  h(
+                    'div',
+                    { className: 'rb-line' },
+                    h('button', {
+                      type: 'button',
+                      className: 'rb-btn rb-primary',
+                      disabled: machineBusy,
+                      onClick: createComputer,
+                    }, machineBusy ? t('setup.computerCreating') : t('setup.computerConfirmAction')),
+                    h('button', {
+                      type: 'button',
+                      className: 'rb-btn rb-ghost',
+                      disabled: machineBusy,
+                      onClick: () => setConfirmCreate(false),
+                    }, t('setup.computerConfirmCancel')),
+                  ),
+                ) : h(
                   'div',
                   { className: 'rb-line', style: { marginTop: 10 } },
                   h('button', {
                     type: 'button',
                     className: 'rb-btn rb-primary',
                     disabled: machineBusy || !computerName.trim(),
-                    onClick: createComputer,
-                  }, machineBusy ? t('setup.computerCreating') : t('setup.computerCreate')),
+                    onClick: () => setConfirmCreate(true),
+                  }, t('setup.computerCreate')),
                 ),
                 h('p', { className: 'rb-faint' }, t('setup.computerCost')),
               ) : null,

@@ -186,6 +186,7 @@ const required = [
   'computer.live',
   'computer.reconnecting',
   'computer.sleeping',
+  'computer.paused',
   'computer.unreachable',
   'computer.burnLine',
   'computer.image',
@@ -246,8 +247,12 @@ const required = [
   'setup.computerCreated',
   'setup.computerCreateFailed',
   'setup.computerCost',
+  'setup.computerConfirm',
+  'setup.computerConfirmAction',
+  'setup.computerConfirmCancel',
   'notice.recovering',
   'notice.sleeping',
+  'notice.paused',
   'cost.low',
   'cost.lowShort',
   'settings.setup',
@@ -474,6 +479,19 @@ assert.equal(client.includes('state.settings.idle'), false)
 assert.equal(client.includes('state.settings.notifications'), false)
 assert.match(client, /modelKey/)
 assert.match(client, /disabled: machineBusy \|\| !computerName\.trim\(\)/)
+// Creating a billable computer needs an explicit second step; Cancel leaves
+// billing untouched. Paused is distinct from Stopped and can be resumed.
+assert.match(client, /const \[confirmCreate, setConfirmCreate\] = useState\(false\)/)
+assert.match(client, /onClick: \(\) => setConfirmCreate\(true\)/)
+assert.match(client, /confirmCreate \? h\(/)
+assert.match(client, /t\('setup\.computerConfirm', \{ name: computerName\.trim\(\) \}\)/)
+assert.match(client, /t\('setup\.computerConfirmAction'\)/)
+assert.match(client, /t\('setup\.computerConfirmCancel'\)/)
+assert.match(client, /setConfirmCreate\(false\)/)
+assert.match(client, /status === 'Paused' \? 'paused'/)
+assert.match(client, /t\('computer\.paused'\)/)
+assert.match(client, /paused \? 'notice\.paused'/)
+assert.match(client, /\['live', 'reconnecting', 'sleeping', 'paused', 'unreachable'\]/)
 assert.equal(client.includes('setup.keySave'), false)
 assert.equal(client.includes('setup.keyIgnored'), false)
 assert.equal(client.includes('settings.connected'), false)

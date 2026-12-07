@@ -46,7 +46,7 @@ check('fresh home installs the pinned plugins and writes the managed overlay', a
   assert.equal(installed[0].dshHome, path.join(root, 'dsh-home'))
   const manifest = JSON.parse(readFileSync(path.join(root, 'dsh-home', 'profiles', 'web', 'package.json'), 'utf8'))
   assert.equal(manifest.dependencies['dsh-rayrun-computer'], '1.3.2')
-  assert.equal(manifest.dependencies['dsh-rayrun-bots'], '0.1.1-alpha.8')
+  assert.equal(manifest.dependencies['dsh-rayrun-bots'], '0.1.1-alpha.9')
   assert.equal(readFileSync(result.patchFile, 'utf8'), MANAGED_PATCH)
   assert.match(MANAGED_PATCH, /id: ui-settings-models/)
   assert.match(MANAGED_PATCH, /credentialOnboarding: false/)
@@ -85,7 +85,7 @@ check('a local tarball dependency is ready when the installed version matches', 
   const profile = path.join(root, 'dsh-home', 'profiles', 'web')
   const file = path.join(profile, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
-  manifest.dependencies['dsh-rayrun-bots'] = 'file:C:/app/resources/plugins/dsh-rayrun-bots-0.1.1-alpha.8.tgz'
+  manifest.dependencies['dsh-rayrun-bots'] = 'file:C:/app/resources/plugins/dsh-rayrun-bots-0.1.1-alpha.9.tgz'
   manifest.dependencies['dsh-rayrun-computer'] = 'file:C:/app/resources/plugins/dsh-rayrun-computer-1.3.2.tgz'
   writeFileSync(file, JSON.stringify(manifest))
   assert.equal(profileHasPlugins(path.join(root, 'dsh-home')), true)
@@ -105,7 +105,7 @@ check('resolves bundled plugin tarballs only when both are present', () => {
   const resources = path.join(path.sep, 'app', 'resources')
   const files = [
     path.join(resources, 'plugins', 'dsh-rayrun-computer-1.3.2.tgz'),
-    path.join(resources, 'plugins', 'dsh-rayrun-bots-0.1.1-alpha.8.tgz'),
+    path.join(resources, 'plugins', 'dsh-rayrun-bots-0.1.1-alpha.9.tgz'),
   ]
   assert.deepEqual(bundledPluginSources(resources, (file) => files.includes(file)), files)
   assert.equal(bundledPluginSources(resources, (file) => file === files[0]), null)
@@ -116,7 +116,7 @@ check('installs the provided bundled plugin sources', async () => {
   const { root, fake, env, calls } = setup()
   const specs = [
     path.join(root, 'plugins', 'dsh-rayrun-computer-1.3.2.tgz'),
-    path.join(root, 'plugins', 'dsh-rayrun-bots-0.1.1-alpha.8.tgz'),
+    path.join(root, 'plugins', 'dsh-rayrun-bots-0.1.1-alpha.9.tgz'),
   ]
   await ensureManagedProfile({ shellRoot: root, command: fake, env, installSpecs: specs })
   assert.deepEqual(calls()[0].argv, ['plugin', '--profile', 'web', 'add', ...specs])
