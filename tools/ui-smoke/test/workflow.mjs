@@ -50,5 +50,7 @@ assert.match(smoke, /width: 1400/, 'the smoke viewport width must stay pinned')
 assert.match(smoke, /height: 1000/, 'the smoke viewport height must stay pinned')
 assert.match(smoke, /catch \(error\)[\s\S]{0,400}screenshot\(/, 'a failed check must leave a screenshot')
 assert.ok(smoke.includes("startsWith('about:')"), 'the smoke must prefer the navigated page target')
+assert.match(smoke, /computer=paused/, 'the smoke must cover the paused computer state')
+assert.match(smoke, /data-computer="paused"/, 'the paused check must assert the paused notice')
 
 console.log('ui smoke workflow contract ok')

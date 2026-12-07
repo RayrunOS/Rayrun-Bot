@@ -136,8 +136,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 - UI smoke CI launcher（2026-12-07，workflow + 契约）：`checks.yml` 新增
   `ui-smoke` job：临时 `DSH_HOME` 安装 DSH `0.2.2-rc.5`、bots checkout 与
   dependency `1.3.2`，启动 `dsh --profile web`，headless Chrome 经 CDP 完成
-  token 认证后打开 `?shell=app&setup=1`，运行现有 5 项
-  `tools/ui-smoke/run.mjs`。job 不使用 Rayrun token/secret；失败只上传截图和
+  token 认证后打开 `?shell=app&setup=1`，运行 `tools/ui-smoke/run.mjs`
+  （现 6 项，含 paused preview 检查）。job 不使用 Rayrun token/secret；失败只上传截图和
   token 脱敏后的 DSH/Chrome 日志。新增 `tools/ui-smoke/test/workflow.mjs`
   守护 job 形状、无 secret、URL 不打印和脱敏，已进 `npm test`。全量
   `npm test` 54/54。本机用缓存的 Chromium 按同样步骤（临时 `DSH_HOME` +
@@ -145,8 +145,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   视口，避免 headless 默认窄屏隐藏 chat list。GitHub Actions run
   `47840293703`（commit `c6047d2`）全绿，`ui-smoke` job 5/5。按 issue #10
   审查补上认证/`?shell=app` 导航/`.rb-frame` 超时失败闭合、失败检查截图、
-  JSON 与 `%3D` token 脱敏和视口契约断言。Electron 外壳本身仍由 Windows VM
-  手工 smoke 覆盖。
+  JSON 与 `%3D` token 脱敏和视口契约断言。新增 paused preview 检查后，本机
+  DSH web 与 Windows VM 上的 0.0.3 App 均 6/6；下一次 CI 运行复验。Electron
+  外壳本身仍由 Windows VM 手工 smoke 覆盖。
 - 显式建机费用确认与 Paused 状态（2026-12-07，代码/契约）：Setup 的电脑步骤改为
   两步——先点 `Create cloud computer`，再在确认面板点 `Create and start billing`，
   确认后才调用 `machine.create`；编辑名称或 Cancel 不会建机。电脑卡把 Rayrun

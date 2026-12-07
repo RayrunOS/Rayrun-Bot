@@ -175,6 +175,18 @@ check('the page and storage contain no token shapes', async () => {
   if (leaked) throw new Error('a token shape appeared in the page or storage')
 })
 
+check('the paused computer state is distinct from sleeping', async () => {
+  const origin = await evaluate('location.origin')
+  if (typeof origin !== 'string' || !/^https?:\/\//.test(origin)) {
+    throw new Error(`unexpected page origin: ${origin}`)
+  }
+  await send('Page.navigate', { url: `${origin}/?preview=1&computer=paused` })
+  await waitFor(`Boolean(document.querySelector('.rb-frame'))`, 'the Bots frame')
+  await waitFor(`Boolean(document.querySelector('[data-computer="paused"]'))`, 'the paused notice')
+  const text = await evaluate('document.body.innerText')
+  if (!/paused|已暂停/i.test(text)) throw new Error('paused label missing from the computer card')
+})
+
 let failed = 0
 for (const { name, fn } of checks) {
   try {

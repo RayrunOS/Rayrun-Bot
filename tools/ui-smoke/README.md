@@ -12,8 +12,9 @@ node tools/ui-smoke/run.mjs --cdp http://127.0.0.1:9222
 ```
 
 Checks: Bots shell loads, the App hides the back-to-Harness control, Setup shows
-account/token/login fields, Settings exposes the App-only uninstall action, and
-the DOM/storage contain no token shapes. The driver pins a 1400×1000 viewport
+account/token/login fields, Settings exposes the App-only uninstall action, the
+DOM/storage contain no token shapes, and the paused computer state is distinct
+from sleeping. The driver pins a 1400×1000 viewport
 so headless browsers render the desktop layout. A failed check also captures a
 screenshot of the current page. Screenshots go to `/tmp/bot/ui-smoke/` by
 default; pass `--shot <dir>` to change it.
