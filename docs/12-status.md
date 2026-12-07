@@ -146,7 +146,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `47840293703`（commit `c6047d2`）全绿，`ui-smoke` job 5/5。按 issue #10
   审查补上认证/`?shell=app` 导航/`.rb-frame` 超时失败闭合、失败检查截图、
   JSON 与 `%3D` token 脱敏和视口契约断言。新增 paused preview 检查后，本机
-  DSH web 与 Windows VM 上的 0.0.3 App 均 6/6；下一次 CI 运行复验。Electron
+  DSH web 与 Windows VM 上的 0.0.3 App 均 6/6；GitHub Actions run
+  `47845841455`（commit `c107568`）的 `ui-smoke` 也是 6/6。Electron
   外壳本身仍由 Windows VM 手工 smoke 覆盖。
 - 显式建机费用确认与 Paused 状态（2026-12-07，代码/契约）：Setup 的电脑步骤改为
   两步——先点 `Create cloud computer`，再在确认面板点 `Create and start billing`，
