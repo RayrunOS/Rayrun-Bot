@@ -142,8 +142,9 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   守护 job 形状、无 secret、URL 不打印和脱敏，已进 `npm test`。全量
   `npm test` 54/54。本机用缓存的 Chromium 按同样步骤（临时 `DSH_HOME` +
   `dsh web` + `?shell=app&setup=1`）跑通 5/5；`run.mjs` 固定 1400×1000
-  视口，避免 headless 默认窄屏隐藏 chat list。未在 GitHub Actions 实跑
-  （需要 push 后观察）；Electron 外壳本身仍由 Windows VM 手工 smoke 覆盖。
+  视口，避免 headless 默认窄屏隐藏 chat list。GitHub Actions run
+  `47840293703`（commit `c6047d2`）全绿，`ui-smoke` job 5/5；Electron
+  外壳本身仍由 Windows VM 手工 smoke 覆盖。
 - 显式建机费用确认与 Paused 状态（2026-12-07，代码/契约）：Setup 的电脑步骤改为
   两步——先点 `Create cloud computer`，再在确认面板点 `Create and start billing`，
   确认后才调用 `machine.create`；编辑名称或 Cancel 不会建机。电脑卡把 Rayrun
