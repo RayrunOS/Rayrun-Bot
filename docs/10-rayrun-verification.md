@@ -1079,6 +1079,15 @@
   `RayrunBotUpdate` Ready 条目；下次更新用 `/F` 覆盖。测试安装包未签名；内置 `rayrunos.com` 更新源已上线测试 manifest 与 0.0.2
   安装包（HTTPS 200，签名有效，安装包为未签名测试构建）。生产更新仍需 CA
   证书、签名安装包与长期运维。
+- App alpha.9 重建与 VM 安装（2026-12-07，Windows 11 VM + 0.0.3 测试构建）：
+  把便携源的 `resources/plugins` 换成 `dsh-rayrun-bots-0.1.1-alpha.9.tgz`，
+  重新 `pack-app`，用本机 NSIS 3.10 构建 0.0.3 未签名测试安装包
+  （359,700,144 B，SHA-256 `d7c83f4d…`），manifest 用固定 update key 重新
+  签名。VM 静默安装 exit 0；`resources/app` 版本 0.0.3；受管 profile 从
+  alpha.8 重装到 alpha.9（pnpm `Done in 2.5s`）；App 以
+  `--remote-debugging-port=9223` 启动，`tools/ui-smoke` 5/5。升级安装保留旧
+  alpha.8 tarball（干净安装不会有）；未接真实 Rayrun，未上传到测试更新源，
+  安装包未签名、未发布。
 - Rayrun 账号登录、品牌与专用机（2026-12-05，Windows 11 VM + 打包 App）：
   把新 `resources/app` 和 `dsh-rayrun-bots` tarball 推进现有受管 profile，App
   正常启动；Bots header 显示 Rayrun 蓝色 Boxes logo，安装版不再显示“回到

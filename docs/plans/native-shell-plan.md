@@ -329,8 +329,10 @@ uninstall 5/5。
   `package-contents`、desktop `profile` 12/12，全量 `npm test` 53/53。
 - 本机 DSH + 临时 profile + alpha.9 + headless Firefox：Paused 卡片/notice 通过；
   用测试用 fake `overview` 代理走到电脑步骤，确认面板出现，Cancel 后无
-  `machine.create`。真实账号已有专用机，Setup 不显示创建表单，真实账号/VM 复验
-  未做；便携包/安装包尚未按 alpha.9 重建。
+  `machine.create`。
+- 已按 alpha.9 重建 0.0.3 测试安装包（359,700,144 B，未签名）并在 VM 静默安装；
+  受管 profile 重装到 alpha.9，`tools/ui-smoke` 5/5。真实账号的建机确认面板仍未
+  复验（账号已有专用机）；安装包未发布。
 
 ## 5. 安全不变量
 

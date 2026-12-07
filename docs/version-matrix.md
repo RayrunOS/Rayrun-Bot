@@ -18,7 +18,7 @@
 | `dsh-rayrun-computer` | `>=1.0.0 <2.0.0` | `packages/dsh-rayrun-bots/lib/dependency.js` |
 | Node | `>=24` | `engines.node` |
 | Rayrun Bot 插件 | checkout `0.1.1-alpha.9`（未发布）；npm `alpha` 仍是 `0.1.1-alpha.8` | `packages/dsh-rayrun-bots/package.json` |
-| Rayrun Bot App | Windows 便携 + NSIS 安装器（测试构建未签名）；自签名签名链路、0.0.1→0.0.2 更新/回滚已在 VM 通过（2026-12-07）；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.9`（checkout tarball，待重建）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
+| Rayrun Bot App | Windows 便携 + NSIS 安装器（测试构建未签名）；自签名签名链路、0.0.1→0.0.2 更新/回滚已在 VM 通过（2026-12-07）；0.0.3 测试安装包已 VM 安装/UI smoke 5/5；pin DSH `0.2.2-rc.5`、bots `0.1.1-alpha.9`（checkout tarball）、dependency `1.3.2` | `apps/rayrun-bot-desktop/profile.mjs`、[`plans/native-shell-plan.md`](plans/native-shell-plan.md) |
 
 DSH `0.2.2-rc.5` 会读取并强制执行 `engines.dsh`：超出范围的插件行在合成时被禁用；
 旧运行时忽略该字段。`dsh-rayrun-computer` 的版本由 host 在启动时读取，缺失或不在
@@ -98,6 +98,7 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.8`（checkout tarball，SHA-256 `b59f0c4e…`） | Windows 11 Enterprise Eval 23H2 | 全新受管 profile 从 `resources/plugins` 安装 alpha.8 **1.5s**，首启 Setup 的 Dependency 显示 `Ready · v0.1.1-alpha.8`；未接 Rayrun | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
 | `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.8`（checkout tarball） | Windows 11 Enterprise Eval 23H2 + NSIS 3.10 | 未签名 NSIS 原型（495 MB，SHA-256 `79d81495…`）：`/S` 安装到 `Programs\RayrunBot`，快捷方式/卸载项/Bots 加载通过；`/S` 卸载保留 `%LOCALAPPDATA%\RayrunBot`；无签名/更新/回滚 | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
 | `0.2.2-rc.5`（本机，clean `DSH_HOME`） | `1.3.2`（npm） | `0.1.1-alpha.8`（npm `alpha`） | 24.15.0 | npm alpha.8 产物：官方 registry 干净安装两包 **6.5s**（pnpm `reused 2, downloaded 0`），profile 与 `--dump-config` 均含两个 bundle；未接 Rayrun | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
+| `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.9`（checkout tarball） | Windows 11 Enterprise Eval 23H2 + NSIS 3.10 | 0.0.3 未签名测试安装包（359,700,144 B，SHA-256 `d7c83f4d…`）：VM 静默安装 exit 0；受管 profile 从 alpha.8 重装到 alpha.9（pnpm `Done in 2.5s`）；`tools/ui-smoke` 5/5；未接真实 Rayrun，未发布 | [`12-status.md`](12-status.md) §3.1（2026-12-07） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、
