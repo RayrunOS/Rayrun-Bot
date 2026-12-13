@@ -50,7 +50,7 @@ Grok Build 的编码工作流。二者容易混淆：
 | Skills（可复用做法） | 教一次，保存为可复用技能 | `bot.json` 有 `skills: []` 字段，无 UI/执行语义 | 部分 | schema 是接缝，不是功能 |
 | Routines（何时做） | 观察一次学会，按计划/事件重复 | 手工创建间隔 routine；cloudHost 云端调度；生产 routine E2E 已通过 | 部分 | 无学习、无事件触发、无 webhook；cron 未实现；机器停止期间编辑定义不承诺强一致 |
 | 主动发现任务 | 扫描邮件/消息/日历，主动提出工作 | 无 | 不满足 | 路线图未承诺 |
-| 结果 receipt | 结果、产物、成本、需要你做什么 | transcript 有回复；真实 bot 详情有 Recent（transcript 最近 3 条回复，摘要/完成/时间）和 Library tab（云工作区 `library/` 产物，文本/图片预览/下载） | 部分 | Recent 2026-12-13、Library 2026-12-02 live；无统一 receipt/待办汇总，按 bot 花费未归因 |
+| 结果 receipt | 结果、产物、成本、需要你做什么 | transcript 有回复；真实 bot 详情有 Recent（transcript 最近 3 条回复/失败，去 Markdown 摘要、状态、日期时间）和 Library tab（云工作区 `library/` 产物，文本/图片预览/下载） | 部分 | Recent 2026-12-13、Library 2026-12-02 live；无统一 receipt/待办汇总，按 bot 花费未归因 |
 | 每 bot 成本 | 计划内配额/用量 | 余额/机时可见；DSH 普通 turn 的 token usage 已按 bot 记录并显示；委派链未聚合，货币花费未归因 | 部分 | token usage 2026-12-13；A10 成本栏 Pass；货币归因缺口登记在 `docs/12-status.md` §4 |
 
 ### 2.3 协作

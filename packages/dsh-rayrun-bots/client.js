@@ -233,7 +233,8 @@ window.__ModuleLoader__.load({
   "receipt": {
     "ready": "Ready",
     "waiting": "Waiting",
-    "done": "Done"
+    "done": "Done",
+    "failed": "Failed"
   },
   "library": {
     "today": "Today",
@@ -854,7 +855,8 @@ window.__ModuleLoader__.load({
   "receipt": {
     "ready": "已就绪",
     "waiting": "等待中",
-    "done": "已完成"
+    "done": "已完成",
+    "failed": "失败"
   },
   "library": {
     "today": "今天",
@@ -2145,6 +2147,44 @@ window.__ModuleLoader__.load({
       return value.length > 48 ? `${value.slice(0, 47)}…` : value
     }
 
+    /** Plain first-line summary for the recent feed; strip common Markdown. */
+    function receiptTitleOf(text) {
+      const line = String(text || '')
+        .split('\n')
+        .map((value) => value.trim())
+        .find((value) => value !== '') ?? ''
+      const plain = line
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/^[>\s]*[-*+]\s+/, '')
+        .replace(/^[>\s]*#{1,6}\s+/, '')
+        .replace(/[*_~\x60]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      return plain.length > 48 ? `${plain.slice(0, 47)}…` : plain
+    }
+
+    /** Receipts need a date, and an invalid timestamp must not become "now". */
+    function receiptTimeOf(at) {
+      const value = new Date(at)
+      if (!at || Number.isNaN(value.getTime())) return ''
+      const date = `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+      const time = `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
+      return `${date} ${time}`
+    }
+
+    /** Stable chronological order for merged history and optimistic messages. */
+    function chronological(entries) {
+      const timed = []
+      const rest = []
+      for (const entry of entries) {
+        if (typeof entry.at === 'string' && entry.at !== '') timed.push(entry)
+        else rest.push(entry)
+      }
+      timed.sort((a, b) => a.at.localeCompare(b.at))
+      return [...timed, ...rest]
+    }
+
     function applySession(bot, payload, t, { append = false, unread = false } = {}) {
       const incoming = Array.isArray(payload?.messages)
         ? payload.messages.map((message) => sessionEntry(message, t))
@@ -2153,12 +2193,13 @@ window.__ModuleLoader__.load({
         ? [...bot.messages.filter((entry) => entry.kind !== 'working'), ...incoming]
         : incoming
       const seen = new Set()
-      const messages = []
+      const merged = []
       for (const entry of base) {
         if (seen.has(entry.id)) continue
         seen.add(entry.id)
-        messages.push(entry)
+        merged.push(entry)
       }
+      const messages = chronological(merged)
       for (const entry of bot.messages) {
         if (entry.kind !== 'approval' || seen.has(entry.id)) continue
         seen.add(entry.id)
@@ -2221,14 +2262,20 @@ window.__ModuleLoader__.load({
     function recentReceipts(bot) {
       if (bot.source !== 'real') return bot.receipts
       const messages = Array.isArray(bot.messages) ? bot.messages : []
-      return messages
-        .filter((entry) => entry.kind === 'bot' && typeof entry.text === 'string' && entry.text.trim() !== '')
+      return chronological(messages
+        .filter((entry) => (
+          (entry.kind === 'bot' || entry.kind === 'error')
+          && typeof entry.text === 'string'
+          && entry.text.trim() !== ''
+        )))
+        .map((entry) => ({ entry, title: receiptTitleOf(entry.text) }))
+        .filter((item) => item.title !== '')
         .slice(-3)
         .reverse()
-        .map((entry) => ({
-          title: snippetOf(entry.text),
-          stateKey: 'receipt.done',
-          meta: entry.at ? timeOf(entry.at) : '',
+        .map(({ entry, title }) => ({
+          title,
+          stateKey: entry.kind === 'error' ? 'receipt.failed' : 'receipt.done',
+          meta: receiptTimeOf(entry.at),
         }))
     }
 

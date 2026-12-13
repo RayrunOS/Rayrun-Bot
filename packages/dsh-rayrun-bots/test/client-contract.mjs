@@ -138,6 +138,7 @@ const required = [
   'details.recent',
   'details.recentEmpty',
   'details.recentEmptyHint',
+  'receipt.failed',
   'details.upcoming',
   'details.computer',
   'details.usage',
@@ -421,11 +422,16 @@ assert.match(client, /computer: session\?\.computer \?\? bot\.computer/)
 assert.equal(client.includes('computer.takeOver'), false)
 assert.match(client, /onTab\('library'\)/)
 // Real bots derive their recent feed from the transcript; demo bots keep the
-// scripted receipts. No new host RPC or storage is involved.
+// scripted receipts. No new host RPC or storage is involved. The executable
+// checks live in test/receipts.mjs.
 assert.match(client, /function recentReceipts\(bot\)/)
 assert.match(client, /if \(bot\.source !== 'real'\) return bot\.receipts/)
+assert.match(client, /function receiptTitleOf/)
+assert.match(client, /function receiptTimeOf/)
+assert.match(client, /function chronological/)
+assert.match(client, /const messages = chronological\(merged\)/)
 assert.match(client, /slice\(-3\)/)
-assert.match(client, /stateKey: 'receipt\.done'/)
+assert.match(client, /stateKey: entry\.kind === 'error' \? 'receipt\.failed' : 'receipt\.done'/)
 assert.match(client, /const receipts = recentReceipts\(bot\)/)
 assert.match(client, /const showRecent = bot\.source !== 'real' \|\| bot\.historyLoaded/)
 assert.match(client, /receipt\.titleKey \? t\(receipt\.titleKey\) : receipt\.title/)

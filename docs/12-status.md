@@ -153,15 +153,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   临时 `DSH_HOME` 两轮 usage（7 + 6 tokens）页面显示“此 Bot：最近一轮 6 tokens ·
   累计 13”；截图 `/tmp/bot/m2-usage.png`（临时文件，不入库）。委派链/总结轮 usage
   聚合未接入。
-- 真实 bot Recent（2026-12-13，client + 契约/页面 smoke）：真实 bot 的详情面板现在
-  从本地 transcript 派生最近 3 条 bot 回复，显示摘要、`receipt.done` 和时间；示例
-  bot 继续使用脚本化 receipts。未新增 host RPC、存储、locale key 或网络请求。
-  验证：`node --check packages/dsh-rayrun-bots/client.js`、`client-contract`
-  （新增真实/示例分支与渲染断言）、
-  `locale-audit` 535 keys、全量 `npm test` 54/54；本地临时 `DSH_HOME` 写入一个
-  real bot + 3 轮 transcript，用 `dsh web` + headless Chromium 打开详情，Recent
-  显示 `THIRD_REPLY`/`SECOND_REPLY`/`FIRST_REPLY`（均“已完成”）；空 transcript
-  仍显示 EmptyBlock。截图 `/tmp/bot/m1-recent.png`（临时文件，不入库）。
+- 真实 bot Recent（2026-12-13，client + 可执行单测）：真实 bot 的详情面板从本地
+  transcript 派生最近 3 条 bot 回复或失败行，显示去 Markdown 的摘要、
+  `receipt.done`/`receipt.failed` 和日期时间；示例 bot 继续使用脚本化 receipts。
+  合并历史与本地乐观消息后按时间排序，避免本地消息在前、旧历史在后导致 Recent
+  顺序错误。未新增 host RPC 或存储字段；新增 `receipt.failed` 文案。
+  验证：`receipts` 6/6（提取并执行 `client.js` 的 `recentReceipts`/`chronological`，
+  覆盖乱序、失败行、Markdown、日期与非法时间）、`client-contract` 源码契约检查、
+  `locale-audit` 544 keys、全量 `npm test` 56/56。本地临时 `DSH_HOME` 页面 smoke
+  （截图 `/tmp/bot/m1-recent.png`，临时文件，不入库）仅作人工观察，不作为可复核
+  证据。
 - UI smoke CI launcher（2026-12-07，workflow + 契约）：`checks.yml` 新增
   `ui-smoke` job：临时 `DSH_HOME` 安装 DSH `0.2.2-rc.5`、bots checkout 与
   dependency `1.3.2`，启动 `dsh --profile web`，headless Chrome 经 CDP 完成

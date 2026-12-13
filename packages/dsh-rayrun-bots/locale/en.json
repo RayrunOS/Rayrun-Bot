@@ -195,7 +195,8 @@
   "receipt": {
     "ready": "Ready",
     "waiting": "Waiting",
-    "done": "Done"
+    "done": "Done",
+    "failed": "Failed"
   },
   "library": {
     "today": "Today",
