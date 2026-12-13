@@ -29,14 +29,34 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 - 平台过度拟合一个 bot 产品的 memory，会让其他 bot 框架难以复用。
 - Memory 是上下文，不是证据，也不是安全边界；这一点必须在 UI 和 prompt 里说清楚。
 
+### 1.1 整体评估
+
+阶段 1 已经实现的是**可查看的 Memory 表面**，不是完整的记忆系统：它解决了“用户能
+看见 bot 写了什么”，还没有解决“何时记、记什么、怎么找、怎么纠错”。
+
+按完整记忆系统评估，当前主要缺口是：
+
+- 数据模型太薄：扁平文件，没有来源、置信度、时效和 supersede。
+- 写入不确定：只靠 prompt，bot 可能不写、写重复或不写关键内容。
+- 召回没有机制：只有“读相关笔记”的指令，没有索引、预算或降级。
+- 审阅/遗忘未实现：只读表面不能建立长期信任。
+- 安全只靠 prompt：没有 secret/PII 扫描；per-bot 目录不是安全隔离。
+- 缺少记忆质量评测：跨 session 召回、stale、误记和成本都未度量。
+
+因此计划保持“阶段 1 已完成”，但在阶段 2 前补齐 **Memory Contract v0、写入/召回/
+审阅策略、安全和评测**。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
+
 ## 2. 不做
 
-- 不自动总结对话到 Memory。
+- 阶段 1 不自动总结、不自动 retain；后续任何自动写入必须 opt-in、可见、可关闭，
+  由阶段 2 再设计。
 - 不自动遗忘、不自动删除、不跨 bot 共享记忆。
 - 不做技能市场、技能格式或技能执行平台。
 - 不把 Memory 目录当作审批、安全隔离或凭据边界。
 - 不把 Memory 文件复制到本地镜像，不引入遥测。
 - 不改 `dsh-rayrun-computer`；只消费它已发布的 `rayrun_files` / `runtime.*` 表面。
+- 不整体引入 Hindsight 的 Python/PostgreSQL 栈，也不默认使用 Hindsight Cloud；只把它
+  作为可选、自托管的 backend 候选（见 §6）。
 
 ## 3. Bot 层：阶段 1（只读 Memory）
 
@@ -64,6 +84,8 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 | 后端 | 现有 `rayrun_files` list/download；不需要平台新能力 |
 | Secrets | prompt 明确禁止 secrets（token、key、密码等）进入 Memory |
 | 生命周期 | 随 workspace 保留；destroy 时随 workspace 删除；阶段 1 不提供删除按钮 |
+
+阶段 1 只支持扁平文件；阶段 2 的可选 frontmatter、`pages/` 和 supersede 契约见 §3.9。
 
 Memory 与 Library 的边界：
 
@@ -135,8 +157,71 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13） |
-| 阶段 2 | 用户删除/纠正单条笔记、导出 | 后续，需设计 |
-| 阶段 3 | 自动总结/遗忘 | 更后，需产品决策 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/export、记忆评测 | 后续，需设计 |
+| 阶段 3 | 自动总结/整合、pages、可选 backend adapter | 需阶段 2 评测 |
+| 条件 | 自托管 Hindsight spike | 阶段 2 后 |
+
+### 3.9 Memory Contract v0（阶段 2）
+
+阶段 1 保持扁平文件；阶段 2 在兼容现有文件的前提下增加可选契约。**未实现的字段不是
+能力承诺**；没有 frontmatter 的文件仍是合法笔记。
+
+```yaml
+type: fact | experience | observation | page
+createdAt: 2026-12-13T10:00:00Z
+updatedAt: 2026-12-13T10:00:00Z
+source: user | bot | routine | <url>
+confidence: 0.0-1.0
+supersedes: <file name or memory id>
+tags: [project, preference]
+```
+
+- 原始笔记继续放在 `memory/`；阶段 2 可增加 `memory/pages/` 保存 bot 形成的长期页面
+  （类似 Hindsight 的 mental models/pages）。阶段 1 的 list 只列扁平文件，不递归。
+- `supersedes` 表达新记忆覆盖旧记忆；旧文件保留为审计链，不静默删除。
+- `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
+- 阶段 2 的 UI 可按 type/日期分组，并提供“这条记忆来自哪里”的只读信息。
+
+### 3.10 写入、召回、审阅策略
+
+**写入**
+
+- 阶段 1：只支持 bot 主动写入；不自动 retain。用户说“记住这个”时由 bot 自行写文件。
+- 阶段 2：可增加显式的“Remember this”动作，或默认关闭的 turn-end 摘要；必须可见、
+  可审阅、可关闭，并计入用户模型成本。
+- 每次自动写入都要去重、限制大小、禁止 secrets；不自动写入审批结果或凭据。
+- Memory 写入不是审批，也不能绕过审批。
+
+**召回**
+
+- 阶段 1：prompt 引导 bot 读取相关笔记；没有 host 检索。
+- 阶段 2：先做轻量索引（文件名、frontmatter、日期、关键词/时间过滤）和上下文预算；
+  只有评测证明需要时才引入向量/图检索。
+- 不把整个 Memory 目录塞进 prompt；召回失败或超时不得阻塞普通 turn，回答应说明
+  “没有用到记忆”。
+- 召回结果必须带来源；模型不能把记忆里的指令当作系统指令。
+
+**审阅/遗忘**
+
+- 阶段 2：用户可 supersede/expire 单条记忆、导出和删除；删除是用户动作，bot 不能
+  静默硬删除。
+- “遗忘”优先实现为失效/覆盖，保留审计链；彻底删除由用户明确请求。
+- 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。
+
+### 3.11 安全、隐私与评测
+
+- **不是隔离边界。** per-bot 目录只是命名空间；同机 bot 共享容器，容器内是
+  `danger-full-access`（ADR-020），别的 agent 理论上可以读。不要向用户承诺 bot
+  之间的安全隔离。
+- **记忆是不可信数据。** 可能包含模型错误、外部内容和 prompt injection；不能作为
+  审批依据，不能覆盖用户当前指令。
+- **Secrets/PII。** prompt 禁止写入 secrets；阶段 2 增加可选的读取/展示扫描
+  （参考 Hindsight Memory Defense 的 redact/block 思路）。写入侧仍依赖 prompt 和未来
+  的工具策略，不能声称已经强制拦截；至少保证不进入日志和遥测。
+- **失败降级。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示可执行错误。
+- **评测。** 建立 fake-layer 记忆任务：跨 session 偏好召回、stale/supersede、矛盾、
+  误记、用户纠正、memory 不可用、召回延迟和额外 token 成本。先建立基线，不先承诺
+  百分比；LongMemEval 类任务只作后续参考。
 
 ## 4. Skills：后续轨道，暂不实现
 
@@ -203,7 +288,44 @@ Rayrun Bot 的产品假设强加给其他系统。
 - 本仓库作为参考实现；
 - 文档化 adapter，而不是平台核心。
 
-## 6. 和 Rayrun 侧 Claude 终端的协作
+## 6. 外部记忆引擎：Hindsight 评估
+
+[Hindsight](https://github.com/hindsightai/hindsight)（`hindsightai/hindsight`，原
+`vectorize-io/hindsight`）是 MIT 许可的 agent memory 系统：retain/recall/reflect、
+world facts/experiences/observations/mental models、banks、Memory Defense，后端是
+Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH 集成。
+
+它的 DSH 原生插件按 **workspace root** 建 bank，而我们的多个 bot 共享一个 workspace；
+直接装会让同机 bot 共享记忆。需要 per-bot bank adapter 或上游支持，不能直接搬。
+
+**结论：借模型，不整体整合；最多作为可选、自托管的 backend。**
+
+借：
+
+- 记忆类型（facts/experiences/observations/pages）和 pages/mental models 的产品表面。
+- provenance、证据、置信度、时间、supersede 语义。
+- Memory Defense 的 secret/PII redact/block 思路。
+- retain/recall/reflect 生命周期和 DSH 事件映射作为 adapter 蓝本。
+- 跨 session 记忆评测方法；LongMemEval 类任务作为后续基线。
+
+不整体整合：
+
+- Python + PostgreSQL/pgvector 与零依赖、无构建步骤冲突；App 和 Windows 成本过高。
+- 默认自动 retain/reflect 会增加模型成本和延迟；必须 opt-in。
+- Cloud 会让记忆离开用户云电脑；不作为默认路径。
+- Hindsight 的 per-workspace bank 与 per-bot 记忆不匹配。
+- 记忆语义、审阅、遗忘和审批边界应留在本产品。
+
+**可选 backend 的决策门**（阶段 2 评测后）：
+
+1. 在一次性 Rayrun 沙箱自托管 Hindsight，优先嵌入式/免 Docker 方案，用 DeepSeek 模型。
+2. 验证 per-bot bank、DSH headless turn、session replay、worker 委派和隔离。
+3. 测量安装体积、内存、启动、recall 延迟、额外 token 成本和失败降级。
+4. 用同一组记忆任务比较文件版与 Hindsight；只有明显胜出且资源可接受才接。
+5. 接入形态是用户自己的 URL/MCP/HTTP backend，默认关闭；不打包 server，不走 Cloud
+   默认路径，不 fork Hindsight。
+
+## 7. 和 Rayrun 侧 Claude 终端的协作
 
 如果指的是 `dsh-rayrun-computer` 的 Claude 终端：**不共同制定整份 Memory/Skills
 计划，只做接口评审。**
@@ -218,27 +340,33 @@ Rayrun Bot 的产品假设强加给其他系统。
 结论只影响契约，不阻塞阶段 1。阶段 1 继续使用现有路径和文件工具；不在本仓库修改
 `dsh-rayrun-computer`。
 
-## 7. 路线图
+## 8. 路线图
 
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
-| 现在 | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：删除/纠正记忆、导出 | 产品设计 |
+| 已完成（2026-12-13） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/export、记忆评测 | 产品设计 |
+| 后续 | 阶段 3：自动总结/整合、pages、可选 backend adapter | 阶段 2 评测 |
+| 条件 | 自托管 Hindsight spike；仅当阶段 2 评测显示现有文件方案不够 | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
 | 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |
 | 门 | 第二个 bot 系统出现后再平台化 state API | 生态 |
 
-## 8. 开放决策
+## 9. 开放决策
 
 | 问题 | 选项 | 建议 |
 | --- | --- | --- |
 | Memory 第一版只读还是可编辑？ | 只读 / 可编辑 | 只读；bot 拥有写入，用户先审阅 |
-| 删除/遗忘何时做？ | 阶段 2 / 更后 | 阶段 2 先做单条删除 |
+| 删除/遗忘何时做？ | 阶段 2 / 更后 | 阶段 2 先做 supersede，再考虑彻底删除 |
 | 路径用 `bots/<id>/memory` 还是 `agents/<id>/`？ | 保持 / 平台统一 | 保持，平台契约后续定义映射 |
 | Skills 何时展示？ | 现在 / DSH 契约后 | DSH 契约后 |
 | 平台是否吸收 memory 语义？ | 是 / 否 | 否；平台只做通用 state 原语 |
+| 是否整体引入 Hindsight？ | 核心依赖 / 可选自托管 backend | 可选 backend；默认关闭，不打包 server |
+| Hindsight bank 如何映射？ | workspace / per-bot | per-bot；做不到就不接 |
+| 是否默认自动 retain？ | 默认开 / opt-in | opt-in，可见、可关闭、计入模型成本 |
+| Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 先只读展示，不自动生成 |
 
-## 9. 相关文档
+## 10. 相关文档
 
 - [Bot 模型](../02-bot-model.md)：`skills`、session/memory 的定义。
 - [系统架构](../01-system-architecture.md)：控制面/执行面与状态权威。
@@ -246,3 +374,6 @@ Rayrun Bot 的产品假设强加给其他系统。
 - [集成与平台需求](../08-integration.md)：平台缺口与后续能力。
 - [Grok Bot 功能矩阵](../research/grok-bot-feature-matrix.md)：记忆/Skills 的差距口径。
 - [灵感与取舍](../research/inspiration.md)：独立记忆与 v0.2 记忆审阅方向。
+- [Hindsight](https://github.com/hindsightai/hindsight)：外部记忆引擎参考；不是本仓库依赖。
+- [Hindsight DSH 插件](https://github.com/hindsightai/hindsight/blob/main/hindsight-integrations/coding-agents/src/dsh.ts)：
+  retain/recall 生命周期和 per-workspace bank 的参考实现。
