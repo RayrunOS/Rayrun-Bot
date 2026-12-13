@@ -24,10 +24,11 @@ Settings 的语言行把选择写回 DSH。相关：[client-plan.md](../plans/cl
    的行，带最新摘要和时间。关注状态是一个小点，不是徽章墙。
 3. **对话是 markdown。** Bot 回复读起来像同事写的更新——短段落、列表、code span——
    不是卡片 dashboard。日期变化时出现时间戳分隔。
-4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）和 Library。
-   Library 已在 2026-12-02 接通真实 bot：列出云工作区 `library/` 里的产物，文本/图片
-   预览、文件下载；Recent 于 2026-12-13 接通真实 bot：从本地 transcript 派生最近 3 条
-   回复/失败。不放假按钮。
+4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）、Library 和
+   Memory。Library 已在 2026-12-02 接通真实 bot：列出云工作区 `library/` 里的产物，
+   文本/图片预览、文件下载；Memory 于 2026-12-13 以只读方式接通 `memory/` 笔记；
+   Recent 于 2026-12-13 接通真实 bot：从本地 transcript 派生最近 3 条回复/失败。
+   不放假按钮。
 5. **审批是内联卡。** 外部动作停在对话里，带警告行和 `Deny` / `Allow once`；聊天列表
    给需要关注的 bot 显示一个点。v0.1 没有专用 inbox。
 6. **温暖、低对比的浅色。** 米白画布、白色卡片、细线边框、近黑文字；颜色只用于警告、
@@ -130,7 +131,7 @@ Harness”控件。DSH 仍是宿主；setup、Plugins、云电脑和 Workspaces 
 
 ### 2.3 详情面板
 
-资料头（头像、名字、`job · computer`），然后是 `Activity | Library` 标签页。真实 bot 的
+资料头（头像、名字、`job · computer`），然后是 `Activity | Library | Memory` 标签页。真实 bot 的
 详情提供 `Edit profile`：name、job、instructions、字母头像的 letter 和颜色（8 个预设
 hue）；primary 也可在聊天内编辑，保存后列表与详情立即更新。头像使用 host 保存的
 letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板提示 host 是权威副本。
@@ -169,8 +170,13 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
 没有产物时显示空态，刷新按钮重新拉取。示例 bot 的 Library 仍把样本产物分组为
 Today / This week / Older。
 
+**Memory** 对真实 bot 通过 host `memory.list/read` 只读列出
+`.rayrun/bots/<id>/memory/` 里的笔记：显示文件名和大小，文本/图片可预览，文件可下载；
+没有笔记时显示空态。不提供编辑、删除或遗忘按钮；Memory 是上下文，不是证据，也不是
+安全边界。
+
 有内容的分区在标题旁显示条目数。库内样本的 Recent/Upcoming/Library 为空时渲染虚线块；
-真实 bot 的 Recent 和 Library 显示真实空态，不放无效按钮。
+真实 bot 的 Recent、Library 和 Memory 显示真实空态，不放无效按钮。
 
 ### 2.4 新建 bot
 

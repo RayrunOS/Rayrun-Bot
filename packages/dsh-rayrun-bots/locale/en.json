@@ -153,6 +153,7 @@
   "details": {
     "activity": "Activity",
     "library": "Library",
+    "memory": "Memory",
     "recent": "Recent",
     "recentEmpty": "No activity yet.",
     "recentEmptyHint": "Replies and receipts show up here after your bot works.",
@@ -214,6 +215,14 @@
     "close": "Close",
     "empty": "No artifacts yet.",
     "emptyHint": "Files your bot saves in its library folder show up here."
+  },
+  "memory": {
+    "files": "Notes",
+    "loading": "Loading memory…",
+    "loadFailed": "Could not load memory: {message}",
+    "previewFailed": "Could not load this note: {message}",
+    "empty": "No notes yet.",
+    "emptyHint": "Notes your bot saves in its memory folder show up here."
   },
   "routine": {
     "empty": "No routines yet.",

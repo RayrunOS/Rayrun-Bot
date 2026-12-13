@@ -1516,6 +1516,61 @@ check('library fails closed for a missing file and a missing tool', () => withSt
   assert.equal(list.json.error.code, 'E_LIBRARY_UNAVAILABLE')
 }))
 
+check('memory lists and reads files from the bot workspace', () => withState(async (home) => {
+  const memoryTool = {
+    async execute(args) {
+      if (args.action === 'list') return '- notes.md  12 B'
+      if (args.action === 'download') {
+        writeFileSync(args.local_path, 'remember this')
+        return 'Downloaded.'
+      }
+      throw new Error(`unexpected memory action: ${args.action}`)
+    },
+  }
+  const runtime = {
+    ...FAKE_RUNTIME,
+    detached: true,
+    async start() {
+      return {
+        taskId: 'task-memory',
+        sandbox: 'box',
+        localDir: path.join(home, 'bots', 'memory-bot', 'workspace'),
+        timeoutSeconds: 900,
+      }
+    },
+    async status() { return { running: false } },
+    async collect() { return { text: 'done' } },
+  }
+  const { handler } = hostFor({
+    runtime,
+    tools: { get: (name) => (name === 'rayrun_files' ? memoryTool : undefined) },
+  })
+  const created = await request(handler, post('bots.create', {
+    name: 'Memory Bot', label: 'Keeps notes', instructions: 'Save notes.',
+  }))
+  const botId = created.json.bot.id
+  await request(handler, post('session.send', { botId, text: 'remember' }))
+  await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
+
+  const listed = await request(handler, post('memory.list', { botId }))
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.json.entries, [{ name: 'notes.md', size: 12 }])
+
+  const read = await request(handler, post('memory.read', { botId, name: 'notes.md' }))
+  assert.equal(read.status, 200)
+  assert.equal(read.json.file.name, 'notes.md')
+  assert.equal(Buffer.from(read.json.file.data, 'base64').toString('utf8'), 'remember this')
+
+  const invalid = await request(handler, post('memory.read', { botId, name: '../escape' }))
+  assert.equal(invalid.status, 400)
+  assert.equal(invalid.json.error.code, 'E_MEMORY_INVALID')
+
+  const noTool = hostFor({ runtime: FAKE_RUNTIME, tools: { get: () => undefined } })
+  const unavailable = await request(noTool.handler, post('memory.list', { botId }))
+  assert.equal(unavailable.status, 503)
+  assert.equal(unavailable.json.error.code, 'E_MEMORY_UNAVAILABLE')
+}))
+
 let failed = 0
 for (const { name, fn } of checks) {
   try {

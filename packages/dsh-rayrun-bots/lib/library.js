@@ -28,17 +28,25 @@ function fail(code, message) {
   throw error
 }
 
-/** The fixed directory for one bot's user-facing artifacts. */
-export function libraryPath(botId) {
-  return `.rayrun/bots/${assertBotId(botId)}/library`
+/** The fixed workspace directory for one bot; only known roots are allowed. */
+export function workspaceFilesPath(botId, directory = 'library') {
+  if (directory !== 'library' && directory !== 'memory') {
+    throw new Error(`Unsupported workspace directory: ${directory}.`)
+  }
+  return `.rayrun/bots/${assertBotId(botId)}/${directory}`
 }
 
-export function validateLibraryName(value) {
-  if (typeof value !== 'string') fail(ERROR_CODES.libraryInvalid, 'Library file name must be a string.')
+/** The fixed directory for one bot's user-facing artifacts. */
+export function libraryPath(botId) {
+  return workspaceFilesPath(botId, 'library')
+}
+
+export function validateLibraryName(value, code = ERROR_CODES.libraryInvalid, label = 'Library') {
+  if (typeof value !== 'string') fail(code, `${label} file name must be a string.`)
   const name = value.trim()
   if (name === '' || name.length > LIBRARY_NAME_MAX || !SAFE_NAME.test(name)
     || name === '.' || name === '..' || CONTROL.test(name)) {
-    fail(ERROR_CODES.libraryInvalid, 'Library file name must be a plain file name.')
+    fail(code, `${label} file name must be a plain file name.`)
   }
   return name
 }
@@ -65,6 +73,13 @@ function toolFailure(error, code = ERROR_CODES.libraryUnavailable) {
   return rayrunFailure(code, message)
 }
 
+const LIBRARY_CODES = Object.freeze({
+  invalid: ERROR_CODES.libraryInvalid,
+  notFound: ERROR_CODES.libraryNotFound,
+  tooLarge: ERROR_CODES.libraryTooLarge,
+  unavailable: ERROR_CODES.libraryUnavailable,
+})
+
 /**
  * @param {{
  *   getTools?: () => object,
@@ -82,6 +97,9 @@ export function createLibraryService({
   stateRoot,
   getComputer = () => undefined,
   pinnedMachine,
+  directory = 'library',
+  label = 'Library',
+  codes = LIBRARY_CODES,
 } = {}) {
   const rpc = createRayrunRpc({ getOrigin, fetchImpl })
 
@@ -97,7 +115,7 @@ export function createLibraryService({
   function tool() {
     const value = filesTool()
     if (value === undefined) {
-      fail(ERROR_CODES.libraryUnavailable, 'dsh-rayrun-computer is missing the rayrun_files tool.')
+      fail(codes.unavailable, 'dsh-rayrun-computer is missing the rayrun_files tool.')
     }
     return value
   }
@@ -114,7 +132,7 @@ export function createLibraryService({
       if (name === '') throw new Error('The selected cloud computer has no name.')
       return name
     } catch (error) {
-      throw toolFailure(error)
+      throw toolFailure(error, codes.unavailable)
     }
   }
 
@@ -126,49 +144,49 @@ export function createLibraryService({
       text = await tool().execute({
         action: 'list',
         sandbox,
-        path: libraryPath(id),
+        path: workspaceFilesPath(id, directory),
       }, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) })
     } catch (error) {
-      // A missing library directory is an empty library, not a failure.
+      // A missing directory is empty, not a failure.
       if (error?.status === 404 || /not found|no such file|empty/i.test(String(error?.message ?? ''))) {
         return []
       }
-      throw toolFailure(error)
+      throw toolFailure(error, codes.unavailable)
     }
     return parseLibraryListing(text)
   }
 
   async function read(botId, name) {
     const id = assertBotId(botId)
-    const file = validateLibraryName(name)
+    const file = validateLibraryName(name, codes.invalid, label)
     const sandbox = await machineFor(id)
-    const tempDir = mkdtempSync(path.join(ensureDirectory(path.join(stateRoot, 'tmp')), 'library-'))
+    const tempDir = mkdtempSync(path.join(ensureDirectory(path.join(stateRoot, 'tmp')), `${directory}-`))
     const destination = path.join(tempDir, 'file')
     try {
       try {
         await tool().execute({
           action: 'download',
           sandbox,
-          path: `${libraryPath(id)}/${file}`,
+          path: `${workspaceFilesPath(id, directory)}/${file}`,
           local_path: destination,
         }, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) })
       } catch (error) {
         if (error?.status === 404 || /not found|no such file/i.test(String(error?.message ?? ''))) {
-          fail(ERROR_CODES.libraryNotFound, `Unknown library file: ${file}.`)
+          fail(codes.notFound, `Unknown ${label.toLowerCase()} file: ${file}.`)
         }
-        throw toolFailure(error)
+        throw toolFailure(error, codes.unavailable)
       }
       let stat
       try {
         stat = statSync(destination)
       } catch {
-        fail(ERROR_CODES.libraryNotFound, `Unknown library file: ${file}.`)
+        fail(codes.notFound, `Unknown ${label.toLowerCase()} file: ${file}.`)
       }
       if (!stat.isFile() || stat.size === 0) {
-        fail(ERROR_CODES.libraryNotFound, `Unknown library file: ${file}.`)
+        fail(codes.notFound, `Unknown ${label.toLowerCase()} file: ${file}.`)
       }
       if (stat.size > LIBRARY_MAX_READ_BYTES) {
-        fail(ERROR_CODES.libraryTooLarge, `Library files are limited to ${LIBRARY_MAX_READ_BYTES} bytes.`)
+        fail(codes.tooLarge, `${label} files are limited to ${LIBRARY_MAX_READ_BYTES} bytes.`)
       }
       return {
         name: file,

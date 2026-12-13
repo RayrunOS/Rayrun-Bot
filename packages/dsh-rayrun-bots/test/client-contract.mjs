@@ -138,6 +138,13 @@ const required = [
   'details.recent',
   'details.recentEmpty',
   'details.recentEmptyHint',
+  'details.memory',
+  'memory.files',
+  'memory.loading',
+  'memory.loadFailed',
+  'memory.previewFailed',
+  'memory.empty',
+  'memory.emptyHint',
   'receipt.failed',
   'details.upcoming',
   'details.computer',
@@ -436,10 +443,15 @@ assert.match(client, /const receipts = recentReceipts\(bot\)/)
 assert.match(client, /const showRecent = bot\.source !== 'real' \|\| bot\.historyLoaded/)
 assert.match(client, /receipt\.titleKey \? t\(receipt\.titleKey\) : receipt\.title/)
 assert.match(client, /receipt\.metaKey \? t\(receipt\.metaKey\) : receipt\.meta/)
-// The real Library tab lists the bot's cloud library and previews/downloads files.
-assert.match(client, /hostRpc\('library\.list'/)
-assert.match(client, /hostRpc\('library\.read'/)
+// The real Library/Memory tabs share one cloud-file viewer.
+assert.match(client, /hostRpc\(`\$\{kind\}\.list`/)
+assert.match(client, /hostRpc\(`\$\{kind\}\.read`/)
+assert.match(client, /function RealFiles/)
 assert.match(client, /function RealLibrary/)
+assert.match(client, /function RealMemory/)
+assert.match(client, /'data-surface': kind/)
+assert.match(client, /onTab\('memory'\)/)
+assert.match(client, /t\('details\.memory'\)/)
 assert.match(client, /className: 'rb-library-file'/)
 assert.match(client, /downloadLibraryFile/)
 assert.match(client, /library\.previewUnavailable/)

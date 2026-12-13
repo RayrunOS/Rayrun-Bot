@@ -29,6 +29,7 @@ import { resolveWorkspaceBinding, workspaceIsStale } from './lib/bot-workspace.j
 import { openSuperagentStore } from './lib/superagent.js'
 import { createCloudHostRuntime } from './lib/cloud-host-runtime.js'
 import { createLibraryService } from './lib/library.js'
+import { createMemoryService } from './lib/memory.js'
 import {
   checkDependency, supportsDetached, supportsMachineCredentials, supportsRuntimeRpc,
 } from './lib/dependency.js'
@@ -317,6 +318,10 @@ const STATUS_BY_CODE = new Map([
   [ERROR_CODES.libraryNotFound, 404],
   [ERROR_CODES.libraryTooLarge, 413],
   [ERROR_CODES.libraryUnavailable, 503],
+  [ERROR_CODES.memoryInvalid, 400],
+  [ERROR_CODES.memoryNotFound, 404],
+  [ERROR_CODES.memoryTooLarge, 413],
+  [ERROR_CODES.memoryUnavailable, 503],
   [ERROR_CODES.runtimeUnavailable, 503],
   [ERROR_CODES.queueFull, 429],
   [ERROR_CODES.hostDown, 503],
@@ -390,6 +395,21 @@ async function libraryAction(action, payload, service, bot) {
     case 'library.list':
       return { ok: true, entries: await service.list(bot.id) }
     case 'library.read':
+      return { ok: true, file: await service.read(bot.id, payload.name) }
+    default: {
+      const error = new Error(`Unknown action: ${action}.`)
+      error.status = 404
+      throw error
+    }
+  }
+}
+
+/** List or read one file from the bot's read-only cloud Memory. */
+async function memoryAction(action, payload, service, bot) {
+  switch (action) {
+    case 'memory.list':
+      return { ok: true, entries: await service.list(bot.id) }
+    case 'memory.read':
       return { ok: true, file: await service.read(bot.id, payload.name) }
     default: {
       const error = new Error(`Unknown action: ${action}.`)
@@ -570,6 +590,7 @@ export function apply(ctx, options = {}) {
 
   let sessionService
   let libraryService
+  let memoryService
   function sessions() {
     if (sessionService === undefined) {
       const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
@@ -713,6 +734,22 @@ export function apply(ctx, options = {}) {
       })
     }
     return libraryService
+  }
+
+  function memory() {
+    if (memoryService === undefined) {
+      const stateRoot = resolveStateRoot({ profileDir: profileDirectory(ctx) })
+      const store = openSessionStore(stateRoot)
+      const config = options.cloudHost
+      memoryService = createMemoryService({
+        getTools: () => ctx.get?.('tools'),
+        getOrigin: () => webServer?.getOrigin?.(),
+        stateRoot,
+        getComputer: (botId) => store.computer(botId),
+        pinnedMachine: config !== null && typeof config === 'object' ? config.machine : undefined,
+      })
+    }
+    return memoryService
   }
 
   function computerFor(botId) {
@@ -984,6 +1021,16 @@ export function apply(ctx, options = {}) {
                   const service = sessions()
                   const bot = service.bots.get(payload.botId)
                   sendJson(res, 200, await libraryAction(payload.action, payload, library(), bot))
+                } catch (error) {
+                  sendActionError(res, error)
+                }
+                return
+              }
+              if (typeof payload?.action === 'string' && payload.action.startsWith('memory.')) {
+                try {
+                  const service = sessions()
+                  const bot = service.bots.get(payload.botId)
+                  sendJson(res, 200, await memoryAction(payload.action, payload, memory(), bot))
                 } catch (error) {
                   sendActionError(res, error)
                 }

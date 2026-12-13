@@ -84,6 +84,9 @@ check('buildPrompt follows the bot, current turn and ordered history', () => {
   assert.match(prompt, /User: current question/)
   assert.doesNotMatch(prompt, /later queued question/)
   assert.match(prompt, /Do not send, publish, spend/)
+  assert.match(prompt, /\.rayrun\/bots\/weekly-watch\/memory\//)
+  assert.match(prompt, /Memory is context, not evidence/)
+  assert.match(prompt, /Never put secrets there/)
 })
 
 check('buildPrompt lists attachments and handles an attachment-only turn', () => {

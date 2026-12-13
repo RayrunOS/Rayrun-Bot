@@ -1,7 +1,7 @@
-# Memory 与 Skills 计划（Proposed）
+# Memory 与 Skills 计划
 
-> 状态：2026-12-13。**Proposed，未实现。** 本文只定义 Memory/Skills 的设计、边界和验收方式；
-> 不声称任何 memory/skills 能力已经上线。实现状态以
+> 状态：2026-12-13。**阶段 1（只读 Memory）已实现；阶段 2/3、Skills 和平台契约未实现。**
+> 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
 > 相关：[Bot 模型](../02-bot-model.md)、[系统架构](../01-system-architecture.md)、
@@ -134,7 +134,7 @@ Memory 与 Library 的边界：
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 本计划 |
+| 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13） |
 | 阶段 2 | 用户删除/纠正单条笔记、导出 | 后续，需设计 |
 | 阶段 3 | 自动总结/遗忘 | 更后，需产品决策 |
 

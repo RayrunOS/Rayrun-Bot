@@ -153,6 +153,7 @@
   "details": {
     "activity": "动态",
     "library": "资料库",
+    "memory": "记忆",
     "recent": "最近",
     "recentEmpty": "还没有动态。",
     "recentEmptyHint": "Bot 开始工作后，回复和收据会出现在这里。",
@@ -214,6 +215,14 @@
     "close": "关闭",
     "empty": "还没有产物。",
     "emptyHint": "Bot 保存到资料库目录的文件会显示在这里。"
+  },
+  "memory": {
+    "files": "笔记",
+    "loading": "正在加载记忆…",
+    "loadFailed": "无法加载记忆：{message}",
+    "previewFailed": "无法读取这条笔记：{message}",
+    "empty": "还没有笔记。",
+    "emptyHint": "Bot 保存在 memory 目录里的笔记会显示在这里。"
   },
   "routine": {
     "empty": "还没有日程。",

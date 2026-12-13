@@ -743,7 +743,10 @@ export function createCloudHost(options = {}) {
       text,
       machine,
       ...(typeof worker.id === 'string' && worker.id !== ''
-        ? { libraryPath: `/workspace/.rayrun/bots/${worker.id}/library/` }
+        ? {
+          libraryPath: `/workspace/.rayrun/bots/${worker.id}/library/`,
+          memoryPath: `/workspace/.rayrun/bots/${worker.id}/memory/`,
+        }
         : {}),
     })
   }

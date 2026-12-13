@@ -191,6 +191,7 @@ window.__ModuleLoader__.load({
   "details": {
     "activity": "Activity",
     "library": "Library",
+    "memory": "Memory",
     "recent": "Recent",
     "recentEmpty": "No activity yet.",
     "recentEmptyHint": "Replies and receipts show up here after your bot works.",
@@ -252,6 +253,14 @@ window.__ModuleLoader__.load({
     "close": "Close",
     "empty": "No artifacts yet.",
     "emptyHint": "Files your bot saves in its library folder show up here."
+  },
+  "memory": {
+    "files": "Notes",
+    "loading": "Loading memory…",
+    "loadFailed": "Could not load memory: {message}",
+    "previewFailed": "Could not load this note: {message}",
+    "empty": "No notes yet.",
+    "emptyHint": "Notes your bot saves in its memory folder show up here."
   },
   "routine": {
     "empty": "No routines yet.",
@@ -813,6 +822,7 @@ window.__ModuleLoader__.load({
   "details": {
     "activity": "动态",
     "library": "资料库",
+    "memory": "记忆",
     "recent": "最近",
     "recentEmpty": "还没有动态。",
     "recentEmptyHint": "Bot 开始工作后，回复和收据会出现在这里。",
@@ -874,6 +884,14 @@ window.__ModuleLoader__.load({
     "close": "关闭",
     "empty": "还没有产物。",
     "emptyHint": "Bot 保存到资料库目录的文件会显示在这里。"
+  },
+  "memory": {
+    "files": "笔记",
+    "loading": "正在加载记忆…",
+    "loadFailed": "无法加载记忆：{message}",
+    "previewFailed": "无法读取这条笔记：{message}",
+    "empty": "还没有笔记。",
+    "emptyHint": "Bot 保存在 memory 目录里的笔记会显示在这里。"
   },
   "routine": {
     "empty": "还没有日程。",
@@ -5127,7 +5145,24 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function RealLibrary({ t, bot }) {
+    function RealFiles({ t, bot, kind = 'library' }) {
+      const labels = kind === 'memory'
+        ? {
+          files: 'memory.files',
+          loading: 'memory.loading',
+          loadFailed: 'memory.loadFailed',
+          previewFailed: 'memory.previewFailed',
+          empty: 'memory.empty',
+          emptyHint: 'memory.emptyHint',
+        }
+        : {
+          files: 'library.files',
+          loading: 'library.loading',
+          loadFailed: 'library.loadFailed',
+          previewFailed: 'library.previewFailed',
+          empty: 'library.empty',
+          emptyHint: 'library.emptyHint',
+        }
       const [state, setState] = useState({
         loading: true,
         error: '',
@@ -5150,7 +5185,7 @@ window.__ModuleLoader__.load({
         }))
         void (async () => {
           try {
-            const body = await hostRpc('library.list', { botId: bot.id })
+            const body = await hostRpc(`${kind}.list`, { botId: bot.id })
             if (cancelled) return
             setState((current) => ({
               ...current,
@@ -5173,7 +5208,7 @@ window.__ModuleLoader__.load({
       const open = async (entry) => {
         setState((current) => ({ ...current, previewLoading: true, previewError: '', preview: null }))
         try {
-          const body = await hostRpc('library.read', { botId: bot.id, name: entry.name })
+          const body = await hostRpc(`${kind}.read`, { botId: bot.id, name: entry.name })
           setState((current) => ({ ...current, previewLoading: false, preview: body.file }))
         } catch (error) {
           setState((current) => ({
@@ -5189,17 +5224,17 @@ window.__ModuleLoader__.load({
         previewLoading: false,
         previewError: '',
       }))
-      const kind = state.preview ? libraryKind(state.preview.name) : 'other'
+      const previewKind = state.preview ? libraryKind(state.preview.name) : 'other'
       return h(
         'div',
-        { className: 'rb-sections' },
+        { className: 'rb-sections', 'data-surface': kind },
         h(
           'section',
           { className: 'rb-sec' },
           h(
             'h3',
             null,
-            t('library.files'),
+            t(labels.files),
             h(
               'span',
               { className: 'rb-routine-head' },
@@ -5212,15 +5247,15 @@ window.__ModuleLoader__.load({
               }, t('library.refresh')),
             ),
           ),
-          state.loading ? h('div', { className: 'rb-s', role: 'status' }, t('library.loading')) : null,
+          state.loading ? h('div', { className: 'rb-s', role: 'status' }, t(labels.loading)) : null,
           state.error ? h(
             'div',
             { className: 'rb-s rb-error', role: 'alert' },
-            t('library.loadFailed', { message: state.error }),
+            t(labels.loadFailed, { message: state.error }),
             h('button', { type: 'button', className: 'rb-textbtn', onClick: reload }, t('library.retry')),
           ) : null,
           !state.loading && !state.error && state.entries.length === 0
-            ? h(EmptyBlock, { name: 'library', title: t('library.empty'), hint: t('library.emptyHint') })
+            ? h(EmptyBlock, { name: kind, title: t(labels.empty), hint: t(labels.emptyHint) })
             : null,
           !state.loading && !state.error && state.entries.length > 0
             ? h('div', { role: 'list' }, state.entries.map((entry) => h(
@@ -5239,7 +5274,7 @@ window.__ModuleLoader__.load({
         ),
         state.previewLoading ? h('div', { className: 'rb-s', role: 'status' }, t('library.previewLoading')) : null,
         state.previewError
-          ? h('div', { className: 'rb-s rb-error', role: 'alert' }, t('library.previewFailed', { message: state.previewError }))
+          ? h('div', { className: 'rb-s rb-error', role: 'alert' }, t(labels.previewFailed, { message: state.previewError }))
           : null,
         state.preview ? h(
           'section',
@@ -5250,9 +5285,9 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rb-t' }, state.preview.name),
             h('span', { className: 'rb-library-size' }, formatAttachmentSize(state.preview.size)),
           ),
-          kind === 'image'
+          previewKind === 'image'
             ? h('img', { src: `data:${libraryMime(state.preview.name)};base64,${state.preview.data}`, alt: state.preview.name })
-            : kind === 'text'
+            : previewKind === 'text'
               ? h('pre', null, base64ToText(state.preview.data))
               : h('div', { className: 'rb-s' }, t('library.previewUnavailable')),
           h(
@@ -5263,6 +5298,14 @@ window.__ModuleLoader__.load({
           ),
         ) : null,
       )
+    }
+
+    function RealLibrary({ t, bot }) {
+      return h(RealFiles, { t, bot, kind: 'library' })
+    }
+
+    function RealMemory({ t, bot }) {
+      return h(RealFiles, { t, bot, kind: 'memory' })
     }
 
     function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash, editRequest = null, onEditRequestHandled }) {
@@ -5501,8 +5544,9 @@ window.__ModuleLoader__.load({
           { className: 'rb-tabs', role: 'tablist' },
           h('button', { type: 'button', className: tab === 'activity' ? 'rb-tab rb-active' : 'rb-tab', role: 'tab', 'aria-selected': tab === 'activity' ? 'true' : 'false', onClick: () => onTab('activity') }, t('details.activity')),
           h('button', { type: 'button', className: tab === 'library' ? 'rb-tab rb-active' : 'rb-tab', role: 'tab', 'aria-selected': tab === 'library' ? 'true' : 'false', onClick: () => onTab('library') }, t('details.library')),
+          bot.source === 'real' ? h('button', { type: 'button', className: tab === 'memory' ? 'rb-tab rb-active' : 'rb-tab', role: 'tab', 'aria-selected': tab === 'memory' ? 'true' : 'false', onClick: () => onTab('memory') }, t('details.memory')) : null,
         ),
-        tab !== 'library' ? h(
+        tab !== 'library' && tab !== 'memory' ? h(
           'div',
           { className: 'rb-sections' },
           h(ComputerBlock, {
@@ -5638,7 +5682,7 @@ window.__ModuleLoader__.load({
             ) : null,
           ),
           h(UsageBlock, { t, catalog, low, overview, configured, error: usageError, preview: usagePreview, botUsage: bot.usage }),
-        ) : bot.source === 'real' ? h(RealLibrary, { t, bot }) : h(
+        ) : tab === 'library' ? (bot.source === 'real' ? h(RealLibrary, { t, bot }) : h(
           'div',
           { className: 'rb-sections' },
           bot.library.length ? groups.map(([group, labelKey]) => {
@@ -5656,6 +5700,9 @@ window.__ModuleLoader__.load({
               )),
             )
           }) : h(EmptyBlock, { name: 'library', title: t('library.empty'), hint: t('library.emptyHint') }),
+        )) : bot.source === 'real' ? h(RealMemory, { t, bot }) : h(
+          EmptyBlock,
+          { name: 'memory', title: t('memory.empty'), hint: t('memory.emptyHint') },
         ),
       )
     }

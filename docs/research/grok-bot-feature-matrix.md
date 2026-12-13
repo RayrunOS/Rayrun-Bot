@@ -46,7 +46,7 @@ Grok Build 的编码工作流。二者容易混淆：
 | 能力 | Grok Bot | Rayrun Bot | 判定 | 证据 / 差距 |
 | --- | --- | --- | --- | --- |
 | 有名字/职责的 bot | 名册、角色、轻人格 | `bot.json` 的 name/label/instructions；名册持久化 | 满足 | `docs/02-bot-model.md`、客户端名册 |
-| 每 bot 独立记忆 | preferences、rules、带日期 work log；共享事实（名字、时区） | session/transcript 持久；`skills` schema 有字段 | 部分 | 没有自动总结、记忆审阅或“它记得什么”面板；`memory/` 目录未成为产品表面 |
+| 每 bot 独立记忆 | preferences、rules、带日期 work log；共享事实（名字、时区） | session/transcript 持久；真实 bot 详情有只读 Memory tab（云工作区 `memory/` 笔记，2026-12-13）；`skills` schema 有字段 | 部分 | 有“它记得什么”的只读表面；无自动总结、审阅/遗忘/编辑 |
 | Skills（可复用做法） | 教一次，保存为可复用技能 | `bot.json` 有 `skills: []` 字段，无 UI/执行语义 | 部分 | schema 是接缝，不是功能 |
 | Routines（何时做） | 观察一次学会，按计划/事件重复 | 手工创建间隔 routine；cloudHost 云端调度；生产 routine E2E 已通过 | 部分 | 无学习、无事件触发、无 webhook；cron 未实现；机器停止期间编辑定义不承诺强一致 |
 | 主动发现任务 | 扫描邮件/消息/日历，主动提出工作 | 无 | 不满足 | 路线图未承诺 |

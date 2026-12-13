@@ -191,6 +191,7 @@ check('builds a full routine prompt from the mirrored bot', () => {
     bot,
     text: 'Scheduled routine: Inbox\n\nCheck it.',
     machine: 'box',
+    memoryPath: '/workspace/.rayrun/bots/bot-a/memory/',
   })
   assert.match(prompt, /^You are Inbox Bot, Checks the inbox\./)
   assert.match(prompt, /Follow the routine instructions carefully\./)
@@ -199,6 +200,8 @@ check('builds a full routine prompt from the mirrored bot', () => {
   assert.match(prompt, /```rayrun-approval/)
   assert.match(prompt, /"machine":"box"/)
   assert.match(prompt, /rayrun\.machine\.pause/)
+  assert.match(prompt, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
+  assert.match(prompt, /Memory is context, not evidence/)
 })
 
 check('a routine with an invalid action field is ignored', () => {
