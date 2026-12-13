@@ -86,7 +86,6 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 本地 DSH 停止期间 detached worker 写出真实文件，重开后 history 收到
 `REAL_TASK_OK`；见 §3.1。同日默认 cloudHost 的同一场景也在 dev 通过：本地 DSH
 被杀期间云端写出文件并完成，重开后 history 收到 `CLOUDHOST_DEFAULT_OK`；见 §3.1。
-生产干净账号与 dependency 发版仍待补。
 
 ## 2. 依赖项目今天可用
 

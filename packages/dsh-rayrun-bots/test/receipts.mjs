@@ -15,8 +15,9 @@ const client = readFileSync(path.join(root, 'client.js'), 'utf8')
 function functionSource(name) {
   const start = client.indexOf(`function ${name}(`)
   assert.notEqual(start, -1, `missing ${name}`)
-  const body = client.indexOf('{', start)
-  assert.notEqual(body, -1, `missing body for ${name}`)
+  const signatureEnd = client.indexOf(') {', start)
+  assert.notEqual(signatureEnd, -1, `missing body for ${name}`)
+  const body = signatureEnd + 2
   let depth = 0
   let quote = null
   let escaped = false
@@ -47,6 +48,14 @@ const source = ['receiptTitleOf', 'receiptTimeOf', 'chronological', 'recentRecei
 const { receiptTitleOf, receiptTimeOf, chronological, recentReceipts } = new Function(
   `${source}\nreturn { receiptTitleOf, receiptTimeOf, chronological, recentReceipts }`,
 )()
+const appendSessionError = new Function(
+  'snippetOf', 'uid', 'clock',
+  `${functionSource('appendSessionError')}\nreturn appendSessionError`,
+)(
+  (value) => String(value).slice(0, 48),
+  (prefix) => `${prefix}-test`,
+  () => '12:00',
+)
 
 const checks = []
 const check = (name, fn) => checks.push({ name, fn })
@@ -73,6 +82,28 @@ check('includes failed turns and marks them as failed', () => {
     ],
   })
   assert.deepEqual(receipts.map((receipt) => receipt.stateKey), ['receipt.failed', 'receipt.done'])
+})
+
+check('local errors carry a timestamp', () => {
+  const next = appendSessionError({ messages: [] }, 'failed to send', 'E_SEND')
+  const entry = next.messages.at(-1)
+  assert.equal(entry.kind, 'error')
+  assert.equal(entry.code, 'E_SEND')
+  assert.match(entry.at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+  assert.equal(Number.isNaN(Date.parse(entry.at)), false)
+})
+
+check('an older local error does not displace newer replies', () => {
+  const receipts = recentReceipts({
+    source: 'real',
+    messages: [
+      { kind: 'error', text: 'SEND_FAILED', at: '2026-12-13T08:00:00.000Z' },
+      { kind: 'bot', text: 'OLD', at: '2026-12-13T09:00:00.000Z' },
+      { kind: 'bot', text: 'MIDDLE', at: '2026-12-13T10:00:00.000Z' },
+      { kind: 'bot', text: 'NEWEST', at: '2026-12-13T11:00:00.000Z' },
+    ],
+  })
+  assert.deepEqual(receipts.map((receipt) => receipt.title), ['NEWEST', 'MIDDLE', 'OLD'])
 })
 
 check('strips common Markdown and uses the first non-empty line', () => {

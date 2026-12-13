@@ -2246,6 +2246,7 @@ window.__ModuleLoader__.load({
           {
             id: uid('error'),
             kind: 'error',
+            at: new Date().toISOString(),
             code,
             text: value,
             ...(lastUser === null ? {} : { retryText: lastUser }),
@@ -5757,7 +5758,7 @@ window.__ModuleLoader__.load({
           { 'data-bot-tokens': String(tokens) },
           Number.isFinite(lastTokens) && lastTokens > 0
             ? t('usage.botLine', { last: formatTokens(lastTokens), total: formatTokens(tokens) })
-            : t('usage.botTotal', { tokens: formatTokens(tokens) }),
+            : t('usage.botTotal', { total: formatTokens(tokens) }),
         )
         : null
       if (preview) {
