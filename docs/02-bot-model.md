@@ -259,5 +259,6 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
 - 客户端创建/编辑：[`03-client-design.md`](03-client-design.md)
 - 云端 session/队列：[`04-cloud-host.md`](04-cloud-host.md)
 - 本地状态与镜像：[`06-local-state.md`](06-local-state.md)
+- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（M4，Proposed）
 - 工作分解：[`plans/mvp-plan.md`](plans/mvp-plan.md) B1–B6
 - 决策：[`adr/architecture-decisions.md`](adr/architecture-decisions.md)

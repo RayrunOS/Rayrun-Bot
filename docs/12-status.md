@@ -1635,6 +1635,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `.gitignore` 忽略，且从未进入 git 历史或 npm 包，但仍留在工作区；需轮换并
   移出/删除后才能声称 A11 通过。扫描未打印任何值。
 - IM 通道和服务端推送；浏览器通知已实现（opt-in，页面隐藏时）。
+- M4 Memory/Skills：只读 Memory、Skills 执行与平台 Agent State 契约均未实现；
+  设计见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。
 - CI deploy job **暂时停用**（`if: false`）：2026-11-25 两次真实运行
