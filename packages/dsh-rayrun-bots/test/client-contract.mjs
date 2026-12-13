@@ -219,6 +219,8 @@ const required = [
   'computer.copyFailed',
   'computer.close',
   'usage.liveLine',
+  'usage.botLine',
+  'usage.botTotal',
   'preview.badge',
   'preview.demoBadge',
   'preview.sample',
@@ -616,6 +618,11 @@ assert.match(client, /'data-state': status/)
 assert.equal(client.includes('rb-st rb-st-${status}'), true)
 assert.equal(client.includes("'data-low': low ? 'true' : 'false'"), true)
 assert.equal(client.includes('rb-usage-low'), true)
+assert.match(client, /usage: payload\?\.usage \?\? bot\.usage \?\? null/)
+assert.match(client, /botUsage: bot\.usage/)
+assert.match(client, /'data-bot-tokens': String\(tokens\)/)
+assert.match(client, /usage\.botLine/)
+assert.match(client, /usage\.botTotal/)
 assert.match(client, /function Notice/)
 assert.match(client, /notice\.sleeping/)
 assert.match(client, /!computer \|\| computer === 'live'\) return null/)

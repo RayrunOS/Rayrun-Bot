@@ -309,6 +309,8 @@
     "balanceLine": "余额 {balance} · {hours} 机时",
     "weekLine": "本周 {spend}",
     "liveLine": "来自你的 Rayrun 账号",
+    "botLine": "此 Bot：最近一轮 {last} tokens · 累计 {total}",
+    "botTotal": "此 Bot：累计 {total} tokens",
     "sampleBalance": "¥41.20",
     "sampleHours": "38.4",
     "sampleSpend": "¥6.80"

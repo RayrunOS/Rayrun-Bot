@@ -636,6 +636,7 @@ export function createCloudHost(options = {}) {
     return {
       reply,
       approval: isObject(result?.approval) ? result.approval : null,
+      ...(isObject(result?.usage) ? { usage: result.usage } : {}),
     }
   }
 
@@ -688,16 +689,17 @@ export function createCloudHost(options = {}) {
     return null
   }
 
-  function writeResult(botId, task, reply, bots = [], delegations = [], updates = []) {
+  function writeResult(botId, task, reply, bots = [], delegations = [], updates = [], usage = null) {
     const paths = pathsFor(botId)
     const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
     const mirrored = Array.isArray(delegations) && delegations.length > 0 ? { delegations } : {}
     const changed = Array.isArray(updates) && updates.length > 0 ? { updates } : {}
+    const used = isObject(usage) ? { usage } : {}
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used,
     })
     atomicJson(path.join(paths.results, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used,
     })
     if (task.origin === 'routine') {
       atomicJson(path.join(paths.routineResults, `${task.id}.json`), {
@@ -1155,7 +1157,7 @@ export function createCloudHost(options = {}) {
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
       if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })
-      writeResult(botId, task, reply, result.bots, result.delegations, result.updates)
+      writeResult(botId, task, reply, result.bots, result.delegations, result.updates, result.usage)
       renameSync(file, path.join(paths.done, `${task.id}.json`))
       log('task-done', { botId, taskId: task.id, ms: Date.now() - taskStartedAt })
       writeState()

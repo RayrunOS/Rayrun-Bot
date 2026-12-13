@@ -347,6 +347,8 @@ window.__ModuleLoader__.load({
     "balanceLine": "Balance {balance} · {hours} machine-hours",
     "weekLine": "This week {spend}",
     "liveLine": "Live from your Rayrun account",
+    "botLine": "This bot: {last} tokens last turn · {total} total",
+    "botTotal": "This bot: {total} tokens total",
     "sampleBalance": "¥41.20",
     "sampleHours": "38.4",
     "sampleSpend": "¥6.80"
@@ -960,6 +962,8 @@ window.__ModuleLoader__.load({
     "balanceLine": "余额 {balance} · {hours} 机时",
     "weekLine": "本周 {spend}",
     "liveLine": "来自你的 Rayrun 账号",
+    "botLine": "此 Bot：最近一轮 {last} tokens · 累计 {total}",
+    "botTotal": "此 Bot：累计 {total} tokens",
     "sampleBalance": "¥41.20",
     "sampleHours": "38.4",
     "sampleSpend": "¥6.80"
@@ -1819,6 +1823,7 @@ window.__ModuleLoader__.load({
         routines: realRoutines(routines),
         library: [],
         session: null,
+        usage: null,
         sessionCursor: 0,
         historyLoaded: false,
         working: false,
@@ -2153,6 +2158,7 @@ window.__ModuleLoader__.load({
       return {
         ...bot,
         session,
+        usage: payload?.usage ?? bot.usage ?? null,
         computer: session?.computer ?? bot.computer,
         sessionCursor: Number.isInteger(session?.lastSeq) ? session.lastSeq : bot.sessionCursor,
         historyLoaded: true,
@@ -5535,7 +5541,7 @@ window.__ModuleLoader__.load({
               ),
             ) : null,
           ),
-          h(UsageBlock, { t, catalog, low, overview, configured, error: usageError, preview: usagePreview }),
+          h(UsageBlock, { t, catalog, low, overview, configured, error: usageError, preview: usagePreview, botUsage: bot.usage }),
         ) : bot.source === 'real' ? h(RealLibrary, { t, bot }) : h(
           'div',
           { className: 'rb-sections' },
@@ -5646,7 +5652,19 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function UsageBlock({ t, catalog, low, overview, configured, error, preview }) {
+    function UsageBlock({ t, catalog, low, overview, configured, error, preview, botUsage }) {
+      const tokens = Number(botUsage?.totalTokens)
+      const lastTokens = Number(botUsage?.lastTokens)
+      const formatTokens = (value) => Number(value).toLocaleString()
+      const tokenLine = Number.isFinite(tokens) && tokens > 0
+        ? h(
+          'span',
+          { 'data-bot-tokens': String(tokens) },
+          Number.isFinite(lastTokens) && lastTokens > 0
+            ? t('usage.botLine', { last: formatTokens(lastTokens), total: formatTokens(tokens) })
+            : t('usage.botTotal', { tokens: formatTokens(tokens) }),
+        )
+        : null
       if (preview) {
         const balance = t('usage.sampleBalance')
         const hours = t('usage.sampleHours')
@@ -5661,6 +5679,7 @@ window.__ModuleLoader__.load({
             h('span', { className: low ? 'rb-usage-low' : '' }, lineParts(lookup(catalog, 'usage.balanceLine'), { balance, hours }, new Set(['balance']))),
             h('span', null, lineParts(lookup(catalog, 'usage.weekLine'), { spend }, new Set(['spend']))),
             low ? h('span', { className: 'rb-low' }, t('cost.low')) : null,
+            tokenLine,
           ),
         )
       }
@@ -5676,6 +5695,7 @@ window.__ModuleLoader__.load({
             { className: 'rb-usage', 'data-low': low ? 'true' : 'false' },
             h('span', { className: low ? 'rb-usage-low' : '' }, lineParts(lookup(catalog, 'usage.balanceLine'), { balance, hours: Number.isFinite(hours) ? hours.toFixed(1) : '—' }, new Set(['balance']))),
             h('span', null, t('usage.liveLine')),
+            tokenLine,
             low ? h('span', { className: 'rb-low' }, t('cost.low')) : null,
           ),
         )
@@ -5694,6 +5714,7 @@ window.__ModuleLoader__.load({
             h('summary', null, t('chat.errorDetails')),
             h('code', null, error),
           ) : null,
+          tokenLine,
         ),
       )
     }

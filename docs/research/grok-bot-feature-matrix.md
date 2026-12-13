@@ -51,7 +51,7 @@ Grok Build 的编码工作流。二者容易混淆：
 | Routines（何时做） | 观察一次学会，按计划/事件重复 | 手工创建间隔 routine；cloudHost 云端调度；生产 routine E2E 已通过 | 部分 | 无学习、无事件触发、无 webhook；cron 未实现；机器停止期间编辑定义不承诺强一致 |
 | 主动发现任务 | 扫描邮件/消息/日历，主动提出工作 | 无 | 不满足 | 路线图未承诺 |
 | 结果 receipt | 结果、产物、成本、需要你做什么 | transcript 有回复；真实 bot 详情有 Recent（transcript 最近 3 条回复，摘要/完成/时间）和 Library tab（云工作区 `library/` 产物，文本/图片预览/下载） | 部分 | Recent 2026-12-13、Library 2026-12-02 live；无统一 receipt/待办汇总，按 bot 花费未归因 |
-| 每 bot 成本 | 计划内配额/用量 | 余额/机时可见；按 bot 花费未归因 | 部分 | A10 成本栏 Pass；归因缺口登记在 `docs/12-status.md` §4 |
+| 每 bot 成本 | 计划内配额/用量 | 余额/机时可见；DSH 普通 turn 的 token usage 已按 bot 记录并显示；委派链未聚合，货币花费未归因 | 部分 | token usage 2026-12-13；A10 成本栏 Pass；货币归因缺口登记在 `docs/12-status.md` §4 |
 
 ### 2.3 协作
 
@@ -108,9 +108,9 @@ Grok Build 的编码工作流。二者容易混淆：
 
 ### 4.1 应该补齐的
 
-1. **完整 receipt + 记忆/技能真实表面**：Recent 与 Library 已提供最近回复和产物
-   查看；还缺“做了什么、花了多少、还需要我做什么”的统一视图，以及可审阅、可遗忘
-   的记忆。这比再加一个聊天按钮更接近“AI 同事”。
+1. **完整 receipt + 记忆/技能真实表面**：Recent、Library 与 token 用量已提供最近
+   回复、产物和 token 花费；还缺货币成本、“还需要我做什么”的统一视图，以及可审阅、
+   可遗忘的记忆。这比再加一个聊天按钮更接近“AI 同事”。
 2. **Routines 的学习与事件触发**：先做“观察一次 → 保存为 routine”，再做 webhook/
    邮件触发；不要先做 cron 表达式。
 3. **在现有 primary→worker 委派上补交接**：用共享 workspace 的 handoff 文件 +

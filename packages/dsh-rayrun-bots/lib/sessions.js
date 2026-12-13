@@ -25,6 +25,7 @@ import { ATTACHMENT_ID, ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_FILES, removeAttach
 import { ERROR_CODES } from './errors.js'
 import { writeJsonAtomic } from './local-store.js'
 import { ROUTINE_SYNTHETIC_SEQ_BASE, readRoutineResults } from './routine-results.js'
+import { normalizeUsage, usageTotal } from './usage.js'
 
 export const SESSION_SCHEMA_VERSION = 1
 export const MESSAGE_MAX_BYTES = 16 * 1024
@@ -138,6 +139,19 @@ function originOf(value, field) {
   return value
 }
 
+/** Sum usage across the whole transcript, not just the requested page. */
+function summarizeUsage(messages) {
+  let totalTokens = 0
+  let lastTokens = null
+  for (const message of messages) {
+    if (message.role !== 'bot' || message.usage === undefined) continue
+    const total = usageTotal(message.usage)
+    totalTokens += total
+    lastTokens = total
+  }
+  return { totalTokens, lastTokens }
+}
+
 function validateMessage(value) {
   if (!isObject(value)) fail('A transcript message must be a JSON object.')
   if (!Number.isInteger(value.seq) || value.seq < 1) fail('message.seq must be a positive integer.')
@@ -199,6 +213,12 @@ function validateMessage(value) {
       fail('message.delegationId is invalid.')
     }
     message.delegationId = value.delegationId
+  }
+  if (value.usage !== undefined) {
+    if (value.role !== 'bot') fail('Only a bot message may carry usage.')
+    const usage = normalizeUsage(value.usage)
+    if (usage === null) fail('message.usage is invalid.')
+    message.usage = usage
   }
   return message
 }
@@ -454,7 +474,11 @@ export function openSessionStore(stateRoot) {
     const session = load(botId)
     const routine = routineMessages(root, botId)
     if (session === null) {
-      return { session: null, messages: pageMessages(routine, { after, limit, tail }) }
+      return {
+        session: null,
+        messages: pageMessages(routine, { after, limit, tail }),
+        usage: summarizeUsage(routine),
+      }
     }
     const local = readTranscript(root, botId)
     const last = local.length === 0 ? 0 : local[local.length - 1].seq
@@ -467,6 +491,7 @@ export function openSessionStore(stateRoot) {
     return {
       session: publicSession(session),
       messages: pageMessages(all, { after, limit, tail }),
+      usage: summarizeUsage(all),
     }
   }
 
@@ -556,17 +581,19 @@ export function openSessionStore(stateRoot) {
     return { session: publicSession(next), item }
   }
 
-  function complete(id, text, { now = Date.now(), notices } = {}) {
+  function complete(id, text, { now = Date.now(), notices, usage } = {}) {
     const botId = assertBotId(id)
     const session = load(botId)
     if (session === null) fail(`session for ${botId} disappeared before the reply was written.`)
     const at = isoNow(now)
+    const cleanUsage = usage === undefined ? null : normalizeUsage(usage)
     const message = {
       seq: session.lastSeq + 1,
       at,
       role: 'bot',
       text: textOf(text),
       ...(notices === undefined ? {} : { notices }),
+      ...(cleanUsage === null ? {} : { usage: cleanUsage }),
     }
     appendMessage(root, botId, message)
     const next = {
@@ -675,12 +702,12 @@ export function openSessionStore(stateRoot) {
   }
 
   /** Complete a detached turn only if it is still the session's current task. */
-  function finishDetached(id, taskId, text, { now = Date.now(), notices } = {}) {
+  function finishDetached(id, taskId, text, { now = Date.now(), notices, usage } = {}) {
     const botId = assertBotId(id)
     const session = load(botId)
     if (session === null) fail(`session for ${botId} disappeared before the detached result arrived.`)
     if (session.detached === undefined || session.detached.taskId !== taskId) return null
-    return complete(botId, text, { now, notices })
+    return complete(botId, text, { now, notices, usage })
   }
 
   /** Fail a detached turn only if it is still the session's current task. */
@@ -971,7 +998,7 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
           error.code = ERROR_CODES.internal
           throw error
         }
-        store.complete(botId, reply.text)
+        store.complete(botId, reply.text, reply.usage === undefined ? {} : { usage: reply.usage })
       } catch (error) {
         try {
           store.failTurn(botId, error)
@@ -1121,7 +1148,10 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
             }
           }
         }
-        const finished = store.finishDetached(botId, taskId, collected.text, notices.length === 0 ? {} : { notices })
+        const finished = store.finishDetached(botId, taskId, collected.text, {
+          ...(notices.length === 0 ? {} : { notices }),
+          ...(collected.usage === undefined ? {} : { usage: collected.usage }),
+        })
         stop()
         if (finished !== null) kick(botId)
       } catch (error) {

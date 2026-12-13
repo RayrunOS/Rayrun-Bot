@@ -451,6 +451,17 @@ check('status stays running until the outbox exists, then collect returns the re
   assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply' })
 })
 
+check('collect carries normalized token usage and drops malformed usage', async () => {
+  const { root, runtime, files } = setup()
+  const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const outbox = `.rayrun/bots/${bot.id}/outbox/${started.taskId}.json`
+  const usage = { inputTokens: 5, outputTokens: 2, totalTokens: 7 }
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'host reply', usage }))
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply', usage })
+  files.set(outbox, JSON.stringify({ taskId: started.taskId, reply: 'host reply', usage: { totalTokens: 7 } }))
+  assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply' })
+})
+
 check('status and collect carry delegation progress from a running outbox', async () => {
   const { root, runtime, files } = setup()
   const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })

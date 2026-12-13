@@ -72,6 +72,15 @@ check('processes one task and writes per-bot transcript, outbox and global state
   assert.equal(state.bots[0].botId, 'bot-a')
 })
 
+check('writes token usage from the agent to the outbox and results', async () => {
+  const usage = { inputTokens: 5, outputTokens: 2, totalTokens: 7 }
+  const { host } = makeHost({ agent: async () => ({ text: 'done', usage }) })
+  inbox(host, 'bot-a', '0001.json', { id: 'u1', text: 'hello' })
+  await host.processNext()
+  assert.deepEqual(readJson(path.join(host.pathsFor('bot-a').outbox, 'u1.json')).usage, usage)
+  assert.deepEqual(readJson(path.join(host.pathsFor('bot-a').results, 'u1.json')).usage, usage)
+})
+
 check('turns agent events into display-only phase progress', async () => {
   const seen = []
   const { host } = makeHost({

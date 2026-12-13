@@ -309,6 +309,8 @@
     "balanceLine": "Balance {balance} · {hours} machine-hours",
     "weekLine": "This week {spend}",
     "liveLine": "Live from your Rayrun account",
+    "botLine": "This bot: {last} tokens last turn · {total} total",
+    "botTotal": "This bot: {total} tokens total",
     "sampleBalance": "¥41.20",
     "sampleHours": "38.4",
     "sampleSpend": "¥6.80"

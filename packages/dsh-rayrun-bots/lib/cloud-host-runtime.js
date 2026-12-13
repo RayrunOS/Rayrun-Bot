@@ -26,6 +26,7 @@ import { buildPrompt } from './rayrun-runtime.js'
 import { createRayrunRpc, dependencyFailure, rayrunFailure } from './rayrun-rpc.js'
 import { createRuntimeRpc } from './runtime-rpc.js'
 import { RUNTIME_CONTRACT_VERSION } from './runtime.js'
+import { normalizeUsage } from './usage.js'
 
 const TASK_TIMEOUT_SECONDS = 900
 const HOST_READY_ATTEMPTS = 30
@@ -672,8 +673,10 @@ export function createCloudHostRuntime({
           throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid teammate update request.')
         }
       }
+      const usage = normalizeUsage(value.usage)
       return {
         text: value.reply,
+        ...(usage === null ? {} : { usage }),
         ...(value.bots === undefined ? {} : { bots: value.bots }),
         ...(value.updates === undefined ? {} : { updates: value.updates }),
         ...(value.delegations === undefined ? {} : { delegations: value.delegations }),

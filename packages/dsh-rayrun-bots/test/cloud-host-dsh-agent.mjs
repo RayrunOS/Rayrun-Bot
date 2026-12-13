@@ -84,6 +84,12 @@ check('runs the first task without a session id and returns the final message', 
   assert.equal(run.dshHome, path.join(root, 'dsh'))
 })
 
+check('returns token usage from the last event that reports it', async () => {
+  const { agent } = setup()
+  const result = await agent.run({ text: 'usage' })
+  assert.deepEqual(result.usage, { totalTokens: 7 })
+})
+
 check('passes the persisted session id on the next task', async () => {
   const { log, agent } = setup()
   await agent.run({ text: 'first task' })

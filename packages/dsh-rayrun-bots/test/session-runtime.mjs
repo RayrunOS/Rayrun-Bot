@@ -72,6 +72,35 @@ check('a send persists the user message and the fake reply, then returns to idle
   assert.deepEqual(messages.map((message) => [message.role, message.text]), [['user', 'ping'], ['bot', 'pong']])
 })
 
+check('token usage is persisted and summarized across the transcript', async () => {
+  const { bot, runner } = setup(async ({ text }) => ({
+    text: `reply:${text}`,
+    usage: text === 'first'
+      ? { inputTokens: 5, outputTokens: 2, totalTokens: 7 }
+      : { inputTokens: 3, outputTokens: 1, cacheReadTokens: 2 },
+  }))
+  runner.send(bot.id, 'first')
+  await runner.settled(bot.id)
+  const first = runner.history(bot.id)
+  assert.deepEqual(first.messages[1].usage, { inputTokens: 5, outputTokens: 2, totalTokens: 7 })
+  assert.deepEqual(first.usage, { totalTokens: 7, lastTokens: 7 })
+
+  runner.send(bot.id, 'second')
+  await runner.settled(bot.id)
+  const second = runner.history(bot.id)
+  assert.deepEqual(second.messages[3].usage, { inputTokens: 3, outputTokens: 1, cacheReadTokens: 2 })
+  assert.deepEqual(second.usage, { totalTokens: 13, lastTokens: 6 })
+})
+
+check('malformed runtime usage is dropped instead of failing the turn', async () => {
+  const { bot, runner } = setup(async () => ({ text: 'pong', usage: { totalTokens: 7 } }))
+  runner.send(bot.id, 'ping')
+  await runner.settled(bot.id)
+  const history = runner.history(bot.id)
+  assert.equal(history.messages[1].usage, undefined)
+  assert.deepEqual(history.usage, { totalTokens: 0, lastTokens: null })
+})
+
 check('a routine origin is persisted and passed to the runtime', async () => {
   let seen
   const { bot, runner } = setup(async (input) => {
@@ -570,7 +599,14 @@ check('a detached turn drains a queued turn in order', async () => {
       },
       async collect({ detached }) {
         const task = tasks.find((item) => item.taskId === detached.taskId)
-        return task?.done ? { text: `reply:${task.text}` } : { running: true }
+        return task?.done
+          ? {
+            text: `reply:${task.text}`,
+            usage: task.text === 'first'
+              ? { inputTokens: 1, outputTokens: 1 }
+              : { inputTokens: 3, outputTokens: 1 },
+          }
+          : { running: true }
       },
     },
     getBot: bots.get,
@@ -594,10 +630,10 @@ check('a detached turn drains a queued turn in order', async () => {
   await runner.settled(bot.id)
 
   assert.equal(runner.status(bot.id).state, 'idle')
-  assert.deepEqual(
-    runner.history(bot.id).messages.map((message) => message.text),
-    ['first', 'second', 'reply:first', 'reply:second'],
-  )
+  const history = runner.history(bot.id)
+  assert.deepEqual(history.messages.map((message) => message.text), ['first', 'second', 'reply:first', 'reply:second'])
+  assert.deepEqual(history.messages[3].usage, { inputTokens: 3, outputTokens: 1 })
+  assert.deepEqual(history.usage, { totalTokens: 6, lastTokens: 4 })
   runner.close()
 })
 
