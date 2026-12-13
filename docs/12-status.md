@@ -1657,7 +1657,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 ## 7. v0.1 路径
 
 从 npm 安装 → 登录 Rayrun → 创建第一个 bot → 批准它的第一个受限动作。退出标准见
-[`plans/roadmap.md`](plans/roadmap.md)。这条路径尚未打通；当前可运行的部分见
+[`plans/roadmap.md`](plans/roadmap.md)。这条路径已分段跑通：2026-11-25 干净 npm 安装
+完成生产两 bot 单 host 与审批 Deny/Allow，2026-11-28 生产零机器账号完成页面建机、
+首轮与合盖续接；v0.1 尚未退出，剩余是 A11 key 轮换、稳定版决策和更广审批动作集。
+当前可运行的部分见
 [`09-deployment.md`](09-deployment.md)。
 
 ## 8. 维护规则
