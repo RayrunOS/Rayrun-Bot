@@ -290,7 +290,7 @@ ADR-019（2026-11-23）把凭据/执行器在本地动作的审批权威移到**
 | --- | --- | --- | --- |
 | 代码与 workspace | 用户的 checkout | `/workspace` 的副本 | push 校验两侧 hash；pull 落 `.dsh/incoming/`，不自动应用；用户合并 |
 | Bot 定义（`bot.json`） | 本地用户意图 | 机器上的副本 | 本地意图赢；云端应用后返回 revision；离线时留在本地 outbox（ADR-002） |
-| 运行态：session、memory、transcript | 云电脑 | 活的 session、profile/memory 目录 | 本地只读镜像；拉回用于审查与恢复 |
+| 运行态：session、memory、transcript | 云电脑 | 活的 session、profile/memory 目录 | session/transcript 本地只读镜像、拉回用于审查与恢复；memory 不镜像，host 通过 `memory.list/read` 按需只读 |
 | 队列 | 云端负责状态，本地负责新工作 | `queue/inbox/`、`queue/state/` | 每个文件一个写者；不做共享 JSONL 追加（ADR-003） |
 | 审批请求 | 本地 host 生成（提案来自不可信云端） | 本地 `approvals/req-<id>.json` | 提案不是授权；本地重新校验并绑定 actionHash（ADR-019） |
 | 审批决定 / 执行 claim | 本地控制面 / 本地 executor | 本地 `res-<id>.json` / `exec-<id>.json` | 只在本地；每个 id 一个决定/claim；agent 写不到 |

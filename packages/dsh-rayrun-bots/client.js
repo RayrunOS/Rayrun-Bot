@@ -242,17 +242,19 @@ window.__ModuleLoader__.load({
     "week": "This week",
     "older": "Older",
     "files": "Files",
-    "refresh": "Refresh",
     "loading": "Loading the library…",
     "loadFailed": "Could not load the library: {message}",
-    "retry": "Retry",
-    "previewLoading": "Loading the file…",
     "previewFailed": "Could not load this file: {message}",
-    "previewUnavailable": "Preview is not available for this file type. Download it to open.",
-    "download": "Download",
-    "close": "Close",
     "empty": "No artifacts yet.",
     "emptyHint": "Files your bot saves in its library folder show up here."
+  },
+  "files": {
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "previewLoading": "Loading the file…",
+    "previewUnavailable": "Preview is not available for this file type. Download it to open.",
+    "download": "Download",
+    "close": "Close"
   },
   "memory": {
     "files": "Notes",
@@ -873,17 +875,19 @@ window.__ModuleLoader__.load({
     "week": "本周",
     "older": "更早",
     "files": "文件",
-    "refresh": "刷新",
     "loading": "正在加载资料库…",
     "loadFailed": "无法加载资料库：{message}",
-    "retry": "重试",
-    "previewLoading": "正在加载文件…",
     "previewFailed": "无法加载文件：{message}",
-    "previewUnavailable": "此文件类型不支持预览，请下载后打开。",
-    "download": "下载",
-    "close": "关闭",
     "empty": "还没有产物。",
     "emptyHint": "Bot 保存到资料库目录的文件会显示在这里。"
+  },
+  "files": {
+    "refresh": "刷新",
+    "retry": "重试",
+    "previewLoading": "正在加载文件…",
+    "previewUnavailable": "此文件类型不支持预览，请下载后打开。",
+    "download": "下载",
+    "close": "关闭"
   },
   "memory": {
     "files": "笔记",
@@ -5244,7 +5248,7 @@ window.__ModuleLoader__.load({
                 className: 'rb-textbtn',
                 disabled: state.loading,
                 onClick: reload,
-              }, t('library.refresh')),
+              }, t('files.refresh')),
             ),
           ),
           state.loading ? h('div', { className: 'rb-s', role: 'status' }, t(labels.loading)) : null,
@@ -5252,7 +5256,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'rb-s rb-error', role: 'alert' },
             t(labels.loadFailed, { message: state.error }),
-            h('button', { type: 'button', className: 'rb-textbtn', onClick: reload }, t('library.retry')),
+            h('button', { type: 'button', className: 'rb-textbtn', onClick: reload }, t('files.retry')),
           ) : null,
           !state.loading && !state.error && state.entries.length === 0
             ? h(EmptyBlock, { name: kind, title: t(labels.empty), hint: t(labels.emptyHint) })
@@ -5272,7 +5276,7 @@ window.__ModuleLoader__.load({
             )))
             : null,
         ),
-        state.previewLoading ? h('div', { className: 'rb-s', role: 'status' }, t('library.previewLoading')) : null,
+        state.previewLoading ? h('div', { className: 'rb-s', role: 'status' }, t('files.previewLoading')) : null,
         state.previewError
           ? h('div', { className: 'rb-s rb-error', role: 'alert' }, t(labels.previewFailed, { message: state.previewError }))
           : null,
@@ -5289,12 +5293,12 @@ window.__ModuleLoader__.load({
             ? h('img', { src: `data:${libraryMime(state.preview.name)};base64,${state.preview.data}`, alt: state.preview.name })
             : previewKind === 'text'
               ? h('pre', null, base64ToText(state.preview.data))
-              : h('div', { className: 'rb-s' }, t('library.previewUnavailable')),
+              : h('div', { className: 'rb-s' }, t('files.previewUnavailable')),
           h(
             'div',
             { className: 'rb-library-actions' },
-            h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: close }, t('library.close')),
-            h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('library.download')),
+            h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: close }, t('files.close')),
+            h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('files.download')),
           ),
         ) : null,
       )

@@ -142,7 +142,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `rayrun-runtime` 14/14、`cloud-host-routines` 9/9、全量 `npm test` 57/57。本地
   临时 `DSH_HOME` 的真实 bot 显示 Memory tab；无 Rayrun 连接时显示 `E_TOKEN_REQUIRED`
   可执行错误且不崩。fake `rayrun_files` 的 list/read 成功路径由单测覆盖；**未做真实
-  云电脑 Memory E2E**。截图 `/tmp/bot/m4-memory-error.png`（临时文件，不入库）。
+  云电脑 Memory E2E**。截图 `/tmp/bot/memory-error.png`（临时文件，不入库）。
 - 通知/check-in（2026-12-13，client + 页面 smoke）：Bots 标题在未读/待处理时显示
   `(n) Rayrun Bot`；Settings → 外观新增“桌面通知”，只在用户点击后请求浏览器权限，
   且仅在 `document.hidden`、权限为 granted 时，对 turn 完成和新审批发送
@@ -168,7 +168,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `receipt.done`/`receipt.failed` 和日期时间；示例 bot 继续使用脚本化 receipts。
   合并历史与本地乐观消息后按时间排序，避免本地消息在前、旧历史在后导致 Recent
   顺序错误。未新增 host RPC 或存储字段；新增 `receipt.failed` 文案。
-  验证：`receipts` 6/6（提取并执行 `client.js` 的 `recentReceipts`/`chronological`，
+  验证：`receipts` 8/8（提取并执行 `client.js` 的 `recentReceipts`/`chronological`，
   覆盖乱序、失败行、Markdown、日期与非法时间）、`client-contract` 源码契约检查、
   `locale-audit` 544 keys、全量 `npm test` 56/56。本地临时 `DSH_HOME` 页面 smoke
   （截图 `/tmp/bot/m1-recent.png`，临时文件，不入库）仅作人工观察，不作为可复核
