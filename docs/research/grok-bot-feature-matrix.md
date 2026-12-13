@@ -81,7 +81,7 @@ Grok Build 的编码工作流。二者容易混淆：
 | 能力 | Grok Bot | Rayrun Bot | 判定 | 证据 / 差距 |
 | --- | --- | --- | --- | --- |
 | 移动端/桌面 App | macOS/Windows/iPhone 首发；Linux/Android 说法冲突 | Windows Electron 壳（ADR-024）+ NSIS 安装器原型；真实账号向导/审批 Deny/Allow、自签名安装、更新/回滚已在 Windows VM 验证；无移动端 | 部分 | `apps/rayrun-bot-desktop/`；未发布、CA 证书未配置；移动端由 v0.2 IM 部分替代 |
-| 通知/check-in | App 推送、IM、群聊 | 列表 attention 点/未读；无推送；v0.2 IM | 部分 | 浏览器内可见；后端完成无主动通知 |
+| 通知/check-in | App 推送、IM、群聊 | 列表 attention 点/未读；标题栏 `(n)`；页面隐藏时可选浏览器通知 | 部分 | 通知 2026-12-13；仍无服务端推送/IM/移动端 |
 | 安装/首次运行 | 下载 App/登录 | 两个 DSH 插件；App Windows 便携/NSIS 原型；零机器 + 页面建机 30.8s、npm 产物复验 34.8s | 部分 | A1/A12；三分钟门已关闭；安装包未发布、未签名 |
 | API/MCP/集成 | MCP、API 工具、企业集成 | DSH 工具面；不是 Bots 产品化集成 | 部分 | 取决于 DSH/云电脑工具，未做成产品矩阵 |
 | 定价/账号 | 订阅/席位；托管控制面 | BYO Rayrun + DeepSeek；无项目方控制面 | 不同路线 | 这是产品定位，不是缺口 |
@@ -117,7 +117,8 @@ Grok Build 的编码工作流。二者容易混淆：
    交接卡，不做群聊服务；primary 只做 check-in，不造调度平台。
 4. **用户级 Vault/Secure Form**：如果产品要继续“替你登录、替你填表”，必须在
    Bots 侧有 write-only 凭据界面；否则不要承诺无 API 系统自动化。
-5. **通知/移动**：v0.2 的 IM 审批是正确的最小路径；原生 App 不是 v0.2 目标。
+5. **通知/移动**：浏览器通知已作为 opt-in 最小路径；v0.2 的 IM 审批仍是远程审批
+   目标；原生 App 不是 v0.2 目标。
 6. **持久浏览器 profile**：依赖 Rayrun 平台；没有它，老系统自动化只能是半成品。
 
 ### 4.2 不应该复制的

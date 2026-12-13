@@ -133,6 +133,15 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- 通知/check-in（2026-12-13，client + 页面 smoke）：Bots 标题在未读/待处理时显示
+  `(n) Rayrun Bot`；Settings → 外观新增“桌面通知”，只在用户点击后请求浏览器权限，
+  且仅在 `document.hidden`、权限为 granted 时，对 turn 完成和新审批发送
+  `Notification`。无服务端推送、IM、自动权限请求或遥测。验证：`client-contract`
+  （标题、权限门、hidden 门、无 localStorage）、`locale-audit` 543 keys、全量
+  `npm test` 55/55；本地临时 `DSH_HOME` 未读 bot 标题为 `(1) Rayrun Bot`，
+  Settings 显示通知开关；headless Chromium 请求权限返回 denied，页面正确显示
+  “已被浏览器阻止”，因此实际 OS 通知弹出未在 headless 验证，需可见浏览器手工确认。
+  截图 `/tmp/bot/m3-notifications.png`（临时文件，不入库）。
 - 每 bot token 用量（2026-12-13，cloud host + runtime + session + client）：
   DSH `turn_end.usage` 经 cloud host outbox/results、`rayrun_files` collect 进入本地
   transcript；`session.history` 返回最近一轮/累计 token 汇总，详情用量块对真实 bot
@@ -1622,7 +1631,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `dp-code.key`（35 B，`sk-` 前缀）和 `rayrun-dev.key`（87 B）。两者被
   `.gitignore` 忽略，且从未进入 git 历史或 npm 包，但仍留在工作区；需轮换并
   移出/删除后才能声称 A11 通过。扫描未打印任何值。
-- IM 通道。
+- IM 通道和服务端推送；浏览器通知已实现（opt-in，页面隐藏时）。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。
 - CI deploy job **暂时停用**（`if: false`）：2026-11-25 两次真实运行

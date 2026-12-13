@@ -266,6 +266,12 @@ const required = [
   'settings.usageConnect',
   'settings.usageFailed',
   'settings.usageFailedShort',
+  'settings.notifications',
+  'settings.notificationsHint',
+  'settings.notificationsEnable',
+  'settings.notificationsOn',
+  'settings.notificationsDenied',
+  'settings.notificationsUnsupported',
   'settings.computer',
   'settings.computerHint',
   'settings.computerCurrent',
@@ -487,7 +493,14 @@ assert.match(client, /disabled: updateBusy/)
 assert.equal(client.includes('settings.idle'), false)
 assert.equal(client.includes('settings.notify'), false)
 assert.equal(client.includes('state.settings.idle'), false)
-assert.equal(client.includes('state.settings.notifications'), false)
+// Notifications are opt-in and only fire while the page is hidden.
+assert.equal(client.includes('state.settings.notifications'), true)
+assert.match(client, /new Notification\(title, \{ body:/)
+assert.match(client, /Notification\.permission !== 'granted'/)
+assert.match(client, /document\.hidden/)
+assert.match(client, /Notification\.requestPermission\(\)/)
+assert.match(client, /document\.title = attentionCount > 0 \?/)
+assert.match(client, /notificationsRef\.current = state\.settings\.notifications === true/)
 assert.match(client, /modelKey/)
 assert.match(client, /disabled: machineBusy \|\| !computerName\.trim\(\)/)
 // Creating a billable computer needs an explicit second step; Cancel leaves
@@ -687,7 +700,7 @@ assert.doesNotMatch(client, /hostRpc\('bots\.update', \{ id: [^,]+,\s*path:/)
 assert.equal(client.includes("t('details.workspace')"), true)
 assert.equal(client.includes("t('workspace.bind')"), true)
 assert.equal(client.includes("t('workspace.stale')"), true)
-assert.match(client, /document\.title = 'Rayrun Bot'/)
+assert.match(client, /document\.title = attentionCount > 0 \?/)
 assert.match(client, /className: 'rb-preview-pill'/)
 assert.equal(client.includes('rb-btn rb-ghost rb-back'), true)
 assert.equal(client.includes("'aria-label': t('setup.back')"), true)

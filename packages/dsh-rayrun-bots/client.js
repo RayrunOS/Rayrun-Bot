@@ -510,6 +510,12 @@ window.__ModuleLoader__.load({
     "lowBalanceHint": "Show a notice when the balance drops below this. This session only.",
     "language": "Language",
     "languageHint": "Chinese is primary; English is available.",
+    "notifications": "Desktop notifications",
+    "notificationsHint": "Show a notification when a bot finishes or needs approval while this page is hidden. This session only.",
+    "notificationsEnable": "Enable",
+    "notificationsOn": "Enabled",
+    "notificationsDenied": "Blocked by your browser",
+    "notificationsUnsupported": "Not available here",
     "langEn": "English",
     "langZh": "简体中文",
     "updates": "Updates",
@@ -1125,6 +1131,12 @@ window.__ModuleLoader__.load({
     "lowBalanceHint": "余额低于该值时显示提示。仅本次会话。",
     "language": "语言",
     "languageHint": "以简体中文为主，可切换 English。",
+    "notifications": "桌面通知",
+    "notificationsHint": "页面隐藏时，Bot 完成一轮任务或需要审批会发送桌面通知。仅本次会话。",
+    "notificationsEnable": "启用",
+    "notificationsOn": "已启用",
+    "notificationsDenied": "已被浏览器阻止",
+    "notificationsUnsupported": "当前环境不支持",
     "langEn": "English",
     "langZh": "简体中文",
     "updates": "更新",
@@ -2443,6 +2455,7 @@ window.__ModuleLoader__.load({
         settings: {
           lowBalance: '10',
           lang: null,
+          notifications: false,
         },
         bots: FIRST_RUN_PREVIEW ? [] : DEMO_PREVIEW ? demoBots() : [],
       }
@@ -2827,12 +2840,17 @@ window.__ModuleLoader__.load({
       const [desktop, setDesktop] = useState(null)
       const dshLang = useDshLang(ctx)
       const lang = resolveLang(dshLang, state.settings.lang)
+      const attentionCount = state.bots.filter((bot) => (
+        !bot.archived && (bot.attention === 'needs' || bot.attention === 'unread' || bot.unread)
+      )).length
 
       useEffect(() => {
         const previous = document.title
-        document.title = 'Rayrun Bot'
         return () => { document.title = previous }
       }, [])
+      useEffect(() => {
+        document.title = attentionCount > 0 ? `(${attentionCount}) Rayrun Bot` : 'Rayrun Bot'
+      }, [attentionCount])
       const t = makeT(lang === 'zh' ? ZH : EN)
       const frameRef = useRef(null)
       const searchRef = useRef(null)
@@ -2846,7 +2864,12 @@ window.__ModuleLoader__.load({
       const returnFocusRef = useRef(null)
       const contextTriggerRef = useRef(null)
       const seenApprovals = useRef(new Set())
+      const notificationsRef = useRef(false)
       const width = useContainerWidth(frameRef)
+
+      useEffect(() => {
+        notificationsRef.current = state.settings.notifications === true
+      }, [state.settings.notifications])
 
       useEffect(() => {
         const frame = frameRef.current
@@ -2916,12 +2939,20 @@ window.__ModuleLoader__.load({
         const pending = []
         for (const bot of state.bots) {
           for (const approval of Object.values(bot.approvals ?? {})) {
-            if (approval.state === 'pending' && !seenApprovals.current.has(approval.id)) pending.push(approval)
+            if (approval.state === 'pending' && !seenApprovals.current.has(approval.id)) {
+              pending.push({ approval, bot })
+            }
             seenApprovals.current.add(approval.id)
           }
         }
         if (pending.length) {
           setState((current) => ({ ...current, live: t('approval.newPending', { count: pending.length }) }))
+          const first = pending[0]
+          notifyUser(
+            botName(first.bot, t),
+            t('approval.newPending', { count: pending.length }),
+            `approvals-${first.approval.id}`,
+          )
         }
       }, [state.bots])
 
@@ -3115,6 +3146,17 @@ window.__ModuleLoader__.load({
         }))
       }
 
+      const notifyUser = (title, body, tag) => {
+        if (!notificationsRef.current || state.demo) return
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+        if (!document.hidden) return
+        try {
+          new Notification(title, { body: String(body || '').slice(0, 180), tag })
+        } catch {
+          // Notifications are best-effort; never fail a turn or approval.
+        }
+      }
+
       const startPolling = (botId, after) => {
         if (sessionPolls.current.has(botId)) return
         const record = { cancelled: false, timer: null, startedAt: Date.now() }
@@ -3145,6 +3187,12 @@ window.__ModuleLoader__.load({
             }))
             if (lastBot?.text) {
               setState((current) => ({ ...current, live: String(lastBot.text).slice(0, 200) }))
+              const actor = state.bots.find((bot) => bot.id === botId)
+              notifyUser(
+                actor ? botName(actor, t) : botId,
+                snippetOf(lastBot.text),
+                `turn-${botId}-${lastBot.seq}`,
+              )
             }
             if (sessionWorking(session)) {
               record.timer = setTimeout(tick, SESSION_POLL_MS)
@@ -6524,6 +6572,10 @@ window.__ModuleLoader__.load({
       const [updateBusy, setUpdateBusy] = useState(false)
       const [updateError, setUpdateError] = useState('')
       const [updateCopy, setUpdateCopy] = useState('')
+      const [notifyStatus, setNotifyStatus] = useState(() => {
+        if (typeof Notification === 'undefined') return 'unsupported'
+        return Notification.permission
+      })
       useEffect(() => {
         let cancelled = false
         void (async () => {
@@ -6575,6 +6627,28 @@ window.__ModuleLoader__.load({
         } catch {
           setUpdateCopy('failed')
         }
+      }
+      const notificationsOn = state.settings.notifications === true
+      const notificationsBlocked = notifyStatus === 'denied' || notifyStatus === 'unsupported'
+      const toggleNotifications = async () => {
+        if (notificationsOn) {
+          onChange({ notifications: false })
+          return
+        }
+        if (typeof Notification === 'undefined') {
+          setNotifyStatus('unsupported')
+          return
+        }
+        let permission = Notification.permission
+        if (permission === 'default') {
+          try {
+            permission = await Notification.requestPermission()
+          } catch {
+            permission = Notification.permission
+          }
+        }
+        setNotifyStatus(permission)
+        onChange({ notifications: permission === 'granted' })
       }
       const machines = Array.isArray(usage?.machines)
         ? usage.machines.filter((machine) => machine?.status !== 'Terminated')
@@ -6851,17 +6925,38 @@ window.__ModuleLoader__.load({
           ) : null,
           state.settingsTab === 'appearance' ? h(
             'div',
-            { id: 'rb-settings-appearance', className: 'rb-srow' },
-            h('div', { className: 'rb-l' }, t('settings.language'), h('small', null, t('settings.languageHint'))),
+            { id: 'rb-settings-appearance' },
             h(
-              'select',
-              {
-                value: shownLang,
-                'aria-label': t('settings.language'),
-                onChange: (event) => onChange({ lang: event.target.value }),
-              },
-              h('option', { value: 'zh' }, t('settings.langZh')),
-              h('option', { value: 'en' }, t('settings.langEn')),
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.language'), h('small', null, t('settings.languageHint'))),
+              h(
+                'select',
+                {
+                  value: shownLang,
+                  'aria-label': t('settings.language'),
+                  onChange: (event) => onChange({ lang: event.target.value }),
+                },
+                h('option', { value: 'zh' }, t('settings.langZh')),
+                h('option', { value: 'en' }, t('settings.langEn')),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'rb-srow' },
+              h('div', { className: 'rb-l' }, t('settings.notifications'), h('small', null, t('settings.notificationsHint'))),
+              h('button', {
+                type: 'button',
+                className: 'rb-btn',
+                disabled: !notificationsOn && notificationsBlocked,
+                onClick: toggleNotifications,
+              }, notificationsOn
+                ? t('settings.notificationsOn')
+                : notifyStatus === 'denied'
+                  ? t('settings.notificationsDenied')
+                  : notifyStatus === 'unsupported'
+                    ? t('settings.notificationsUnsupported')
+                    : t('settings.notificationsEnable')),
             ),
           ) : null,
         ),
