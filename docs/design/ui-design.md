@@ -26,7 +26,8 @@ Settings 的语言行把选择写回 DSH。相关：[client-plan.md](../plans/cl
    不是卡片 dashboard。日期变化时出现时间戳分隔。
 4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）和 Library。
    Library 已在 2026-12-02 接通真实 bot：列出云工作区 `library/` 里的产物，文本/图片
-   预览、文件下载；Recent 仍是样本，真实 bot 不显示。不放假按钮。
+   预览、文件下载；Recent 于 2026-12-13 接通真实 bot：从本地 transcript 派生最近 3 条
+   回复/失败。不放假按钮。
 5. **审批是内联卡。** 外部动作停在对话里，带警告行和 `Deny` / `Allow once`；聊天列表
    给需要关注的 bot 显示一个点。v0.1 没有专用 inbox。
 6. **温暖、低对比的浅色。** 米白画布、白色卡片、细线边框、近黑文字；颜色只用于警告、
@@ -150,8 +151,9 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
   流程不中止，用户用 toast 里的链接打开桌面。Stop 先做内联确认，调用 `machine.action`
   带 `stop`，永不 destroy。每种失败给一行：未连接、没有机器、启动超时、没有桌面、
   停止超时或停止失败。用 `?computer=live|reconnecting|sleeping|unreachable` 预览状态。
-- **Recent** — receipt：任务标题、状态（`ready` / `waiting` / `done`）、时间、产物数量
-  和今日花费。Receipt 是“回来汇报”的表面；真实 bot 暂不显示未接通的 Recent。
+- **Recent** — receipt：任务标题、状态（示例 `ready` / `waiting` / `done`；真实 bot 为
+  `done` / `failed`）和日期时间。Receipt 是“回来汇报”的表面；真实 bot 从 local
+  transcript 派生最近 3 条回复/失败，示例 bot 仍是页内样本。
 - **Upcoming** — routines：每行一个 routine，带标题、日程和开关。所有 routine 都关时，
   行上方出现一行安静的 `All routines are paused`。真实 bot 可创建每 N 分钟重复的
   routine、启停和删除；示例 bot 的行仍是示意形态。cloudHost 模式的云端调度已在
@@ -159,7 +161,8 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
   轮询后并入对话；cron/事件触发不在 v0.1。
 - **Usage** — 余额、机时、本周花费。余额低于阈值时变琥珀色，下方出现低余额行；
   用 `?low-balance=1` 预览。Settings 中的低余额阈值仅本次会话生效，刷新后回到默认值；
-  idle stop 与通知尚未持久化，不在 v0.1 设置里显示。
+  idle stop 尚未持久化；桌面通知是 2026-12-13 新增的 opt-in 开关（仅本次会话），只在
+  页面隐藏且浏览器权限为 granted 时提示。
 
 **Library** 对真实 bot 通过 host `library.list/read` 列出云工作区
 `.rayrun/bots/<id>/library/` 里的文件：显示文件名和大小，文本/图片可预览，文件可下载；
@@ -167,7 +170,7 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
 Today / This week / Older。
 
 有内容的分区在标题旁显示条目数。库内样本的 Recent/Upcoming/Library 为空时渲染虚线块；
-真实 bot 的 Recent 仍不显示，Library 显示真实空态，不放无效按钮。
+真实 bot 的 Recent 和 Library 显示真实空态，不放无效按钮。
 
 ### 2.4 新建 bot
 

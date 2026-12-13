@@ -838,15 +838,17 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `rayrun.machine.stop` on `rayrun-bot-prod-e2e`。Deny 后 state=denied、
   execution=not_executed，机器仍 Running；本地 bot 与机器测试目录已删除。
 - UX trust pass Phase 4 死控件与状态（2026-11-26，本机 DSH + Firefox）：真实 bot
-  详情只显示已接通的 Activity 区块，隐藏未接通的 Recent 与 Library 标签；删除
-  `Take over`，Open 是唯一桌面入口。错误行改为先给人话、再以小字显示原始 code；
-  `E_MACHINE_STOPPED` 不再误映射为“还没有云电脑”，客户端轮询超时使用
-  `E_TURN_POLL_TIMEOUT` 并说明云端回合可能仍在运行。设置隐藏未持久化的 idle stop
-  与通知开关，用量行不再声称 idle stop 生效。电脑卡片在 Running 且有 `pricing`
-  时显示当前费率与累计机时；Rayrun API 不提供 running since，因此未显示该字段。
-  后台审批过期且机器仍在 Running 时，卡片提示并给出带确认的 Stop。页面 smoke：
-  真实详情无“接管”/“资料库”/“最近”，错误行文案在 code 前，设置导航只剩
-  账号/用量/外观；截图 `/tmp/bot/phase4-cleanup.png`（临时文件）。第二个隔离
+  详情当时只显示已接通的 Activity 区块，隐藏尚未接通的 Recent 与 Library 标签
+  （Library 于 2026-12-02、Recent 于 2026-12-13 接通）；删除 `Take over`，Open
+  是唯一桌面入口。错误行改为先给人话、再以小字显示原始 code；`E_MACHINE_STOPPED`
+  不再误映射为“还没有云电脑”，客户端轮询超时使用 `E_TURN_POLL_TIMEOUT` 并说明
+  云端回合可能仍在运行。设置当时隐藏未持久化的 idle stop 与通知开关（桌面通知于
+  2026-12-13 以 opt-in 形式加入），用量行不再声称 idle stop 生效。电脑卡片在
+  Running 且有 `pricing` 时显示当前费率与累计机时；Rayrun API 不提供 running
+  since，因此未显示该字段。后台审批过期且机器仍在 Running 时，卡片提示并给出带
+  确认的 Stop。当时页面 smoke：真实详情无“接管”/“资料库”/“最近”，错误行文案在
+  code 前，设置导航只剩账号/用量/外观；截图 `/tmp/bot/phase4-cleanup.png`（临时
+  文件）。第二个隔离
   profile 用本地 fake Rayrun API 返回 Running machine（`pricing`/`usage`）和过期
   background approval：详情显示“正在运行 · ¥0.08/小时 · 累计 12.3 机时”，过期卡
   提示机器可能仍在运行并给出带确认的 Stop；未确认执行。截图

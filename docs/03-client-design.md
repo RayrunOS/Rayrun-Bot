@@ -213,12 +213,13 @@ host 从 bot 的 session 提供实际机器名（`bots.list.computers`），客�
 机器名与状态（Running → live，Starting/Stopping → reconnecting，Stopped/Paused →
 sleeping），用量块显示真实余额与机时；未连接时显示 `—` / `Not connected` 和
 `Connect Rayrun to see usage.`，不再显示样本数字。`?computer=` 预览仍可覆盖状态；
-receipts、示例 bot 的 routines 和消息仍是页内样本；真实 bot 的 routines 已接 host，
+示例 bot 的 receipts、routines 和消息仍是页内样本；真实 bot 的 routines 已接 host，
 可创建、启停和删除，轮询时 `routines.sync` 会把云端结果导入并在对话中显示。真实 bot
 的 Library 已接通：详情页 Library 标签通过 host `library.list/read` 列出 bot 云工作区
-`.rayrun/bots/<botId>/library/` 里的产物，文本/图片可预览，文件可下载；Recent 仍是
-页内样本，真实 bot 不显示。设置页隐藏尚未持久化的 idle stop 与通知开关，避免显示
-无效控件。
+`.rayrun/bots/<botId>/library/` 里的产物，文本/图片可预览，文件可下载；真实 bot 的
+Recent 也从本地 transcript 派生最近 3 条回复/失败（2026-12-13）。设置页仍隐藏尚未
+持久化的 idle stop；桌面通知是 opt-in 开关（2026-12-13），只在用户启用、页面隐藏且
+浏览器权限为 granted 时提示。
 
 **设置 → 更新** 是只读提示：用户点击后才调用 host 的 `update.check`，host 读取官方
 npm registry 的 dist-tags，返回当前/最新版本和可复制命令。它不下载、不安装、不改
@@ -246,7 +247,7 @@ bot 继续使用原机器名，因此 session/cloudHost 的机器名不变。
 primary 聊天顶部有 Create teammate 入口；创建失败会回读 host roster 并收养已提交的
 bot，同名创建提示从列表打开。details 面板的 Upcoming 显示空态和一句内容出现时机的提示，
 不放没有行为的按钮；真实 bot 的 Library 显示真实空态（没有产物时提示 bot 把文件保存到
-library 目录），Recent 仍不显示。可用 `?first-run=1` 预览
+library 目录），Recent 显示真实空态（有回复或失败后显示最近 3 条）。可用 `?first-run=1` 预览
 （仅页内预览，不会连 host）；
 `?computer=live|reconnecting|sleeping|unreachable` 预览电脑状态，`?low-balance=1`
 预览低余额提示。原生壳首启用 `?setup=1` 把 Setup 设为初始 screen；该参数不改变

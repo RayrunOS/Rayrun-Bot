@@ -594,7 +594,9 @@
   或不可用…”再以小字显示 `E_MACHINE_STOPPED`；设置导航只剩账号/用量/外观，页面
   不含未持久化的 idle stop 与通知开关。截图 `/tmp/bot/phase4-cleanup.png`
   （临时文件）。`client-contract` 覆盖 `showLibrary/showRecent`、错误文案映射、
-  `E_TURN_POLL_TIMEOUT`、费率字段和已删除控件；全量测试 27/27。另一个隔离 profile
+  `E_TURN_POLL_TIMEOUT`、费率字段和已删除控件；全量测试 27/27。（该记录描述
+  2026-11-26 的状态；Library、Recent 和 opt-in 桌面通知后来已加入，见
+  [`12-status.md`](12-status.md)。）另一个隔离 profile
   用本地 fake Rayrun API 返回 Running machine（`pricing.vm_cents_per_hour: 8`、
   `usage.vm_hours: 12.3`）和过期 background approval；页面显示“正在运行 ·
   ¥0.08/小时 · 累计 12.3 机时”，过期卡提示机器可能仍在运行并给出“停止电脑”，
