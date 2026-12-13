@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-07。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-13。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -133,6 +133,15 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- 真实 bot Recent（2026-12-13，client + 契约/页面 smoke）：真实 bot 的详情面板现在
+  从本地 transcript 派生最近 3 条 bot 回复，显示摘要、`receipt.done` 和时间；示例
+  bot 继续使用脚本化 receipts。未新增 host RPC、存储、locale key 或网络请求。
+  验证：`node --check packages/dsh-rayrun-bots/client.js`、`client-contract`
+  （新增真实/示例分支与渲染断言）、
+  `locale-audit` 535 keys、全量 `npm test` 54/54；本地临时 `DSH_HOME` 写入一个
+  real bot + 3 轮 transcript，用 `dsh web` + headless Chromium 打开详情，Recent
+  显示 `THIRD_REPLY`/`SECOND_REPLY`/`FIRST_REPLY`（均“已完成”）；空 transcript
+  仍显示 EmptyBlock。截图 `/tmp/bot/m1-recent.png`（临时文件，不入库）。
 - UI smoke CI launcher（2026-12-07，workflow + 契约）：`checks.yml` 新增
   `ui-smoke` job：临时 `DSH_HOME` 安装 DSH `0.2.2-rc.5`、bots checkout 与
   dependency `1.3.2`，启动 `dsh --profile web`，headless Chrome 经 CDP 完成

@@ -2195,6 +2195,25 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Real bots have no stored receipts; derive a compact recent feed from the
+     * transcript so the details panel can show what the bot just did without a
+     * new host RPC. Demo bots keep their scripted receipts.
+     */
+    function recentReceipts(bot) {
+      if (bot.source !== 'real') return bot.receipts
+      const messages = Array.isArray(bot.messages) ? bot.messages : []
+      return messages
+        .filter((entry) => entry.kind === 'bot' && typeof entry.text === 'string' && entry.text.trim() !== '')
+        .slice(-3)
+        .reverse()
+        .map((entry) => ({
+          title: snippetOf(entry.text),
+          stateKey: 'receipt.done',
+          meta: entry.at ? timeOf(entry.at) : '',
+        }))
+    }
+
     function markdownBlocks(text) {
       const blocks = []
       let paragraph = []
@@ -5196,7 +5215,8 @@ window.__ModuleLoader__.load({
       const [routineBusy, setRoutineBusy] = useState(false)
       const [routineError, setRoutineError] = useState('')
       const canEditRoutines = bot.source === 'real' && !bot.archived
-      const showRecent = bot.source !== 'real'
+      const receipts = recentReceipts(bot)
+      const showRecent = bot.source !== 'real' || bot.historyLoaded
       const submitRoutine = async () => {
         const title = routineTitle.trim()
         const prompt = routinePrompt.trim()
@@ -5399,12 +5419,12 @@ window.__ModuleLoader__.load({
           showRecent ? h(
             'section',
             { className: 'rb-sec' },
-            h('h3', null, t('details.recent'), count(bot.receipts.length)),
-            bot.receipts.length ? bot.receipts.map((receipt, index) => h(
+            h('h3', null, t('details.recent'), count(receipts.length)),
+            receipts.length ? receipts.map((receipt, index) => h(
               'div',
               { key: index, className: 'rb-act' },
-              h('div', { className: 'rb-t' }, h('span', null, t(receipt.titleKey)), h('span', { className: 'rb-ok' }, t(receipt.stateKey))),
-              h('div', { className: 'rb-s' }, t(receipt.metaKey)),
+              h('div', { className: 'rb-t' }, h('span', null, receipt.titleKey ? t(receipt.titleKey) : receipt.title), h('span', { className: 'rb-ok' }, t(receipt.stateKey))),
+              h('div', { className: 'rb-s' }, receipt.metaKey ? t(receipt.metaKey) : receipt.meta),
             )) : h(EmptyBlock, { name: 'recent', title: t('details.recentEmpty'), hint: t('details.recentEmptyHint') }),
           ) : null,
           h(
