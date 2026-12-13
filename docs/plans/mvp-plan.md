@@ -120,7 +120,7 @@ A1–A12 之后的 alpha 门：10–20 名种子用户；首个 bot 成功率 �
 /workspace/.rayrun/
 ├── bots/<botId>/
 │   ├── bot.json            # definition + schema version
-│   ├── memory/             # per-bot notes and artifacts
+│   ├── memory/             # per-bot notes and work memory
 │   ├── sessions/           # session ids + transcript refs
 │   ├── queue.jsonl         # append-only FIFO work items
 │   ├── approvals/          # req-<id>.json, res-<id>.json

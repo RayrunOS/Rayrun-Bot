@@ -30,7 +30,7 @@
 | 头像 | v0.1 是字母 monogram：`{ kind: "monogram", letter, hue }` |
 | 指令 | 一段 markdown brief，用户可编辑；上限 8 KB |
 | Skills | DSH skills 列表；v0.1 只登记，不提供市场 |
-| Memory | 机器上的每 bot 目录，保存笔记、产物与会话日志 |
+| Memory | 机器上的每 bot 目录，保存笔记与会话工作记忆；用户可见产物在 Library |
 | Session | 持久 DSH session id；续接而不是重启 |
 | Routines | 每 bot 的定时 prompt；存在单独的 `routines.json`，不塞进 `bot.json` |
 | Computer | 用户的一台 Rayrun 云电脑，是 agent 的安全容器（ADR-020）；bots 共享，bot 不是安全边界 |
@@ -230,7 +230,8 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
 - **Session**：每个 bot 一个持久 DSH session id；第二次对话接着第一次。平台不提供
   session 对象，session 由 bot host 自己写 `/workspace`；端到端未验证前回退到逐次
   headless + transcript replay（ADR-007）。
-- **Memory**：每 bot 一个目录，保存笔记、产物和会话日志；机器上权威，本地只读镜像。
+- **Memory**：每 bot 一个目录，保存笔记和会话工作记忆；用户可见产物在 Library。
+  机器上权威，本地只读镜像。
 - **Library**：每 bot 的 `/workspace/.rayrun/bots/<id>/library/` 保存用户可见产物；
   机器上权威，host 只通过 `library.list/read` 读取，不复制到本地。
 - **Transcript**：D3 计划写 `sessions/*.jsonl`，脱敏；v0.1 默认只镜像元数据，不镜像
@@ -259,6 +260,6 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
 - 客户端创建/编辑：[`03-client-design.md`](03-client-design.md)
 - 云端 session/队列：[`04-cloud-host.md`](04-cloud-host.md)
 - 本地状态与镜像：[`06-local-state.md`](06-local-state.md)
-- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（M4，Proposed）
+- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（Proposed）
 - 工作分解：[`plans/mvp-plan.md`](plans/mvp-plan.md) B1–B6
 - 决策：[`adr/architecture-decisions.md`](adr/architecture-decisions.md)

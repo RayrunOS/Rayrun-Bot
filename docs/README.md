@@ -26,7 +26,7 @@
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | v0.1 范围、验收任务、工作分解 |
 | [`plans/desktop-installer-plan.md`](plans/desktop-installer-plan.md) | v1.0 B1 桌面安装器：D-S1a、安装器 MVP、首启与更新计划（未实现） |
 | [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳（交付物 2）：架构、spike、安装器与验收（spike 进行中，S0/S1 通过，S2 壳侧已接入） |
-| [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md) | M4 记忆/Skills 与平台 Agent State 契约（Proposed，未实现） |
+| [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md) | 记忆/Skills 与平台 Agent State 契约（Proposed，未实现） |
 | [`plans/vault-plan.md`](plans/vault-plan.md) | 保险库 / model-invisible 联合设计方案（Proposed） |
 | [`adr/architecture-decisions.md`](adr/architecture-decisions.md) | 未决架构决策与 ADR 登记 |
 | [`../CLAUDE.md`](../CLAUDE.md) | 编码 agent 的工程指令；不放状态 |
@@ -40,7 +40,7 @@
 | Bot 与云端 | [Bot 模型](02-bot-model.md)、[云端 bot runtime](04-cloud-host.md)、[审批](05-approvals.md) | bot 定义、队列/session、审批语义 |
 | 客户端与设计 | [客户端设计](03-client-design.md)、[UI 设计](design/ui-design.md)、[Bot 人格](design/bot-persona.md)、[桌面发行版](design/desktop-distribution.md)、[mockups](mockups) | 表面、RPC、视觉规范、bot 身份、v1.0 桌面 B1/B2 方案 |
 | 交付物差异 | [插件与安装版差异](13-plugin-vs-app.md) | 同一插件在 DSH 插件路径与 Rayrun Bot App 下的运行时、profile、首启、更新与卸载差异 |
-| 计划与验收 | [MVP 计划](plans/mvp-plan.md)、[桌面安装器计划](plans/desktop-installer-plan.md)、[原生壳计划](plans/native-shell-plan.md)、[Memory/Skills 计划](plans/memory-skills-plan.md)、[Vault 方案](plans/vault-plan.md)、[Superagent 计划](plans/superagent-plan.md)、[Superagent 规模计划](plans/superagent-scale-plan.md)、[工作区 Bot 化计划](plans/workspace-bots-plan.md)、[测试系统总体设计](plans/test-system-design.md)、[Bot 测试系统](plans/bot-testing-system.md)、[v0.1 验收记录](plans/v0.1-acceptance.md)、[客户端计划](plans/client-plan.md)、[性能优化建议](plans/performance-optimization.md) | v0.1 工作分解、v1.0 B1 安装器计划、ADR-024 原生壳方案、M4 记忆/Skills 与平台 Agent State 契约、Vault 联合设计、每账户 primary/委派的第一版计划与 50 bots/6 per group 规模方案、DSH workspace 绑定 bot、单元/契约/功能/系统/Bot 测试的总体分层与闸门、bot 能力/安全/回归测试系统设计、A1–A12 当前证据与缺口、客户端交付、暂停中的性能建议 |
+| 计划与验收 | [MVP 计划](plans/mvp-plan.md)、[桌面安装器计划](plans/desktop-installer-plan.md)、[原生壳计划](plans/native-shell-plan.md)、[Memory/Skills 计划](plans/memory-skills-plan.md)、[Vault 方案](plans/vault-plan.md)、[Superagent 计划](plans/superagent-plan.md)、[Superagent 规模计划](plans/superagent-scale-plan.md)、[工作区 Bot 化计划](plans/workspace-bots-plan.md)、[测试系统总体设计](plans/test-system-design.md)、[Bot 测试系统](plans/bot-testing-system.md)、[v0.1 验收记录](plans/v0.1-acceptance.md)、[客户端计划](plans/client-plan.md)、[性能优化建议](plans/performance-optimization.md) | v0.1 工作分解、v1.0 B1 安装器计划、ADR-024 原生壳方案、记忆/Skills 与平台 Agent State 契约、Vault 联合设计、每账户 primary/委派的第一版计划与 50 bots/6 per group 规模方案、DSH workspace 绑定 bot、单元/契约/功能/系统/Bot 测试的总体分层与闸门、bot 能力/安全/回归测试系统设计、A1–A12 当前证据与缺口、客户端交付、暂停中的性能建议 |
 | 平台集成 | [集成与平台需求](08-integration.md)、[dsh-rayrun-computer 问题登记](11-dsh-rayrun-computer-issues.md) | 依赖契约、平台能力与优先级；依赖自身问题的证据、workaround 与上游修复方向 |
 | 状态与验证 | [实现状态](12-status.md)、[Rayrun 验证与缺口](10-rayrun-verification.md) | 实现状态事实源；测试资源政策、Rayrun 验证路径、缺口登记 |
 | 部署与操作 | [部署与运行](09-deployment.md)、[版本矩阵](version-matrix.md) | 安装、配置、检查、故障处理；DSH × 依赖 × 包的已验证组合 |
@@ -102,7 +102,7 @@ Rayrun Bot 原生壳，B1 保留为候选路径。
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
 | [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 部分通过（Windows 11 VM）；Desktop 外壳启动 fetch 失败、升级/离线/再分发条款待验证 | §4.5、§6 |
 | [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A（交付物 2）；S0/S1 已通过，S2 壳侧（受管 profile、离线插件、首启 Setup、卸载）已在本机 Linux 与 Windows 11 VM 验证；真实账号流程、签名安装器/自动更新与 S3 待做 | §4、§7 |
-| [Memory/Skills 计划](plans/memory-skills-plan.md) | **Proposed，未实现**：M4a 只读 Memory、M4b Skills 待 DSH 契约、平台 Agent State 契约 v0 | §3–§5 |
+| [Memory/Skills 计划](plans/memory-skills-plan.md) | **Proposed，未实现**：只读 Memory、Skills 待 DSH 契约、平台 Agent State 契约 v0 | §3–§5 |
 | [Superagent 规模计划](plans/superagent-scale-plan.md) | **Proposal**：50 bots/6 per group；per-group machine、两级 hierarchy、并发调度待决策 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |

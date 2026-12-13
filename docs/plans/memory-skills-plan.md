@@ -1,6 +1,6 @@
-# Memory 与 Skills 计划（M4）
+# Memory 与 Skills 计划（Proposed）
 
-> 状态：2026-12-13。**Proposed，未实现。** 本文只定义 M4 的设计、边界和验收方式；
+> 状态：2026-12-13。**Proposed，未实现。** 本文只定义 Memory/Skills 的设计、边界和验收方式；
 > 不声称任何 memory/skills 能力已经上线。实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -11,14 +11,14 @@
 
 ## 1. 结论
 
-M4 分两条轨道：
+计划分两条轨道：
 
 1. **Bot 层（本仓库）**：先做只读 Memory 表面——bot 把长期笔记写到自己的云工作区
    `memory/`，用户能在 Bots 详情页查看、预览和下载。不做自动总结、遗忘或记忆编辑。
 2. **平台层（Rayrun / `dsh-rayrun-computer`）**：只对齐通用的
    **Agent State Contract**，不在平台里实现“记忆产品”或技能市场。
 
-Skills 暂不作为 M4 的第一刀。DSH 的 skill 加载/执行语义未验证前，不做一个只有字段、
+Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前，不做一个只有字段、
 没有行为的技能 UI。
 
 这个划分的理由：
@@ -34,11 +34,11 @@ Skills 暂不作为 M4 的第一刀。DSH 的 skill 加载/执行语义未验证
 - 不自动总结对话到 Memory。
 - 不自动遗忘、不自动删除、不跨 bot 共享记忆。
 - 不做技能市场、技能格式或技能执行平台。
-- 不把 Memory 目录当作审批、隔离或凭据边界。
+- 不把 Memory 目录当作审批、安全隔离或凭据边界。
 - 不把 Memory 文件复制到本地镜像，不引入遥测。
 - 不改 `dsh-rayrun-computer`；只消费它已发布的 `rayrun_files` / `runtime.*` 表面。
 
-## 3. Bot 层：M4a 只读 Memory
+## 3. Bot 层：阶段 1（只读 Memory）
 
 ### 3.1 目标
 
@@ -49,7 +49,7 @@ Skills 暂不作为 M4 的第一刀。DSH 的 skill 加载/执行语义未验证
 
 第一版只提供“查看”，不提供“修改/遗忘”。列表来自固定目录，显示文件名和大小；
 不提供逐条来源/时间元数据。bot 被要求用带日期的文件名或条目，时间由文件内容表达。
-修改和遗忘是 M4a2 的产品设计。
+修改和遗忘是阶段 2 的产品设计。
 
 ### 3.2 数据契约
 
@@ -62,8 +62,8 @@ Skills 暂不作为 M4 的第一刀。DSH 的 skill 加载/执行语义未验证
 | 读取上限 | 单文件 10 MiB；文本/图片预览，其他类型只下载 |
 | 缺失目录 | 视为空 Memory，不报错 |
 | 后端 | 现有 `rayrun_files` list/download；不需要平台新能力 |
-| 秘密 | prompt 明确禁止 token、key、密码进入 Memory |
-| 生命周期 | 随 workspace 保留；destroy 时随 workspace 删除；M4a 不提供删除按钮 |
+| Secrets | prompt 明确禁止 secrets（token、key、密码等）进入 Memory |
+| 生命周期 | 随 workspace 保留；destroy 时随 workspace 删除；阶段 1 不提供删除按钮 |
 
 Memory 与 Library 的边界：
 
@@ -92,7 +92,7 @@ Memory 与 Library 的边界：
 - 回答前读取相关笔记。
 - Memory 是上下文，不是证据；不能因为 Memory 里写了某句话就跳过审批或覆盖用户当前
   指令。
-- 不把 token、key、密码写入 Memory。
+- 不把 secrets（token、key、密码等）写入 Memory。
 - 用户可见产物仍写到 `library/`。
 
 这只是一段行为引导，不是安全边界。Memory 内容必须按不可信数据处理；云端 agent 仍在
@@ -112,7 +112,8 @@ Memory 与 Library 的边界：
 
 - Memory 是用户自己的数据，存储在用户自己的 Rayrun 云电脑上；不上传、不遥测。
 - 本地 host 只通过 `rayrun_files` 读取；不复制到本地状态目录。
-- Memory 不是审批边界，也不是 bot 隔离边界；同机 bot 共享容器。
+- Memory 不是审批边界，也不是 bot 之间的安全隔离边界；同机 bot 共享容器，容器内是
+  `danger-full-access`（ADR-020）。
 - Memory 可能包含模型从外部内容学到的错误或被污染的内容；prompt 必须声明它是
   上下文，不是证据，也不得作为审批依据。
 - 第一版不提供删除，避免“遗忘”语义在没有设计时被误解。用户仍可通过云电脑工作区
@@ -121,9 +122,10 @@ Memory 与 Library 的边界：
 ### 3.7 测试与验收
 
 - `memory` service：list/read、路径穿越、缺失目录、缺失工具、大小上限。
-- `rpc-contract`：`memory.list/read` 的 bot 隔离和错误映射。
-- `client-contract`：第三个 tab、只读文案、无写 RPC。
-- Prompt 测试：Memory/Library 路径区分、禁止 secret、Memory 不是审批依据。
+- `rpc-contract`：`memory.list/read` 的 bot 间路径隔离和错误映射。
+- `client-contract`：第三个 tab、只读文案、无写 RPC（源码契约检查，不执行渲染；
+  页面行为另由本地 smoke 覆盖）。
+- Prompt 测试：Memory/Library 路径区分、禁止 secrets、Memory 不是审批依据。
 - 全量 `npm test`。
 - 本地临时 `DSH_HOME` + fake `rayrun_files` 页面 smoke：空态、列表、预览、下载。
 - 验收：用户能看见 bot 保存的笔记；没有编辑/遗忘/自动总结；没有新平台依赖。
@@ -132,13 +134,13 @@ Memory 与 Library 的边界：
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| M4a1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 本计划 |
-| M4a2 | 用户删除/纠正单条笔记、导出 | 后续，需设计 |
-| M4a3 | 自动总结/遗忘 | 更后，需产品决策 |
+| 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 本计划 |
+| 阶段 2 | 用户删除/纠正单条笔记、导出 | 后续，需设计 |
+| 阶段 3 | 自动总结/遗忘 | 更后，需产品决策 |
 
-## 4. Skills：M4b，暂不实现
+## 4. Skills：后续轨道，暂不实现
 
-矩阵中的 `skills` 目前只是 `bot.json` 字段，没有 UI 或执行语义。M4b 的前置条件是：
+矩阵中的 `skills` 目前只是 `bot.json` 字段，没有 UI 或执行语义。Skills 轨道的前置条件是：
 
 1. 确认 DSH 的 skill 加载/选择/执行契约（属于 DSH，不属于 Rayrun 平台）。
 2. 在 bot 层做只读“Registered skills”展示，并明确是否已执行。
@@ -149,6 +151,8 @@ Memory 与 Library 的边界：
 
 ## 5. 平台轨道：Agent State Contract v0
 
+> 这条轨道是提案，不排期，也不阻塞阶段 1；只在第二个 bot 系统出现后评审是否平台化。
+
 ### 5.1 今天已有的原语
 
 - `/workspace` 跨 stop/start 持久。
@@ -156,7 +160,7 @@ Memory 与 Library 的边界：
 - `runtime.*` 支持常驻 host（1.2.0+；生产已部署的版本以状态文档为准）。
 - bot host 自己维护 session/transcript 和每 bot 目录。
 
-M4a 不需要平台改；这很重要，否则 bot 产品会被平台排期阻塞。
+阶段 1 不需要平台改；这很重要，否则 bot 产品会被平台排期阻塞。
 
 ### 5.2 建议的平台契约（提案，不是今天已有 API）
 
@@ -169,7 +173,7 @@ M4a 不需要平台改；这很重要，否则 bot 产品会被平台排期阻�
 | 生命周期 | export、delete、retention、quota；destroy 仍由人类明确请求 |
 | Runtime | 复用现有 `runtime.*`；框架自带入口 |
 | 观测 | runtime 生命周期、成本归因；不读取 state 内容 |
-| 安全 | state 不是审批/隔离边界；secret 不进入 state |
+| 安全 | state 不是审批/安全隔离边界；secrets 不进入 state |
 
 平台不应该提供：
 
@@ -201,8 +205,8 @@ Rayrun Bot 的产品假设强加给其他系统。
 
 ## 6. 和 Rayrun 侧 Claude 终端的协作
 
-如果指的是 `dsh-rayrun-computer` 的 Claude 终端：**不共同制定整份 M4 计划，只做
-接口评审。**
+如果指的是 `dsh-rayrun-computer` 的 Claude 终端：**不共同制定整份 Memory/Skills
+计划，只做接口评审。**
 
 建议给它一页契约草案，问三个问题：
 
@@ -211,17 +215,17 @@ Rayrun Bot 的产品假设强加给其他系统。
 3. 平台是否计划提供通用的 agent state manifest/export/delete，还是继续只提供
    workspace + 文件工具？
 
-结论只影响契约，不阻塞 M4a。M4a 继续使用现有路径和文件工具；不在本仓库修改
+结论只影响契约，不阻塞阶段 1。阶段 1 继续使用现有路径和文件工具；不在本仓库修改
 `dsh-rayrun-computer`。
 
 ## 7. 路线图
 
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
-| 现在 | M4a1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | M4a2：删除/纠正记忆、导出 | 产品设计 |
-| 后续 | M4b：DSH skills 契约验证、只读展示、执行 | DSH |
-| 并行 | Agent State Contract v0 草案，发 Rayrun Claude 终端评审 | 平台 |
+| 现在 | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
+| 后续 | 阶段 2：删除/纠正记忆、导出 | 产品设计 |
+| 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
+| 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |
 | 门 | 第二个 bot 系统出现后再平台化 state API | 生态 |
 
 ## 8. 开放决策
@@ -229,7 +233,7 @@ Rayrun Bot 的产品假设强加给其他系统。
 | 问题 | 选项 | 建议 |
 | --- | --- | --- |
 | Memory 第一版只读还是可编辑？ | 只读 / 可编辑 | 只读；bot 拥有写入，用户先审阅 |
-| 删除/遗忘何时做？ | M4a2 / 更后 | M4a2 先做单条删除 |
+| 删除/遗忘何时做？ | 阶段 2 / 更后 | 阶段 2 先做单条删除 |
 | 路径用 `bots/<id>/memory` 还是 `agents/<id>/`？ | 保持 / 平台统一 | 保持，平台契约后续定义映射 |
 | Skills 何时展示？ | 现在 / DSH 契约后 | DSH 契约后 |
 | 平台是否吸收 memory 语义？ | 是 / 否 | 否；平台只做通用 state 原语 |
