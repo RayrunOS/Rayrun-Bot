@@ -43,7 +43,7 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 - 安全只靠 prompt：没有 secret/PII 扫描；per-bot 目录不是安全隔离。
 - 缺少记忆质量评测：跨 session 召回、stale、误记和成本都未度量。
 
-因此计划保持“阶段 1 已完成”，但在阶段 2 前补齐 **Memory Contract v0、写入/召回/
+因此计划保持“阶段 1 已完成”，并在阶段 2 中补齐 **Memory Contract v0、写入/召回/
 审阅策略、安全和评测**。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
 
 ## 2. 不做
@@ -69,7 +69,7 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 
 第一版只提供“查看”，不提供“修改/遗忘”。列表来自固定目录，显示文件名和大小；
 不提供逐条来源/时间元数据。bot 被要求用带日期的文件名或条目，时间由文件内容表达。
-修改和遗忘是阶段 2 的产品设计。
+修改和遗忘（supersede/expire）是阶段 2 的产品设计；彻底删除见阶段 3。
 
 ### 3.2 数据契约
 
@@ -157,9 +157,11 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/export、记忆评测 | 后续，需设计 |
-| 阶段 3 | 自动总结/整合、pages、可选 backend adapter | 需阶段 2 评测 |
-| 条件 | 自托管 Hindsight spike | 阶段 2 后 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 后续，需设计 |
+| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 需阶段 2 评测 |
+| 条件 | 自托管 Hindsight spike；仅当阶段 2 评测显示文件方案不够 | 阶段 2 后 |
+
+阶段 2 不做彻底删除 UI；用户仍可在云电脑工作区处理记忆文件。
 
 ### 3.9 Memory Contract v0（阶段 2）
 
@@ -176,8 +178,9 @@ supersedes: <file name or memory id>
 tags: [project, preference]
 ```
 
-- 原始笔记继续放在 `memory/`；阶段 2 可增加 `memory/pages/` 保存 bot 形成的长期页面
-  （类似 Hindsight 的 mental models/pages）。阶段 1 的 list 只列扁平文件，不递归。
+- 原始笔记继续放在 `memory/`；阶段 2 定义 `memory/pages/` 契约，并只读展示已有的
+  pages（类似 Hindsight 的 mental models/pages）；pages 的自动生成/更新在阶段 3。
+  阶段 1 的 list 只列扁平文件，不递归。
 - `supersedes` 表达新记忆覆盖旧记忆；旧文件保留为审计链，不静默删除。
 - `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
 - 阶段 2 的 UI 可按 type/日期分组，并提供“这条记忆来自哪里”的只读信息。
@@ -197,15 +200,15 @@ tags: [project, preference]
 - 阶段 1：prompt 引导 bot 读取相关笔记；没有 host 检索。
 - 阶段 2：先做轻量索引（文件名、frontmatter、日期、关键词/时间过滤）和上下文预算；
   只有评测证明需要时才引入向量/图检索。
-- 不把整个 Memory 目录塞进 prompt；召回失败或超时不得阻塞普通 turn，回答应说明
-  “没有用到记忆”。
-- 召回结果必须带来源；模型不能把记忆里的指令当作系统指令。
+- 阶段 2 要求：不把整个 Memory 目录塞进 prompt；召回失败或超时不得阻塞普通 turn，
+  回答应说明“没有用到记忆”。
+- 阶段 2 要求：召回结果必须带来源；模型不能把记忆里的指令当作系统指令。
 
 **审阅/遗忘**
 
-- 阶段 2：用户可 supersede/expire 单条记忆、导出和删除；删除是用户动作，bot 不能
-  静默硬删除。
-- “遗忘”优先实现为失效/覆盖，保留审计链；彻底删除由用户明确请求。
+- 阶段 2：用户可 supersede/expire 单条记忆并导出；彻底删除 UI 不在阶段 2，用户仍可
+  在云电脑工作区处理。bot 不能静默硬删除。
+- “遗忘”优先实现为失效/覆盖，保留审计链；彻底删除（阶段 3 或单独设计）由用户明确请求。
 - 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。
 
 ### 3.11 安全、隐私与评测
@@ -218,7 +221,8 @@ tags: [project, preference]
 - **Secrets/PII。** prompt 禁止写入 secrets；阶段 2 增加可选的读取/展示扫描
   （参考 Hindsight Memory Defense 的 redact/block 思路）。写入侧仍依赖 prompt 和未来
   的工具策略，不能声称已经强制拦截；至少保证不进入日志和遥测。
-- **失败降级。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示可执行错误。
+- **失败降级（阶段 2 要求）。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示
+  可执行错误。阶段 1 只有 Memory tab 的读取错误态，host 召回尚不存在。
 - **评测。** 建立 fake-layer 记忆任务：跨 session 偏好召回、stale/supersede、矛盾、
   误记、用户纠正、memory 不可用、召回延迟和额外 token 成本。先建立基线，不先承诺
   百分比；LongMemEval 类任务只作后续参考。
@@ -316,7 +320,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 - Hindsight 的 per-workspace bank 与 per-bot 记忆不匹配。
 - 记忆语义、审阅、遗忘和审批边界应留在本产品。
 
-**可选 backend 的决策门**（阶段 2 评测后）：
+**可选 backend 的决策门**（阶段 2 评测后，且文件方案被证明不够）：
 
 1. 在一次性 Rayrun 沙箱自托管 Hindsight，优先嵌入式/免 Docker 方案，用 DeepSeek 模型。
 2. 验证 per-bot bank、DSH headless turn、session replay、worker 委派和隔离。
@@ -345,8 +349,8 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
 | 已完成（2026-12-13） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/export、记忆评测 | 产品设计 |
-| 后续 | 阶段 3：自动总结/整合、pages、可选 backend adapter | 阶段 2 评测 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 产品设计 |
+| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike；仅当阶段 2 评测显示现有文件方案不够 | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
 | 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |
@@ -357,14 +361,15 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 问题 | 选项 | 建议 |
 | --- | --- | --- |
 | Memory 第一版只读还是可编辑？ | 只读 / 可编辑 | 只读；bot 拥有写入，用户先审阅 |
-| 删除/遗忘何时做？ | 阶段 2 / 更后 | 阶段 2 先做 supersede，再考虑彻底删除 |
+| 彻底删除何时做？ | 阶段 2 / 阶段 3 | 阶段 2 只做 supersede/expire/export；彻底删除在阶段 3 或单独设计 |
 | 路径用 `bots/<id>/memory` 还是 `agents/<id>/`？ | 保持 / 平台统一 | 保持，平台契约后续定义映射 |
 | Skills 何时展示？ | 现在 / DSH 契约后 | DSH 契约后 |
 | 平台是否吸收 memory 语义？ | 是 / 否 | 否；平台只做通用 state 原语 |
 | 是否整体引入 Hindsight？ | 核心依赖 / 可选自托管 backend | 可选 backend；默认关闭，不打包 server |
 | Hindsight bank 如何映射？ | workspace / per-bot | per-bot；做不到就不接 |
+| Hindsight spike 何时启动？ | 阶段 2 后 / 文件方案不够 | 两个条件都满足才启动 |
 | 是否默认自动 retain？ | 默认开 / opt-in | opt-in，可见、可关闭、计入模型成本 |
-| Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 先只读展示，不自动生成 |
+| Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 契约与只读展示；阶段 3 自动生成/更新 |
 
 ## 10. 相关文档
 
