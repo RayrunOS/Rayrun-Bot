@@ -1,6 +1,7 @@
 # Memory 与 Skills 计划
 
-> 状态：2026-12-13。**阶段 1（只读 Memory）已实现；阶段 2/3、Skills 和平台契约未实现。**
+> 状态：2026-12-13。**阶段 1（只读 Memory）已实现；验证只到单测和本地页面人工观察，
+> 未做真实云电脑 Memory E2E。阶段 2/3、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -69,8 +70,9 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 
 第一版只提供“查看”，不提供“修改/遗忘”。列表来自固定目录，显示文件名和大小；
 不提供逐条来源/时间元数据。bot 被要求用带日期的文件名或条目，时间由文件内容表达。
-修改通过新条目 `supersede` 旧条目；遗忘通过 `expire`/`validUntil`；两者都保留旧文件。
-彻底删除见阶段 3。
+阶段 2 的产品设计（不是阶段 1 的行为）：修改通过新条目 `supersede` 旧条目；遗忘通过
+`expiredAt`（立即）或 `validUntil`（到期）；旧文件保留，用户动作由 host 写
+`memory/.meta/` sidecar，见 §3.9。彻底删除见阶段 3。
 
 ### 3.2 数据契约
 
@@ -134,36 +136,40 @@ Memory 与 Library 的边界：
 ### 3.6 安全与隐私
 
 - Memory 是用户自己的数据，存储在用户自己的 Rayrun 云电脑上；不上传、不遥测。
-- 本地 host 只通过 `rayrun_files` 读取；不复制到本地状态目录。
+- 本地 host 只通过 `rayrun_files` 读取；读取时先下载到 `stateRoot/tmp` 下的临时文件，
+  读完即删；不复制到本地状态目录，也不镜像。
 - Memory 不是审批边界，也不是 bot 之间的安全隔离边界；同机 bot 共享容器，容器内是
   `danger-full-access`（ADR-020）。
 - Memory 可能包含模型从外部内容学到的错误或被污染的内容；prompt 必须声明它是
   上下文，不是证据，也不得作为审批依据。
-- 第一版不提供删除，避免“遗忘”语义在没有设计时被误解。受支持的遗忘路径是
-  `supersede/expire`；在云电脑工作区直接删文件是产品外操作，不保证审计链。
+- 第一版不提供删除，避免“遗忘”语义在没有设计时被误解。阶段 2 的遗忘路径是
+  `expiredAt`/`validUntil`，修改用 `supersededBy`；在云电脑工作区直接删文件是产品外
+  操作，不保证审计链。
 
 ### 3.7 测试与验收
 
 - `memory` service：list/read、路径穿越、缺失目录、缺失工具、大小上限。
 - `rpc-contract`：`memory.list/read` 的 bot 间路径隔离和错误映射。
-- `client-contract`：第三个 tab、只读文案、无写 RPC（源码契约检查，不执行渲染；
-  页面行为另由本地 smoke 覆盖）。
+- `client-contract`：第三个 tab、只读文案、无写 RPC（源码契约检查，不执行渲染）；
+  页面行为只由本地人工 smoke 观察，不作为可复核证据。
 - Prompt 测试：Memory/Library 路径区分、禁止 secrets、Memory 不是审批依据。
 - 全量 `npm test`。
 - 本地临时 `DSH_HOME` + fake `rayrun_files` 页面 smoke：空态、列表、预览、下载。
 - 验收：用户能看见 bot 保存的笔记；没有编辑/遗忘/自动总结；没有新平台依赖。
+  阶段 1 的验证只到单测和本地页面人工观察，未做真实云电脑 Memory E2E。
 
 ### 3.8 分阶段
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13） |
+| 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，无真实云电脑 E2E） |
 | 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 后续，需设计 |
 | 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
 阶段 2 不做彻底删除 UI；在云电脑工作区手工删除文件属于产品外操作，不保证审计链。
-受支持的遗忘路径是 `supersede/expire`；彻底删除在阶段 3 或单独设计。
+受支持的遗忘路径是 `expiredAt`/`validUntil`；修改用 `supersededBy`；彻底删除在阶段 3
+或单独设计。
 
 ### 3.9 Memory Contract v0（阶段 2）
 
@@ -176,7 +182,8 @@ createdAt: 2026-12-13T10:00:00Z
 updatedAt: 2026-12-13T10:00:00Z
 source: user | bot | routine | <url>
 confidence: 0.0-1.0
-validUntil: 2026-12-31T00:00:00Z   # optional; expiry
+validUntil: 2026-12-31T00:00:00Z   # optional; scheduled expiry
+expiredAt: 2026-12-14T00:00:00Z    # optional; explicit forget now
 supersedes: <file name or memory id>
 supersededBy: <file name or memory id>
 tags: [project, preference]
@@ -185,9 +192,19 @@ tags: [project, preference]
 - 原始笔记继续放在 `memory/`；阶段 2 定义 `memory/pages/` 契约，并只读展示已有的
   pages（类似 Hindsight 的 mental models/pages）；pages 的自动生成/更新在阶段 3。
   阶段 1 的 list 只列扁平文件，不递归。
-- **修改**：新建一条记忆，`supersedes` 指向旧条目；旧条目写 `supersededBy`，不原地覆盖。
-- **遗忘**：写 `validUntil`（过期）或 `supersededBy`（被替代）；文件保留，召回时过滤。
-- **生效条件**：没有 `supersededBy`，且 `validUntil` 为空或尚未到期。
+- **修改**：新建一条记忆，`supersedes` 指向旧条目；旧条目由 host 在 sidecar 写
+  `supersededBy`，不原地覆盖正文。`supersededBy` 只表示被新条目替代。
+- **遗忘**：立即遗忘写 `expiredAt`，到期遗忘写 `validUntil`；文件保留，召回时过滤。
+  `expiredAt`/`validUntil` 只表示失效，不表示被替代。
+- **生效条件**：没有 `supersededBy`、没有 `expiredAt`，且 `validUntil` 为空或尚未到期。
+- **sidecar 与旧文件**：用户动作的元数据写在 `memory/.meta/<name>.json`，由受控 host
+  RPC 写入，不修改笔记正文；没有 frontmatter 的旧文件也适用，不需要迁移。读取时合并
+  frontmatter 与 sidecar；同一字段冲突时 sidecar 优先，使用户的遗忘/替代决定不会被
+  bot 之后改写正文覆盖。sidecar 只存元数据，不存正文或 secrets；`.meta/` 不进入
+  Memory 列表或预览。
+- **写入者**：bot 只写新笔记及其 frontmatter；用户触发 expire 时由 host 写 sidecar；
+  用户触发 supersede 时，新条目由 bot 写入，host 校验后给旧条目写 sidecar；页面不直接
+  拼路径或写 workspace。阶段 2 的 host mutation RPC 只写 sidecar，不提供正文编辑或硬删除。
 - `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
 - 阶段 2 的 UI 可按 type/日期分组，并提供“这条记忆来自哪里”的只读信息。
 
@@ -212,10 +229,12 @@ tags: [project, preference]
 
 **审阅/遗忘**
 
-- 阶段 2：用户可 supersede/expire 单条记忆并导出；彻底删除 UI 不在阶段 2。在工作区
-  手工删文件属于产品外操作，不保证审计链；bot 不能静默硬删除。
-- “遗忘”优先实现为失效/覆盖，保留审计链；彻底删除（阶段 3 或单独设计）由用户明确
-  请求，只保留 tombstone/审计元数据，不保留内容。
+- 阶段 2：用户可对单条记忆 supersede/expire 并导出；这两个动作由 host 写
+  `memory/.meta/` sidecar，不改写笔记正文；彻底删除 UI 不在阶段 2。在工作区手工删
+  文件属于产品外操作，不保证审计链；bot 不能静默硬删除。
+- “遗忘”优先实现为 `expiredAt`/`validUntil` 失效；修改用 `supersededBy` 替代；两者
+  都保留审计链；彻底删除（阶段 3 或单独设计）由用户明确请求，只保留 tombstone/审计
+  元数据，不保留内容。
 - 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。
 
 ### 3.11 安全、隐私与评测
