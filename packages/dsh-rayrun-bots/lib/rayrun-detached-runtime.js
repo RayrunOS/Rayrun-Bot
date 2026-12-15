@@ -16,7 +16,7 @@ import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { ensureBotWorkspace } from './bot-workspace.js'
 import { ERROR_CODES } from './errors.js'
-import { buildPrompt } from './rayrun-runtime.js'
+import { buildPrompt, withMemoryRecall } from './rayrun-runtime.js'
 import { createRayrunRpc, dependencyFailure, rayrunFailure } from './rayrun-rpc.js'
 import { RUNTIME_CONTRACT_VERSION } from './runtime.js'
 
@@ -143,7 +143,7 @@ async function providerErrorHint(getTools, detached) {
  * read the worker's provider error after a missing reply.md.
  * @param {{ getOrigin?: () => string | undefined, getTools?: () => object, fetchImpl?: Function }} options
  */
-export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = globalThis.fetch } = {}) {
+export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = globalThis.fetch, recallMemory } = {}) {
   function filesTool() {
     try {
       const tool = getTools?.()?.get?.('rayrun_files')
@@ -204,7 +204,10 @@ export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = g
         )
       }
       const objective = [
-        buildPrompt({ bot, text, history, messageSeq, attachments: remoteAttachments }),
+        await withMemoryRecall(
+          buildPrompt({ bot, text, history, messageSeq, attachments: remoteAttachments }),
+          { recallMemory, botId, query: text },
+        ),
         '',
         'Write the user-facing reply to `reply.md` in this task\'s result directory (`.dsh/results/<task id>/reply.md`). Do not write the reply anywhere else.',
       ].join('\n')

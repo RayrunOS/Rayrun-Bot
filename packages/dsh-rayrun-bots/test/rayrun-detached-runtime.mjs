@@ -121,6 +121,49 @@ check('start posts a bounded dsh.start and returns its task id', async () => {
   assert.doesNotMatch(JSON.stringify(fetchImpl.calls), /Bearer\s|RAYRUN_TOKEN|sk-[A-Za-z0-9]{16,}/)
 })
 
+check('start appends host recall and fails open when recall fails', async () => {
+  const stateRoot = setup()
+  const fetchImpl = fakeFetch()
+  const requests = []
+  const runtime = createRayrunDetachedRuntime({
+    getOrigin: () => 'http://127.0.0.1:1234',
+    fetchImpl,
+    recallMemory: async (botId, query) => {
+      requests.push({ botId, query })
+      return { status: 'ok', block: 'Recalled memory: source memory/prefs.md' }
+    },
+  })
+  await runtime.start({
+    bot: { id: 'echo', name: 'Echo', label: 'Echoes', instructions: 'Reply briefly.' },
+    text: 'remember preference',
+    history: [],
+    messageSeq: 1,
+    botId: 'echo',
+    stateRoot,
+  })
+  assert.deepEqual(requests, [{ botId: 'echo', query: 'remember preference' }])
+  const startCall = fetchImpl.calls.find((call) => call.body.action === 'dsh.start')
+  assert.match(startCall.body.objective, /Recalled memory: source memory\/prefs\.md/)
+  assert.match(startCall.body.objective, /reply\.md/)
+
+  const failingFetch = fakeFetch()
+  const failing = createRayrunDetachedRuntime({
+    getOrigin: () => 'http://127.0.0.1:1234',
+    fetchImpl: failingFetch,
+    recallMemory: async () => { throw new Error('timeout') },
+  })
+  await failing.start({
+    bot: { id: 'echo', name: 'Echo', label: 'Echoes', instructions: 'Reply briefly.' },
+    text: 'hello',
+    history: [],
+    messageSeq: 1,
+    botId: 'echo',
+    stateRoot,
+  })
+  const failingStart = failingFetch.calls.find((call) => call.body.action === 'dsh.start')
+  assert.match(failingStart.body.objective, /Memory recall unavailable this turn/)
+})
+
 check('uploads attachments before dsh.start and lists their cloud paths', async () => {
   const stateRoot = setup()
   const localPath = path.join(stateRoot, 'Notes.txt')

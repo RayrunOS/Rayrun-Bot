@@ -283,6 +283,17 @@ window.__ModuleLoader__.load({
     "supersedeConfirm": "Mark “{name}” as superseded by “{replacement}”? The old note stays on disk.",
     "supersededDone": "Memory marked as superseded.",
     "actionFailed": "Memory action failed: {message}",
+    "rememberTitle": "Ask the bot to remember",
+    "rememberHint": "Sends one message to your bot, which writes the note into memory. It uses a model turn and is visible in chat.",
+    "rememberPlaceholder": "Something the bot should remember across sessions…",
+    "remember": "Remember this",
+    "rememberBusy": "Sending…",
+    "rememberDone": "Sent to the bot. Refresh Notes after the turn finishes.",
+    "rememberFailed": "Could not ask the bot to remember: {message}",
+    "export": "Export",
+    "exporting": "Exporting…",
+    "exportedDone": "Memory export downloaded.",
+    "secretWarning": "This note may contain sensitive content ({kinds}). Recall redacts it; download or share with care.",
     "pages": {
       "files": "Pages",
       "loading": "Loading pages…",
@@ -944,6 +955,17 @@ window.__ModuleLoader__.load({
     "supersedeConfirm": "将“{name}”标记为已被“{replacement}”替代？旧笔记会留在磁盘上。",
     "supersededDone": "已标记为被替代。",
     "actionFailed": "记忆操作失败：{message}",
+    "rememberTitle": "让 Bot 记住",
+    "rememberHint": "向 Bot 发送一条消息，由它把笔记写入记忆。会占用一次模型回合，并显示在对话中。",
+    "rememberPlaceholder": "希望 Bot 跨会话记住的内容…",
+    "remember": "记住这个",
+    "rememberBusy": "正在发送…",
+    "rememberDone": "已发送给 Bot；回合结束后点击刷新查看笔记。",
+    "rememberFailed": "无法让 Bot 记住：{message}",
+    "export": "导出",
+    "exporting": "正在导出…",
+    "exportedDone": "已下载记忆导出。",
+    "secretWarning": "这条笔记可能包含敏感内容（{kinds}）。召回时会脱敏，下载或分享前请谨慎处理。",
     "pages": {
       "files": "页面",
       "loading": "正在加载页面…",
@@ -2761,6 +2783,17 @@ window.__ModuleLoader__.load({
       const link = document.createElement('a')
       link.href = url
       link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+
+    function downloadTextFile(name, text, mime = 'application/json') {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -5352,6 +5385,21 @@ window.__ModuleLoader__.load({
           })
         }
       }
+      const exportMemory = async () => {
+        if (kind !== 'memory') return
+        setActionState({ busy: 'export', error: '', done: '' })
+        try {
+          const body = await hostRpc('memory.export', { botId: bot.id })
+          downloadTextFile(`memory-export-${bot.id}.json`, JSON.stringify(body.export, null, 2))
+          setActionState({ busy: '', error: '', done: t('memory.exportedDone') })
+        } catch (error) {
+          setActionState({
+            busy: '',
+            error: t('memory.actionFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            done: '',
+          })
+        }
+      }
       const previewKind = state.preview ? libraryKind(state.preview.name) : 'other'
       const metaRows = (kind === 'memory' || kind === 'pages') && state.preview ? memoryMetaRows(t, state.preview) : []
       return h(
@@ -5368,6 +5416,12 @@ window.__ModuleLoader__.load({
               'span',
               { className: 'rb-routine-head' },
               h('span', { className: 'rb-count' }, String(state.entries.length)),
+              kind === 'memory' ? h('button', {
+                type: 'button',
+                className: 'rb-textbtn',
+                disabled: state.loading || actionState.busy !== '',
+                onClick: () => { void exportMemory() },
+              }, t(actionState.busy === 'export' ? 'memory.exporting' : 'memory.export')) : null,
               h('button', {
                 type: 'button',
                 className: 'rb-textbtn',
@@ -5419,6 +5473,11 @@ window.__ModuleLoader__.load({
             { className: 'rb-memory-meta' },
             metaRows.map(([label, value]) => h('div', { key: label }, h('span', null, label), h('span', null, value))),
           ) : null,
+          (kind === 'memory' || kind === 'pages') && state.preview.scan?.flagged ? h(
+            'div',
+            { className: 'rb-s rb-error', role: 'alert' },
+            t('memory.secretWarning', { kinds: (state.preview.scan.kinds ?? []).join(', ') }),
+          ) : null,
           previewKind === 'image'
             ? h('img', { src: `data:${libraryMime(state.preview.name)};base64,${state.preview.data}`, alt: state.preview.name })
             : previewKind === 'text'
@@ -5459,9 +5518,9 @@ window.__ModuleLoader__.load({
             }, t('memory.supersede', { name: state.preview.metadata.supersedes })) : null,
             h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('files.download')),
           ),
-          actionState.error ? h('div', { className: 'rb-s rb-error', role: 'alert' }, actionState.error) : null,
-          actionState.done ? h('div', { className: 'rb-s', role: 'status' }, actionState.done) : null,
         ) : null,
+        actionState.error ? h('div', { className: 'rb-s rb-error', role: 'alert' }, actionState.error) : null,
+        actionState.done ? h('div', { className: 'rb-s', role: 'status' }, actionState.done) : null,
       )
     }
 
@@ -5470,9 +5529,52 @@ window.__ModuleLoader__.load({
     }
 
     function RealMemory({ t, bot }) {
+      const [draft, setDraft] = useState('')
+      const [status, setStatus] = useState({ busy: false, error: '', done: '' })
+      const submit = async () => {
+        const text = draft.trim()
+        if (!text || status.busy) return
+        setStatus({ busy: true, error: '', done: '' })
+        try {
+          await hostRpc('memory.remember', { botId: bot.id, text })
+          setDraft('')
+          setStatus({ busy: false, error: '', done: t('memory.rememberDone') })
+        } catch (error) {
+          setStatus({
+            busy: false,
+            error: t('memory.rememberFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            done: '',
+          })
+        }
+      }
       return h(
         'div',
         null,
+        h(
+          'section',
+          { className: 'rb-sec' },
+          h('h3', null, t('memory.rememberTitle')),
+          h('div', { className: 'rb-s' }, t('memory.rememberHint')),
+          h('textarea', {
+            className: 'rb-field rb-area',
+            value: draft,
+            maxLength: 2000,
+            placeholder: t('memory.rememberPlaceholder'),
+            onChange: (event) => setDraft(event.target.value),
+          }),
+          h(
+            'div',
+            { className: 'rb-library-actions' },
+            h('button', {
+              type: 'button',
+              className: 'rb-btn rb-primary',
+              disabled: status.busy || draft.trim() === '',
+              onClick: () => { void submit() },
+            }, t(status.busy ? 'memory.rememberBusy' : 'memory.remember')),
+          ),
+          status.error ? h('div', { className: 'rb-s rb-error', role: 'alert' }, status.error) : null,
+          status.done ? h('div', { className: 'rb-s', role: 'status' }, status.done) : null,
+        ),
         h(RealFiles, { t, bot, kind: 'memory' }),
         h(RealFiles, { t, bot, kind: 'pages' }),
       )

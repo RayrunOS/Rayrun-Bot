@@ -1640,6 +1640,22 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
   assert.equal(pageInvalid.status, 400)
   assert.equal(pageInvalid.json.error.code, 'E_MEMORY_INVALID')
 
+  const exported = await request(handler, post('memory.export', { botId }))
+  assert.equal(exported.status, 200)
+  assert.equal(exported.json.export.schema, 1)
+  assert.equal(exported.json.export.botId, botId)
+  assert.deepEqual(exported.json.export.notes.map((file) => file.name), ['new.md', 'notes.md', 'old.md'])
+  assert.deepEqual(exported.json.export.pages.map((file) => file.name), ['guide.md'])
+  assert.equal(exported.json.export.notes.every((file) => file.scan && file.scan.flagged === false), true)
+
+  const remembered = await request(handler, post('memory.remember', { botId, text: 'Remember that the user likes apples.' }))
+  assert.equal(remembered.status, 200)
+  assert.equal(remembered.json.queued, true)
+  await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
+  const secretRemember = await request(handler, post('memory.remember', { botId, text: 'key sk-abcdefgh12345678' }))
+  assert.equal(secretRemember.status, 400)
+  assert.equal(secretRemember.json.error.code, 'E_MEMORY_INVALID')
+
   const missing = await request(handler, post('memory.expire', { botId, name: 'missing.md' }))
   assert.equal(missing.status, 404)
   assert.equal(missing.json.error.code, 'E_MEMORY_NOT_FOUND')

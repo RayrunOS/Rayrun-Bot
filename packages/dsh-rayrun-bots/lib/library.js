@@ -143,7 +143,7 @@ export function createLibraryService({
     }
   }
 
-  async function list(botId) {
+  async function list(botId, { timeoutMs = TOOL_TIMEOUT_MS } = {}) {
     const id = assertBotId(botId)
     const sandbox = await machineFor(id)
     let text
@@ -152,7 +152,7 @@ export function createLibraryService({
         action: 'list',
         sandbox,
         path: workspaceFilesPath(id, directory),
-      }, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) })
+      }, { signal: AbortSignal.timeout(timeoutMs) })
     } catch (error) {
       // A missing directory is empty, not a failure.
       if (error?.status === 404 || /not found|no such file|empty/i.test(String(error?.message ?? ''))) {
@@ -164,7 +164,7 @@ export function createLibraryService({
   }
 
   /** Download one workspace-relative file to a temp copy; missing is null. */
-  async function downloadTemp(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) {
+  async function downloadTemp(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES, timeoutMs = TOOL_TIMEOUT_MS) {
     const prefix = `${directory.replace(/[^a-zA-Z0-9]+/g, '-')}-`
     const tempDir = mkdtempSync(path.join(ensureDirectory(path.join(stateRoot, 'tmp')), prefix))
     const destination = path.join(tempDir, 'file')
@@ -175,7 +175,7 @@ export function createLibraryService({
           sandbox,
           path: relativePath,
           local_path: destination,
-        }, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) })
+        }, { signal: AbortSignal.timeout(timeoutMs) })
       } catch (error) {
         if (error?.status === 404 || /not found|no such file/i.test(String(error?.message ?? ''))) {
           return null
@@ -196,9 +196,9 @@ export function createLibraryService({
     }
   }
 
-  async function downloadPath(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) {
+  async function downloadPath(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES, timeoutMs = TOOL_TIMEOUT_MS) {
     try {
-      return await downloadTemp(sandbox, relativePath, maxBytes)
+      return await downloadTemp(sandbox, relativePath, maxBytes, timeoutMs)
     } catch (error) {
       throw toolFailure(error, codes.unavailable)
     }

@@ -62,6 +62,22 @@ check('artifact paths cannot escape the workspace', async () => {
   assert.match(summary.results[0].checks[0].detail, /escapes the workspace/)
 })
 
+check('memory recall fake suites pass and record baseline metrics', async () => {
+  const ids = [
+    'memory-preference-v1',
+    'memory-stale-supersede-v1',
+    'memory-conflict-v1',
+    'memory-correction-v1',
+    'memory-unavailable-v1',
+  ]
+  for (const id of ids) {
+    const suiteModule = await import(new URL(`../../../evals/suites/${id}.mjs`, import.meta.url))
+    const summary = await runSuite(suiteModule.default, { runs: 1 })
+    assert.equal(summary.passed, 1, `${id}: ${JSON.stringify(summary.results[0]?.checks?.filter((item) => !item.ok))}`)
+    assert.equal(summary.results[0].fake, true)
+  }
+})
+
 let failed = 0
 for (const { name, fn } of checks) {
   try {

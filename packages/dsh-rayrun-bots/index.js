@@ -419,6 +419,16 @@ async function memoryAction(action, payload, service, bot) {
       return { ok: true, ...(await service.expire(bot.id, payload.name)) }
     case 'memory.supersede':
       return { ok: true, ...(await service.supersede(bot.id, payload.name)) }
+    case 'memory.export':
+      return { ok: true, export: await service.exportMemory(bot.id) }
+    case 'memory.remember': {
+      if (bot.deletedAt !== undefined) {
+        const error = new Error('The bot is archived; restore it before asking it to remember.')
+        error.code = ERROR_CODES.botArchived
+        throw error
+      }
+      return { ok: true, ...(await service.remember(bot.id, payload.text)) }
+    }
     default: {
       const error = new Error(`Unknown action: ${action}.`)
       error.status = 404
@@ -588,10 +598,12 @@ export function apply(ctx, options = {}) {
       ? createRayrunDetachedRuntime({
         getOrigin: () => webServer?.getOrigin?.(),
         getTools: () => ctx.get?.('tools'),
+        recallMemory: (botId, query) => memory().recall(botId, query),
       })
       : createRayrunAgentRuntime({
         getTools: () => ctx.get?.('tools'),
         getOrigin: () => webServer?.getOrigin?.(),
+        recallMemory: (botId, query) => memory().recall(botId, query),
       })),
   )
   const hostHealth = () => health(checkDependency(profileDirectory(ctx)), runtime)
@@ -755,6 +767,7 @@ export function apply(ctx, options = {}) {
         stateRoot,
         getComputer: (botId) => store.computer(botId),
         pinnedMachine: config !== null && typeof config === 'object' ? config.machine : undefined,
+        sendTurn: (botId, text) => sessions().runner.send(botId, text),
       })
     }
     return memoryService

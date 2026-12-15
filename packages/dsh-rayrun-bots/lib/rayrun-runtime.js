@@ -15,6 +15,7 @@ import { Buffer } from 'node:buffer'
 import { ERROR_CODES } from './errors.js'
 import { createRayrunRpc, dependencyFailure, rayrunFailure } from './rayrun-rpc.js'
 import { RUNTIME_CONTRACT_VERSION } from './runtime.js'
+import { appendMemoryRecall, RECALL_UNAVAILABLE } from '../cloud-host/lib/memory-recall.mjs'
 
 const AGENT_TIMEOUT_SECONDS = 900
 const HISTORY_MAX_BYTES = 24 * 1024
@@ -149,11 +150,26 @@ export function buildPrompt({
 }
 
 /**
+ * Append host-side memory recall for runtimes without the in-cloud host.
+ * Recall failures/timeouts must never block the turn.
+ */
+export async function withMemoryRecall(prompt, { recallMemory, botId, query } = {}) {
+  if (typeof recallMemory !== 'function' || typeof botId !== 'string' || botId === ''
+    || typeof query !== 'string' || query.trim() === '') return prompt
+  try {
+    const result = await recallMemory(botId, query)
+    return appendMemoryRecall(prompt, result?.block)
+  } catch {
+    return appendMemoryRecall(prompt, RECALL_UNAVAILABLE)
+  }
+}
+
+/**
  * Create the runtime adapter. `getTools` and `getOrigin` are lazy so plugin load
  * order does not freeze the adapter into "unavailable".
- * @param {{ getTools?: () => object, getOrigin?: () => string | undefined, fetchImpl?: Function }} options
+ * @param {{ getTools?: () => object, getOrigin?: () => string | undefined, fetchImpl?: Function, recallMemory?: Function }} options
  */
-export function createRayrunAgentRuntime({ getTools, getOrigin, fetchImpl = globalThis.fetch } = {}) {
+export function createRayrunAgentRuntime({ getTools, getOrigin, fetchImpl = globalThis.fetch, recallMemory } = {}) {
   function agentTool() {
     try {
       return getTools?.()?.get?.('rayrun_agent')
@@ -180,7 +196,10 @@ export function createRayrunAgentRuntime({ getTools, getOrigin, fetchImpl = glob
         throw rayrunFailure(ERROR_CODES.runtimeUnavailable, 'dsh-rayrun-computer is missing the rayrun_agent tool; no turn was sent.')
       }
       const machine = await rpc.resolveMachine()
-      const prompt = buildPrompt({ bot, text, history, messageSeq })
+      const prompt = await withMemoryRecall(
+        buildPrompt({ bot, text, history, messageSeq }),
+        { recallMemory, botId: bot?.id, query: text },
+      )
 
       // Host-initiated call to the tool's published execute(). There is no agent
       // tool pipeline here; the host composes the only arguments and never

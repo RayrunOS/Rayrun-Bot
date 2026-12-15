@@ -14,7 +14,7 @@ const checks = []
 const check = (name, fn) => checks.push({ name, fn })
 const roots = []
 
-function setup({ list, download, sidecar, now, files } = {}) {
+function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-memory-'))
   roots.push(root)
   const calls = []
@@ -35,9 +35,14 @@ function setup({ list, download, sidecar, now, files } = {}) {
       if (args.action === 'list') {
         if (list !== undefined) return list(args)
         if (store !== null) {
-          const names = [...store.keys()].filter((name) => !name.includes('/')).sort()
+          const prefix = String(args.path) === `${base}/pages` ? 'pages/' : ''
+          const names = [...store.keys()]
+            .filter((key) => key.startsWith(prefix))
+            .map((key) => key.slice(prefix.length))
+            .filter((name) => !name.includes('/'))
+            .sort()
           if (names.length === 0) missing()
-          return names.map((name) => `- ${name}  ${Buffer.byteLength(store.get(name))} B`).join('\n')
+          return names.map((name) => `- ${name}  ${Buffer.byteLength(store.get(`${prefix}${name}`))} B`).join('\n')
         }
         return '- notes.md  12 B\n- prefs.txt  22 B\nd nested'
       }
@@ -73,6 +78,8 @@ function setup({ list, download, sidecar, now, files } = {}) {
     getComputer: () => 'box',
     getTools: () => ({ get: (name) => (name === 'rayrun_files' ? tool : undefined) }),
     ...(now === undefined ? {} : { now }),
+    ...(sendTurn === undefined ? {} : { sendTurn }),
+    ...(exportMaxBytes === undefined ? {} : { exportMaxBytes }),
   })
   return { root, service, calls, tool, uploads, store }
 }
@@ -471,6 +478,85 @@ check('lists and reads memory pages read-only without sidecar merge', async () =
   assert.equal(calls.some((call) => call.action === 'download' && call.path.includes('/.meta/')), false)
   assert.equal(calls.some((call) => call.action === 'download' && call.path === `${memoryPath('bot-a')}/pages/guide.md`), true)
   await assert.rejects(service.readPage('bot-a', '../escape'), (error) => error?.code === 'E_MEMORY_INVALID')
+})
+
+check('flags secret/PII scan results and redacts recall output', async () => {
+  const note = [
+    '---',
+    'type: fact',
+    'source: bot',
+    '---',
+    'secret token sk-abcdefgh12345678 for user@example.com',
+  ].join('\n')
+  const { service } = setup({ files: { 'notes.md': note } })
+  const read = await service.read('bot-a', 'notes.md')
+  assert.deepEqual(read.scan, { flagged: true, kinds: ['pii-email', 'token'] })
+  assert.equal(Buffer.from(read.data, 'base64').toString('utf8'), note)
+  const recalled = await service.recall('bot-a', 'secret token')
+  assert.equal(recalled.status, 'ok')
+  assert.equal(recalled.block.includes('sk-abcdefgh12345678'), false)
+  assert.equal(recalled.block.includes('user@example.com'), false)
+  assert.match(recalled.block, /\[redacted:token\]/)
+  assert.match(recalled.block, /\[redacted:pii-email\]/)
+})
+
+check('exports notes and pages with metadata while enforcing the byte cap', async () => {
+  const files = {
+    'notes.md': '---\ntype: fact\nsource: bot\n---\nhello memory',
+    'pages/guide.md': '---\ntype: page\nsource: bot\n---\n# Guide',
+  }
+  const { service } = setup({ files, now: () => Date.parse('2026-12-16T12:00:00Z') })
+  const exported = await service.exportMemory('bot-a')
+  assert.equal(exported.schema, 1)
+  assert.equal(exported.botId, 'bot-a')
+  assert.equal(exported.exportedAt, '2026-12-16T12:00:00.000Z')
+  assert.deepEqual(exported.notes.map((file) => file.name), ['notes.md'])
+  assert.deepEqual(exported.pages.map((file) => file.name), ['guide.md'])
+  assert.equal(exported.notes[0].metadata.type, 'fact')
+  assert.deepEqual(exported.notes[0].scan, { flagged: false, kinds: [] })
+  assert.equal(exported.pages[0].metadata.type, 'page')
+  const capped = setup({ files, exportMaxBytes: 10 })
+  await assert.rejects(capped.service.exportMemory('bot-a'), (error) => error?.code === 'E_MEMORY_TOO_LARGE')
+})
+
+check('remember asks the bot to save a note and rejects secrets', async () => {
+  const turns = []
+  const { service } = setup({
+    sendTurn: (botId, text) => {
+      turns.push({ botId, text })
+      return { queued: true }
+    },
+  })
+  const result = await service.remember('bot-a', 'The user prefers concise answers.')
+  assert.deepEqual(result, { queued: true })
+  assert.equal(turns.length, 1)
+  assert.equal(turns[0].botId, 'bot-a')
+  assert.match(turns[0].text, /User memory request:\nThe user prefers concise answers\./)
+  assert.match(turns[0].text, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
+  assert.match(turns[0].text, /Memory Contract v0 frontmatter/)
+  await assert.rejects(
+    service.remember('bot-a', 'key sk-abcdefgh12345678'),
+    (error) => error?.code === 'E_MEMORY_INVALID',
+  )
+  await assert.rejects(service.remember('bot-a', '   '), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.equal(turns.length, 1)
+  const noSend = setup()
+  await assert.rejects(noSend.service.remember('bot-a', 'x'), (error) => error?.code === 'E_MEMORY_UNAVAILABLE')
+})
+
+check('recalls notes through the dependency files for legacy runtimes', async () => {
+  const files = {
+    'prefs.md': '---\ntype: fact\nsource: user\n---\nThe user prefers dark mode for projects.',
+    'old.md': 'project old preference',
+    '.meta/old.md.json': JSON.stringify({ supersededBy: 'prefs.md' }),
+  }
+  const { service } = setup({ files, now: () => Date.parse('2026-12-16T12:00:00Z') })
+  const recalled = await service.recall('bot-a', 'project dark mode')
+  assert.equal(recalled.status, 'ok')
+  assert.match(recalled.block, /source: memory\/prefs\.md/)
+  assert.equal(recalled.block.includes('memory/old.md'), false)
+  assert.equal((await service.recall('bot-a', 'project', { timeoutMs: 0 })).status, 'unavailable')
+  assert.equal((await service.recall('bot-a', 'zzz')).status, 'empty')
 })
 
 let failed = 0

@@ -155,6 +155,17 @@ const required = [
   'memory.supersedeConfirm',
   'memory.supersededDone',
   'memory.actionFailed',
+  'memory.rememberTitle',
+  'memory.rememberHint',
+  'memory.rememberPlaceholder',
+  'memory.remember',
+  'memory.rememberBusy',
+  'memory.rememberDone',
+  'memory.rememberFailed',
+  'memory.export',
+  'memory.exporting',
+  'memory.exportedDone',
+  'memory.secretWarning',
   'memory.pages.files',
   'memory.pages.loading',
   'memory.pages.loadFailed',
@@ -475,6 +486,10 @@ assert.match(client, /t\('files\.previewUnavailable'\)/)
 assert.match(client, /function memoryMetaRows/)
 assert.match(client, /hostRpc\('memory\.expire'/)
 assert.match(client, /hostRpc\('memory\.supersede'/)
+assert.match(client, /hostRpc\('memory\.export'/)
+assert.match(client, /hostRpc\('memory\.remember'/)
+assert.match(client, /downloadTextFile/)
+assert.match(client, /memory\.secretWarning/)
 assert.equal(/t\('library\.(?:refresh|retry|previewLoading|previewUnavailable|download|close)'\)/.test(client), false)
 assert.match(client, /machine\?\.pricing\?\.vm_cents_per_hour/)
 assert.match(client, /computer\.burnLine/)

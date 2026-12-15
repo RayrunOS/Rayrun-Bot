@@ -117,8 +117,9 @@ deploy 写成 `false && main-only` guard；`secret-canary`、`rpc-actions`、doc
    update apply/rollback、实际卸载按钮执行仍缺 live 证据。
 5. **失败产物不完整**：checks 已上传 test log；windows-checks/dsh-plugin 的失败
    tarball/fixture/日志仍不统一。
-6. **Bot eval 只有 fake layer**：`tools/bot-eval` 已有 runner、3 个 fake suite
-   和自测；local DSH/cloud live、profile/report 持久化与 UI 仍未实现。
+6. **Bot eval 只有 fake layer**：`tools/bot-eval` 已有 runner、8 个 fake suite
+   （含 5 个记忆召回基线）和自测；local DSH/cloud live、profile/report 持久化与 UI
+   仍未实现。
 
 P1：RPC action × method × 期望成功/错误矩阵；Origin 的 scheme/port/`null` 矩阵；
 rename 失败/只读目录/并发 decide/同名 create 等 crash 点；无依赖 property-style

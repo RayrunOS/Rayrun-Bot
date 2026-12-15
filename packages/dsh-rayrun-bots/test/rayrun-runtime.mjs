@@ -208,6 +208,34 @@ check('the adapter calls rayrun_agent with the selected existing machine', async
   assert.doesNotMatch(tools.calls[0].args.prompt, /later queued question/)
 })
 
+check('the adapter appends host recall and fails open when recall fails', async () => {
+  const tools = toolsWith(async () => ({ finished: true, text: 'current answer' }))
+  const requests = []
+  const runtime = createRayrunAgentRuntime({
+    getTools: () => tools,
+    getOrigin: () => 'http://127.0.0.1:1234',
+    fetchImpl: fetchWith(OVERVIEW),
+    recallMemory: async (botId, query) => {
+      requests.push({ botId, query })
+      return { status: 'ok', block: 'Recalled memory: source memory/prefs.md' }
+    },
+  })
+  await runtime.run({ bot: BOT, text: 'current question', history: HISTORY, messageSeq: 3 })
+  assert.deepEqual(requests, [{ botId: 'weekly-watch', query: 'current question' }])
+  assert.match(tools.calls[0].args.prompt, /Recalled memory: source memory\/prefs\.md/)
+
+  const failingTools = toolsWith(async () => ({ finished: true, text: 'still works' }))
+  const failing = createRayrunAgentRuntime({
+    getTools: () => failingTools,
+    getOrigin: () => 'http://127.0.0.1:1234',
+    fetchImpl: fetchWith(OVERVIEW),
+    recallMemory: async () => { throw new Error('timeout') },
+  })
+  const result = await failing.run({ bot: BOT, text: 'hello', history: [], messageSeq: 1 })
+  assert.deepEqual(result, { text: 'still works' })
+  assert.match(failingTools.calls[0].args.prompt, /Memory recall unavailable this turn/)
+})
+
 check('the adapter refuses attachments before it calls the agent', async () => {
   const tools = toolsWith(async () => ({ finished: true, text: 'should not run' }))
   const runtime = createRayrunAgentRuntime({

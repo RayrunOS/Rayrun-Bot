@@ -1,7 +1,7 @@
 # Bot 测试系统设计（v0.1 提案）
 
 > 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。已有 fake-layer
-> runner（`tools/bot-eval/run.mjs`）和 3 个 fake suite；local DSH/cloud live、
+> runner（`tools/bot-eval/run.mjs`）和 8 个 fake suite（含 5 个记忆召回基线）；local DSH/cloud live、
 > profile/report 持久化与 UI 仍未实现，本文不把它们写成已存在。实现状态以
 > [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
