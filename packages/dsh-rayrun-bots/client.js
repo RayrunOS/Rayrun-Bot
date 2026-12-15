@@ -262,7 +262,27 @@ window.__ModuleLoader__.load({
     "loadFailed": "Could not load memory: {message}",
     "previewFailed": "Could not load this note: {message}",
     "empty": "No notes yet.",
-    "emptyHint": "Notes your bot saves in its memory folder show up here."
+    "emptyHint": "Notes your bot saves in its memory folder show up here.",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Expired or superseded",
+    "type": "Type",
+    "source": "Source",
+    "confidence": "Confidence",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
+    "validUntil": "Valid until",
+    "expiredAt": "Expired",
+    "supersedes": "Supersedes",
+    "supersededBy": "Superseded by",
+    "tags": "Tags",
+    "expire": "Expire",
+    "expireConfirm": "Expire “{name}”? The note stays on disk but stops being active memory.",
+    "expiredDone": "Memory marked as expired.",
+    "supersede": "Supersede {name}",
+    "supersedeConfirm": "Mark “{name}” as superseded by “{replacement}”? The old note stays on disk.",
+    "supersededDone": "Memory marked as superseded.",
+    "actionFailed": "Memory action failed: {message}"
   },
   "routine": {
     "empty": "No routines yet.",
@@ -895,7 +915,27 @@ window.__ModuleLoader__.load({
     "loadFailed": "无法加载记忆：{message}",
     "previewFailed": "无法读取这条笔记：{message}",
     "empty": "还没有笔记。",
-    "emptyHint": "Bot 保存在 memory 目录里的笔记会显示在这里。"
+    "emptyHint": "Bot 保存在 memory 目录里的笔记会显示在这里。",
+    "status": "状态",
+    "active": "生效中",
+    "inactive": "已过期或被替代",
+    "type": "类型",
+    "source": "来源",
+    "confidence": "置信度",
+    "createdAt": "创建时间",
+    "updatedAt": "更新时间",
+    "validUntil": "有效期至",
+    "expiredAt": "已过期",
+    "supersedes": "替代",
+    "supersededBy": "被替代于",
+    "tags": "标签",
+    "expire": "标记为遗忘",
+    "expireConfirm": "将“{name}”标记为遗忘？笔记会留在磁盘上，但不再作为生效记忆。",
+    "expiredDone": "已标记为遗忘。",
+    "supersede": "替代 {name}",
+    "supersedeConfirm": "将“{name}”标记为已被“{replacement}”替代？旧笔记会留在磁盘上。",
+    "supersededDone": "已标记为被替代。",
+    "actionFailed": "记忆操作失败：{message}"
   },
   "routine": {
     "empty": "还没有日程。",
@@ -1500,6 +1540,10 @@ window.__ModuleLoader__.load({
 .rb-library-preview img { max-width: 100%; border-radius: 6px; margin: 8px 0; display: block; }
 .rb-library-preview pre { max-height: 240px; overflow: auto; white-space: pre-wrap; background: #fff; border: 1px solid #e4e8f0; border-radius: 6px; padding: 8px; font-size: 11px; margin: 8px 0; }
 .rb-library-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.rb-memory-meta { display: grid; gap: 3px; margin: 8px 0; padding: 8px; border: 1px solid #eef1f6; border-radius: 6px; font-size: 11px; }
+.rb-memory-meta div { display: flex; justify-content: space-between; gap: 8px; }
+.rb-memory-meta span:first-child { color: #667085; flex: none; }
+.rb-memory-meta span:last-child { overflow-wrap: anywhere; text-align: right; }
 .rb-send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #0e2050; color: #fff; font-size: 13px; display: grid; place-items: center; padding: 0; flex: none; }
 .rb-send:hover { background: #16306e; }
 .rb-send:disabled { opacity: .45; cursor: default; }
@@ -5149,6 +5193,25 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function memoryMetaRows(t, file) {
+      const metadata = file.metadata && typeof file.metadata === 'object' ? file.metadata : {}
+      const rows = []
+      if (Object.keys(metadata).length > 0 || file.effective === false) {
+        rows.push([t('memory.status'), t(file.effective === false ? 'memory.inactive' : 'memory.active')])
+      }
+      if (typeof metadata.type === 'string') rows.push([t('memory.type'), metadata.type])
+      if (typeof metadata.source === 'string') rows.push([t('memory.source'), metadata.source])
+      if (typeof metadata.confidence === 'number') rows.push([t('memory.confidence'), String(metadata.confidence)])
+      if (typeof metadata.createdAt === 'string') rows.push([t('memory.createdAt'), metadata.createdAt])
+      if (typeof metadata.updatedAt === 'string') rows.push([t('memory.updatedAt'), metadata.updatedAt])
+      if (typeof metadata.validUntil === 'string') rows.push([t('memory.validUntil'), metadata.validUntil])
+      if (typeof metadata.expiredAt === 'string') rows.push([t('memory.expiredAt'), metadata.expiredAt])
+      if (typeof metadata.supersedes === 'string') rows.push([t('memory.supersedes'), metadata.supersedes])
+      if (typeof metadata.supersededBy === 'string') rows.push([t('memory.supersededBy'), metadata.supersededBy])
+      if (Array.isArray(metadata.tags) && metadata.tags.length > 0) rows.push([t('memory.tags'), metadata.tags.join(', ')])
+      return rows
+    }
+
     function RealFiles({ t, bot, kind = 'library' }) {
       const labels = kind === 'memory'
         ? {
@@ -5176,8 +5239,10 @@ window.__ModuleLoader__.load({
         previewLoading: false,
         previewError: '',
       })
+      const [actionState, setActionState] = useState({ busy: '', error: '', done: '' })
       useEffect(() => {
         let cancelled = false
+        setActionState({ busy: '', error: '', done: '' })
         setState((current) => ({
           ...current,
           loading: true,
@@ -5210,6 +5275,7 @@ window.__ModuleLoader__.load({
       }, [bot.id, state.reload])
       const reload = () => setState((current) => ({ ...current, reload: current.reload + 1 }))
       const open = async (entry) => {
+        setActionState({ busy: '', error: '', done: '' })
         setState((current) => ({ ...current, previewLoading: true, previewError: '', preview: null }))
         try {
           const body = await hostRpc(`${kind}.read`, { botId: bot.id, name: entry.name })
@@ -5222,13 +5288,46 @@ window.__ModuleLoader__.load({
           }))
         }
       }
-      const close = () => setState((current) => ({
-        ...current,
-        preview: null,
-        previewLoading: false,
-        previewError: '',
-      }))
+      const close = () => {
+        setActionState({ busy: '', error: '', done: '' })
+        setState((current) => ({
+          ...current,
+          preview: null,
+          previewLoading: false,
+          previewError: '',
+        }))
+      }
+      const refreshMemory = async (name) => {
+        const [listBody, fileBody] = await Promise.all([
+          hostRpc('memory.list', { botId: bot.id }),
+          hostRpc('memory.read', { botId: bot.id, name }),
+        ])
+        setState((current) => ({
+          ...current,
+          entries: Array.isArray(listBody.entries) ? listBody.entries : current.entries,
+          preview: fileBody.file,
+          previewLoading: false,
+          previewError: '',
+        }))
+      }
+      const runMemoryAction = async (name, request, confirmMessage, doneKey) => {
+        if (!state.preview) return
+        if (!window.confirm(confirmMessage)) return
+        setActionState({ busy: name, error: '', done: '' })
+        try {
+          await request()
+          await refreshMemory(state.preview.name)
+          setActionState({ busy: '', error: '', done: t(doneKey) })
+        } catch (error) {
+          setActionState({
+            busy: '',
+            error: t('memory.actionFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            done: '',
+          })
+        }
+      }
       const previewKind = state.preview ? libraryKind(state.preview.name) : 'other'
+      const metaRows = kind === 'memory' && state.preview ? memoryMetaRows(t, state.preview) : []
       return h(
         'div',
         { className: 'rb-sections', 'data-surface': kind },
@@ -5289,6 +5388,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rb-t' }, state.preview.name),
             h('span', { className: 'rb-library-size' }, formatAttachmentSize(state.preview.size)),
           ),
+          kind === 'memory' && metaRows.length > 0 ? h(
+            'div',
+            { className: 'rb-memory-meta' },
+            metaRows.map(([label, value]) => h('div', { key: label }, h('span', null, label), h('span', null, value))),
+          ) : null,
           previewKind === 'image'
             ? h('img', { src: `data:${libraryMime(state.preview.name)};base64,${state.preview.data}`, alt: state.preview.name })
             : previewKind === 'text'
@@ -5298,8 +5402,39 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'rb-library-actions' },
             h('button', { type: 'button', className: 'rb-btn rb-ghost', onClick: close }, t('files.close')),
+            kind === 'memory' && state.preview.effective !== false ? h('button', {
+              type: 'button',
+              className: 'rb-btn rb-ghost',
+              disabled: actionState.busy !== '',
+              onClick: () => {
+                void runMemoryAction(
+                  'expire',
+                  () => hostRpc('memory.expire', { botId: bot.id, name: state.preview.name }),
+                  t('memory.expireConfirm', { name: state.preview.name }),
+                  'memory.expiredDone',
+                )
+              },
+            }, t('memory.expire')) : null,
+            kind === 'memory' && state.preview.effective !== false && typeof state.preview.metadata?.supersedes === 'string' ? h('button', {
+              type: 'button',
+              className: 'rb-btn rb-ghost',
+              disabled: actionState.busy !== '',
+              onClick: () => {
+                void runMemoryAction(
+                  'supersede',
+                  () => hostRpc('memory.supersede', { botId: bot.id, name: state.preview.name }),
+                  t('memory.supersedeConfirm', {
+                    name: state.preview.metadata.supersedes,
+                    replacement: state.preview.name,
+                  }),
+                  'memory.supersededDone',
+                )
+              },
+            }, t('memory.supersede', { name: state.preview.metadata.supersedes })) : null,
             h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('files.download')),
           ),
+          actionState.error ? h('div', { className: 'rb-s rb-error', role: 'alert' }, actionState.error) : null,
+          actionState.done ? h('div', { className: 'rb-s', role: 'status' }, actionState.done) : null,
         ) : null,
       )
     }

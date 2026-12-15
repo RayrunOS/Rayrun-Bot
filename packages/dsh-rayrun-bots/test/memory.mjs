@@ -14,23 +14,52 @@ const checks = []
 const check = (name, fn) => checks.push({ name, fn })
 const roots = []
 
-function setup({ list, download, sidecar, now } = {}) {
+function setup({ list, download, sidecar, now, files } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-memory-'))
   roots.push(root)
   const calls = []
+  const uploads = []
+  const store = files === undefined ? null : new Map(Object.entries(files))
+  const base = memoryPath('bot-a')
+  const missing = () => {
+    const error = new Error('file not found')
+    error.status = 404
+    throw error
+  }
+  const relativePath = (target) => (String(target).startsWith(`${base}/`)
+    ? String(target).slice(base.length + 1)
+    : null)
   const tool = {
     async execute(args) {
       calls.push(args)
       if (args.action === 'list') {
         if (list !== undefined) return list(args)
+        if (store !== null) {
+          const names = [...store.keys()].filter((name) => !name.includes('/')).sort()
+          if (names.length === 0) missing()
+          return names.map((name) => `- ${name}  ${Buffer.byteLength(store.get(name))} B`).join('\n')
+        }
         return '- notes.md  12 B\n- prefs.txt  22 B\nd nested'
       }
+      if (args.action === 'upload') {
+        uploads.push({ path: args.path, text: args.text })
+        if (store !== null) {
+          const relative = relativePath(args.path)
+          if (relative === null || relative.includes('..')) throw new Error('upload outside memory directory')
+          store.set(relative, args.text)
+        }
+        return 'Uploaded.'
+      }
       if (args.action === 'download') {
+        if (store !== null) {
+          const relative = relativePath(args.path)
+          if (relative === null || !store.has(relative)) missing()
+          writeFileSync(args.local_path, store.get(relative))
+          return `Downloaded ${Buffer.byteLength(store.get(relative))} B.`
+        }
         if (args.path.includes('/.meta/')) {
           if (sidecar !== undefined) return sidecar(args)
-          const error = new Error('file not found')
-          error.status = 404
-          throw error
+          missing()
         }
         if (download !== undefined) return download(args)
         writeFileSync(args.local_path, 'remember this')
@@ -45,7 +74,7 @@ function setup({ list, download, sidecar, now } = {}) {
     getTools: () => ({ get: (name) => (name === 'rayrun_files' ? tool : undefined) }),
     ...(now === undefined ? {} : { now }),
   })
-  return { root, service, calls, tool }
+  return { root, service, calls, tool, uploads, store }
 }
 
 function fileDownload(content) {
@@ -236,6 +265,100 @@ check('refuses without the dependency file tool', async () => {
     getTools: () => ({ get: () => undefined }),
   })
   await assert.rejects(service.list('bot-a'), (error) => error?.code === 'E_MEMORY_UNAVAILABLE')
+})
+
+check('expire writes a sidecar, preserves the note and is idempotent', async () => {
+  let current = Date.parse('2026-12-16T12:00:00Z')
+  const note = ['---', 'type: fact', 'source: bot', '---', 'remember this'].join('\n')
+  const { service, uploads } = setup({
+    files: { 'notes.md': note },
+    now: () => current,
+  })
+  const first = await service.expire('bot-a', 'notes.md')
+  assert.deepEqual(first, { name: 'notes.md', expiredAt: '2026-12-16T12:00:00.000Z' })
+  assert.equal(uploads.length, 1)
+  assert.equal(uploads[0].path, `${memoryPath('bot-a')}/.meta/notes.md.json`)
+  assert.deepEqual(JSON.parse(uploads[0].text), { expiredAt: '2026-12-16T12:00:00.000Z' })
+  assert.equal(uploads[0].text.includes('remember this'), false)
+  const read = await service.read('bot-a', 'notes.md')
+  assert.equal(read.effective, false)
+  assert.equal(read.metadata.expiredAt, '2026-12-16T12:00:00.000Z')
+  assert.equal(read.metadata.source, 'bot')
+  assert.equal(Buffer.from(read.data, 'base64').toString('utf8'), note)
+  current = Date.parse('2026-12-17T00:00:00Z')
+  const second = await service.expire('bot-a', 'notes.md')
+  assert.deepEqual(second, first)
+  assert.equal(uploads.length, 2)
+  assert.deepEqual(JSON.parse(uploads[1].text), { expiredAt: '2026-12-16T12:00:00.000Z' })
+})
+
+check('expire refuses unknown, invalid and .meta names without writing', async () => {
+  const { service, uploads } = setup({ files: { 'notes.md': 'body' } })
+  await assert.rejects(service.expire('bot-a', 'missing.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
+  await assert.rejects(service.expire('bot-a', '../escape'), (error) => error?.code === 'E_MEMORY_INVALID')
+  await assert.rejects(service.expire('bot-a', '.meta'), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.equal(uploads.length, 0)
+})
+
+check('supersede marks the frontmatter target via a merged sidecar', async () => {
+  const oldNote = ['---', 'type: fact', 'source: bot', '---', 'old body'].join('\n')
+  const newNote = ['---', 'type: fact', 'source: bot', 'supersedes: old.md', '---', 'new body'].join('\n')
+  const { service, uploads } = setup({
+    files: {
+      'old.md': oldNote,
+      'new.md': newNote,
+      '.meta/old.md.json': JSON.stringify({ expiredAt: '2026-12-15T00:00:00Z' }),
+    },
+  })
+  const result = await service.supersede('bot-a', 'new.md')
+  assert.deepEqual(result, { name: 'old.md', supersededBy: 'new.md' })
+  assert.equal(uploads.length, 1)
+  assert.equal(uploads[0].path, `${memoryPath('bot-a')}/.meta/old.md.json`)
+  assert.deepEqual(JSON.parse(uploads[0].text), {
+    expiredAt: '2026-12-15T00:00:00Z',
+    supersededBy: 'new.md',
+  })
+  assert.equal(uploads[0].text.includes('old body'), false)
+  const oldRead = await service.read('bot-a', 'old.md')
+  assert.equal(oldRead.effective, false)
+  assert.equal(oldRead.metadata.supersededBy, 'new.md')
+  assert.equal(oldRead.metadata.expiredAt, '2026-12-15T00:00:00Z')
+  assert.equal(oldRead.metadata.source, 'bot')
+  const newRead = await service.read('bot-a', 'new.md')
+  assert.equal(newRead.effective, true)
+  assert.equal(newRead.metadata.supersedes, 'old.md')
+})
+
+check('supersede validates frontmatter, target existence and active replacement', async () => {
+  const missing = setup({
+    files: { 'new.md': ['---', 'supersedes: missing.md', '---', 'new'].join('\n') },
+  })
+  await assert.rejects(missing.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
+  assert.equal(missing.uploads.length, 0)
+
+  const noDecl = setup({ files: { 'old.md': 'old', 'new.md': 'no frontmatter' } })
+  await assert.rejects(noDecl.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+
+  const self = setup({ files: { 'self.md': ['---', 'supersedes: self.md', '---', 'x'].join('\n') } })
+  await assert.rejects(self.service.supersede('bot-a', 'self.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+
+  const inactive = setup({
+    files: {
+      'old.md': 'old',
+      'new.md': ['---', 'supersedes: old.md', '---', 'new'].join('\n'),
+      '.meta/new.md.json': JSON.stringify({ expiredAt: '2026-12-15T00:00:00Z' }),
+    },
+  })
+  await assert.rejects(inactive.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+
+  const corrupt = setup({
+    files: {
+      'old.md': 'old',
+      'new.md': ['---', 'supersedes: old.md', '---', 'new'].join('\n'),
+      '.meta/old.md.json': '{not json',
+    },
+  })
+  await assert.rejects(corrupt.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_INVALID')
 })
 
 let failed = 0

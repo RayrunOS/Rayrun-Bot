@@ -117,7 +117,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | --- | --- |
 | 插件加载 | `packages/dsh-rayrun-bots` 作为 DSH bundle 加载；host half 提供同源 health 动作、`bots.*` 和 `session.*` RPC；health 报告 runtime 名称与可用性。 |
 | Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。插件 meta description 与 notice 明确这是 DeepSeek Harness 插件，需要 Rayrun 账号和 DeepSeek key（2026-12-03）。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。详情提供 Edit profile（name/label/instructions/avatar，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。primary 首启显示一次性主 Bot 说明；未连接 Rayrun 或没有云电脑时显示 setup 横幅，已有超过 8 个 worker 时显示“委派已关闭”；dismiss 经 `bots.dismissPrimaryIntro` 写回 host（2026-12-01）。委派期间 worker 列表行和当前选中行显示 working；working 状态用头像 presence 动画而不是绿点/文本（2026-12-02）。真实 bot 详情统一提供 `Edit profile`（name/label/instructions + 字母头像 letter/hue，8 个预设颜色），primary 也可在聊天内编辑；头像按 host 保存的 letter/hue 渲染，旧数据用名字兜底；保存后列表/详情立即更新（2026-12-01）。`teammate-updated` / `teammate-created` notice 会先按 notice 数据即时更新名册，5s `bots.list` 轮询兜底。真实 bot 可归档/恢复：归档由 host 写 `deletedAt`，列表默认隐藏并提供 Show archived 切换与 Archived chip；已归档 Bot 停止发送、编辑和委派，也不进入本地/云端 routine 调度，详情提供 Restore 和彻底删除；归档不占 8 人上限（2026-12-01）。错误行默认只显示可操作文案，原始 code 收进折叠 Details；`E_HOST_DOWN` / `E_RUNTIME_UNAVAILABLE` 提供 Retry（2026-12-01）。New Bot 提供 Assistant / Weekly Digest / Researcher 模板；primary 聊天顶部有 Create teammate 入口；创建失败会回读 roster，若 host 已有新 bot 则收养并提示，否则刷新列表；同名创建在客户端先拒绝并提示从列表打开（2026-12-01）。左侧顶部固定 primary（Superagent）并显示 Primary 徽标，worker 行保留在列表并高亮选中项，聊天区顶部显示当前 bot 标题（2026-12-01）。worker 行右键菜单提供置顶/取消置顶、标为未读/已读、重命名、复制对话 ID、从侧边栏隐藏（归档）和删除；置顶按 primary→pinned→createdAt 排序，未读显示蓝点并在选中时清除；分组和新窗口暂不提供（2026-12-01）。 |
-| 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。真实 bot 的 composer 支持附件（最多 5 个文件/单文件 10 MiB/总计 25 MiB）：同源 upload 落本地 staging，发送时 runtime 上传到云工作区并在 prompt 给路径；历史显示 chip（2026-12-02）。详情页 Library tab 对真实 bot 列出云工作区 `library/` 产物，支持文本/图片预览与下载（2026-12-02）；Memory tab 只读列出云工作区 `memory/` 笔记（2026-12-13）。示例 bot 不显示附件按钮，卡片和设置仍是页内预览。 |
+| 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。真实 bot 的 composer 支持附件（最多 5 个文件/单文件 10 MiB/总计 25 MiB）：同源 upload 落本地 staging，发送时 runtime 上传到云工作区并在 prompt 给路径；历史显示 chip（2026-12-02）。详情页 Library tab 对真实 bot 列出云工作区 `library/` 产物，支持文本/图片预览与下载（2026-12-02）；Memory tab 列出云工作区 `memory/` 笔记（2026-12-13），显示 Memory Contract v0 元数据与生效状态，并提供 Expire/Supersede（只写 sidecar，不修改正文，2026-12-16）。示例 bot 不显示附件按钮，卡片和设置仍是页内预览。 |
 | 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`、`primaryCreatedAt` 和 `primaryIntroSeen`；`bots.dismissPrimaryIntro` 把 `introSeenAt` 原子写入该记录；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。自动创建的 worker 在 `bot.json` 带 host 生成的 `createdBy` / `reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like 定义；worker 详情显示 `Created by <primary>` 与 reason。primary 可用 `rayrun-update-bot` 更新 worker 的 name/label/instructions/avatar；cloud host 校验、本地应用，下一轮 roster 使用新名/新头像（2026-11-30 name；2026-12-02 avatar，issue #9）。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
 | Session 与 transcript | Host half 持久化每 bot 的 `session.json` + `transcript.jsonl`，提供 `session.send/history/status`；队列单飞、失败脱敏、host 重启后普通 running turn 标为 interrupted。依赖 1.2.2+ 默认使用常驻 `cloudHost`：本地 host 在用户的 Rayrun 机器上注册并复用 `bot-host`，每个 turn 上传一条 task，云 host 执行后从 outbox 收取；委派开始时云 host 先向 primary outbox 写 `running+progress`，普通回合也从 DSH `--json` 事件写 `thinking/tool/problem/solving/writing` 阶段，本地 status/collect 解析并以 `session.progress` 暴露，客户端 working 行显示阶段标签（2026-12-02），终态覆盖该文件；委派镜像遇到 worker 本地忙或写入失败时，primary 回复带 `delegation-mirror-busy` / `delegation-mirror-failed` 结构化 notice（2026-12-01）；`cloudHost:false` 保留 detached 回退。依赖 1.1 使用 detached `dsh.start/status/result`：每 turn 一个 task id、每 bot 一个本地 git checkout、`reply.md` 收取，task id 持久化，host 重启后恢复 poll；页面关闭 + 本地 DSH 重启后继续，以及机器 stop/start 后的第二轮续接（A8），已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；1.0.x 回退单轮 `rayrun_agent`。cloudHost 的 dev、hosted 单 bot 聊天和 routine E2E 已通过；旧镜像以 `E_GUESTD_OUTDATED` 失败并提示更新电脑。`session.send` 在 bot 空闲且 detached 时等云端 task attach 后才返回；收到响应后 kill 本地 DSH 的 dev 验收已通过（见 §3.1）。队列中排在运行回合后面的消息仍只在本机排队，不等待云端接受。单轮真实一轮已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；示例 bot 仍是预览。 |
 | Routines | 每 bot 的 `routines.json` 由 host half 原子持久化；`routines.list/create/update/remove/sync` 校验标题、prompt、间隔、开关和上限。非 cloudHost 模式使用本地 `routine-scheduler`：每 30 秒检查到期项，入队普通 prompt；每 tick 每 bot 最多一条，busy 时跳过，runtime 不可用时保留 due，错过多个间隔只补一次；运行前先写 lastRunAt/nextAt claim，入队失败不重放。cloudHost 模式停用本地 scheduler，由云 host 读取镜像定义，在 `host/routines-state.json` claim nextAt 后入队 `origin: routine` task；结果写 `routine-results/`，本地 `routines.sync` 导入并被 `session.history` 合并；失败任务显示为 `E_ROUTINE_FAILED` system error。dev/test 环境的 cloudHost live E2E 已通过（2026-11-24，本地 DSH 关闭后云端执行）；生产 R-G008 已部署，hosted routine E2E 已通过（`CLOUD_ROUTINE_PROD_OK`，2026-11-24）。同一 bot 的定义 sync 串行执行，较慢的旧上传不会覆盖新定义；scheduler 在机器停止时不运行，机器停止期间改定义仍可能在上传前让旧定义先跑一次（MVP 不承诺该场景强一致）。结果文件有保留上限。cron 和事件触发未实现。客户端详情面板对真实 bot 可创建、启停、删除和显示 interval，示例 bot 仍用页内数据。 |
@@ -132,27 +132,68 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Memory sidecar 写入与审阅 UI（2026-12-16，host + client + 真实云电脑 E2E）：
+  新增同源 RPC `memory.expire`（host 写 `.meta/<name>.json` 的 `expiredAt`，保留已有
+  sidecar 字段并幂等）与 `memory.supersede`（读取新条目 frontmatter 的 `supersedes`，
+  校验新条目生效、目标存在且不是自身后给旧条目写 `supersededBy`）；两者只写 sidecar，
+  不修改正文、不删除文件，损坏/超限/不可读 sidecar 失败关闭。Memory tab 预览显示
+  合并后的元数据与生效状态（type/source/confidence/时间/supersedes/supersededBy/
+  tags），并提供 Expire / Supersede（仅在新条目带 `supersedes` 且生效时）操作与结果
+  文案；导出仍使用现有 Download 下载原文件，不包含合并后的 metadata。真实云电脑
+  E2E：一次性 `rayrun-bot-memory-actions-20261216`（`dsh-bot@1`，credential
+  `dsh-model-firstrun-20261127`）；bot `memory-actions-bot` 写出 `old.md`（120 B）、
+  `new.md`（139 B，`supersedes: old.md`）、`plain.md`（11 B）。`memory.expire
+  plain.md` 后 `memory.read` 返回 `expiredAt` 且 `effective:false`；`memory.supersede
+  new.md` 返回 `{name:'old.md', supersededBy:'new.md'}`，`old.md` 读取为
+  `effective:false` 且保留 frontmatter `confidence:0.8`，`new.md` 仍 `effective:true`；
+  `memory.list` 前后都只列三个笔记、不列 `.meta/`。页面（headless Chromium + CDP）
+  预览 `new.md` 显示元数据与 Expire / Supersede old.md，确认后分别显示
+  “已标记为被替代。” / “已标记为遗忘。”且状态变为已过期或被替代。清理：测试 bot
+  删除（200）、runtime 删除（204）、机器 destroy（204，`Terminated`，
+  `api_delete`），临时目录与本地 DSH/Chromium 已删除/停止。验证：`memory` 14/14、
+  `rpc-contract` 55/55、`rpc-actions` 33 actions、`library` 7/7、`client-contract`、
+  `locale-audit` 571 keys、`package-contents`、`secret-canary` 3/3、全量 `npm test`
+  57/57。截图 `/tmp/bot/memory-actions-e2e.png`（临时文件，不入库）。
+- 真实云电脑 Memory E2E（2026-12-16，本机 DSH `0.2.2-rc.5` + 临时
+  `HOME`/`DSH_HOME`，依赖 checkout `1.3.2`，bots checkout `0.1.1-alpha.9`，
+  Rayrun hosted `sys520084` 生产 API）：一次性 `rayrun-bot-memory-20261216`
+  （`dsh-bot@1`，credential `dsh-model-firstrun-20261127`；新 Rayrun token 只在
+  host 进程 env，未入库/日志）。真实 bot `memory-e2e-bot` 一轮约 10s 内回复
+  `MEMORY_E2E_OK`，写出 `memory/e2e-note.md`（183 B，带 frontmatter）与
+  `memory/plain.md`（14 B，无 frontmatter）；`memory.list` 返回两项且不列
+  `.meta/`；`memory.read` 返回 `e2e-note.md` 的 `metadata`（type/source/confidence/
+  validUntil/tags）与 `effective:true`、`plain.md` 的 `metadata:{}` 与
+  `effective:true`。通过 Rayrun files API 上传 `.meta/e2e-note.md.json`
+  （`confidence:0.2`、`expiredAt`）后，`memory.list` 仍不列 `.meta/`，
+  `memory.read` 的 `metadata.confidence` 为 0.2（sidecar 优先）且
+  `effective:false`（该上传是测试侧直接写云端文件，不是插件写 RPC）。页面
+  Memory tab（headless Chromium + CDP）显示两个文件并可预览
+  `MEMORY_E2E_NOTE_OK`。清理：测试 bot 删除（200）、`bot-host` runtime 删除
+  （204）、机器 destroy（204，状态 `Terminated`，`destroy_reason: api_delete`），
+  本地 DSH/Chromium 停止并删除临时目录。截图 `/tmp/bot/memory-e2e.png`
+  （临时文件，不入库）。
 - Memory Contract v0 读取（2026-12-16，host + contract）：新增
   `lib/memory-contract.js`，解析可选 frontmatter 与 host sidecar
   （`memory/.meta/<name>.json`），读取时合并并以 sidecar 优先，按 `supersededBy`、
   `expiredAt`、`validUntil` 计算 `effective`；`memory.read` 返回 `metadata` 与
   `effective`，`memory.list` 不列 `.meta/` 和嵌套路径。非法 frontmatter 字段在读取时
   丢弃；损坏、超限或不可读的 sidecar 分别以 `E_MEMORY_INVALID` /
-  `E_MEMORY_UNAVAILABLE` 失败关闭。仍无 sidecar 写入 RPC、审阅 UI、召回、安全扫描和
-  记忆评测；**真实云电脑 Memory E2E 仍未做**（本机保留的 Rayrun token 对生产 API 返回
-  401）。验证：`memory` 10/10、`library` 7/7、`rpc-contract` 55/55、全量 `npm test`
-  57/57。
+  `E_MEMORY_UNAVAILABLE` 失败关闭。当时仍无 sidecar 写入 RPC、审阅 UI、召回、安全扫描
+  和记忆评测（写入与 UI 同日已补，见上一条）。验证：`memory` 10/10、`library` 7/7、
+  `rpc-contract` 55/55、全量 `npm test` 57/57；真实云电脑 Memory E2E 见上一条。
 - 只读 Memory 表面（2026-12-13，host + client + prompt）：新增 `memory.list/read`
   同源 RPC，固定读取 `/workspace/.rayrun/bots/<botId>/memory/`；与 Library 共用
   `rayrun_files` list/download、文件名校验、200 条/10 MiB 上限，错误码为
   `E_MEMORY_*`。真实 bot 详情增加第三个 Memory tab，只列出/预览/下载，不提供编辑、
-  删除或遗忘。普通 turn 与 routine prompt 要求 bot 把长期笔记写入该目录，并声明
+  删除或遗忘（2026-12-16 已补 expire/supersede 与元数据展示，见上）。普通 turn 与
+  routine prompt 要求 bot 把长期笔记写入该目录，并声明
   Memory 是上下文、不是证据或审批依据；禁止 secrets。验证：`memory` 5/5、
   `rpc-contract` 55/55、`client-contract`（源码契约检查）、`locale-audit` 551 keys、
   `rayrun-runtime` 14/14、`cloud-host-routines` 9/9、全量 `npm test` 57/57。本地
   临时 `DSH_HOME` 的真实 bot 显示 Memory tab；无 Rayrun 连接时显示 `E_TOKEN_REQUIRED`
   可执行错误且不崩。fake `rayrun_files` 的 list/read 成功路径由单测覆盖；**未做真实
-  云电脑 Memory E2E**。截图 `/tmp/bot/memory-error.png`（临时文件，不入库）。
+  云电脑 Memory E2E**（已于 2026-12-16 补做，见上）。截图
+  `/tmp/bot/memory-error.png`（临时文件，不入库）。
 - 通知/check-in（2026-12-13，client + 页面 smoke）：Bots 标题在未读/待处理时显示
   `(n) Rayrun Bot`；Settings → 外观新增“桌面通知”，只在用户点击后请求浏览器权限，
   且仅在 `document.hidden`、权限为 granted 时，对 turn 完成和新审批发送
@@ -1655,9 +1696,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `.gitignore` 忽略，且从未进入 git 历史或 npm 包，但仍留在工作区；需轮换并
   移出/删除后才能声称 A11 通过。扫描未打印任何值。
 - IM 通道和服务端推送；浏览器通知已实现（opt-in，页面隐藏时）。
-- Memory/Skills 计划：只读 Memory 已实现（2026-12-13）；阶段 2 只实现只读契约
-  （2026-12-16，frontmatter/sidecar 合并、`.meta/` 过滤、`effective` 判定），
-  写入/审阅/召回/安全扫描/评测、阶段 3、Skills 执行与平台 Agent State 契约未实现。
+- Memory/Skills 计划：只读 Memory 与真实云电脑 Memory E2E 已通过（2026-12-13/16）；
+  阶段 2 已实现只读契约、host sidecar 写入（`memory.expire`/`memory.supersede`）和
+  元数据/操作 UI（2026-12-16），导出沿用现有单文件下载；召回、安全扫描、记忆评测、
+  自动写入、pages 契约、结构化导出、阶段 3、Skills 执行与平台 Agent State 契约未实现。
   设计见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。

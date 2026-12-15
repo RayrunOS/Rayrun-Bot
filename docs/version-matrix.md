@@ -1,6 +1,6 @@
 # 版本矩阵
 
-> 状态：2026-12-07。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-16。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
@@ -99,6 +99,8 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.8`（checkout tarball） | Windows 11 Enterprise Eval 23H2 + NSIS 3.10 | 未签名 NSIS 原型（495 MB，SHA-256 `79d81495…`）：`/S` 安装到 `Programs\RayrunBot`，快捷方式/卸载项/Bots 加载通过；`/S` 卸载保留 `%LOCALAPPDATA%\RayrunBot`；无签名/更新/回滚 | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
 | `0.2.2-rc.5`（本机，clean `DSH_HOME`） | `1.3.2`（npm） | `0.1.1-alpha.8`（npm `alpha`） | 24.15.0 | npm alpha.8 产物：官方 registry 干净安装两包 **6.5s**（pnpm `reused 2, downloaded 0`），profile 与 `--dump-config` 均含两个 bundle；未接 Rayrun | [`12-status.md`](12-status.md) §3.1（2026-12-04） |
 | `0.2.2-rc.5`（Windows 11 VM，Electron 44.7.0） | `1.3.2`（包内 tarball） | `0.1.1-alpha.9`（checkout tarball） | Windows 11 Enterprise Eval 23H2 + NSIS 3.10 | 0.0.3 未签名测试安装包（359,700,144 B，SHA-256 `d7c83f4d…`）：VM 静默安装 exit 0；受管 profile 从 alpha.8 重装到 alpha.9（pnpm `Done in 2.5s`）；`tools/ui-smoke` 5/5；未接真实 Rayrun，未发布 | [`12-status.md`](12-status.md) §3.1（2026-12-07） |
+| `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（checkout） | checkout（alpha.9 + Memory Contract v0） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 Memory E2E：一次性 `rayrun-bot-memory-20261216`（`dsh-bot@1`，credential `dsh-model-firstrun-20261127`）；bot `memory-e2e-bot` 写出带 frontmatter 的 `e2e-note.md` 与无 frontmatter 的 `plain.md`；`memory.list/read` 返回两项及 metadata/effective；上传 `.meta/e2e-note.md.json` 后 sidecar 优先且 `effective:false` 且 `.meta` 不列出；页面 Memory tab 预览 `MEMORY_E2E_NOTE_OK`；测试 bot 删除、runtime 删除（204）、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-16） |
+| `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（checkout） | checkout（alpha.9 + Memory sidecar actions） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 Memory sidecar/UI E2E：一次性 `rayrun-bot-memory-actions-20261216`（`dsh-bot@1`）；`memory.expire plain.md` 写 sidecar 并读取 `effective:false`；`memory.supersede new.md` 给 `old.md` 写 `supersededBy` 且保留 frontmatter 元数据；列表不列 `.meta`；页面显示元数据并成功执行 Supersede/Expire；测试 bot 删除、runtime 删除（204）、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-16） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、

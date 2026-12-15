@@ -404,13 +404,17 @@ async function libraryAction(action, payload, service, bot) {
   }
 }
 
-/** List or read one file from the bot's read-only cloud Memory. */
+/** List, read, or write metadata sidecars for one bot's cloud Memory. */
 async function memoryAction(action, payload, service, bot) {
   switch (action) {
     case 'memory.list':
       return { ok: true, entries: await service.list(bot.id) }
     case 'memory.read':
       return { ok: true, file: await service.read(bot.id, payload.name) }
+    case 'memory.expire':
+      return { ok: true, ...(await service.expire(bot.id, payload.name)) }
+    case 'memory.supersede':
+      return { ok: true, ...(await service.supersede(bot.id, payload.name)) }
     default: {
       const error = new Error(`Unknown action: ${action}.`)
       error.status = 404

@@ -145,6 +145,16 @@ const required = [
   'memory.previewFailed',
   'memory.empty',
   'memory.emptyHint',
+  'memory.status',
+  'memory.active',
+  'memory.inactive',
+  'memory.expire',
+  'memory.expireConfirm',
+  'memory.expiredDone',
+  'memory.supersede',
+  'memory.supersedeConfirm',
+  'memory.supersededDone',
+  'memory.actionFailed',
   'receipt.failed',
   'details.upcoming',
   'details.computer',
@@ -455,6 +465,9 @@ assert.match(client, /t\('details\.memory'\)/)
 assert.match(client, /className: 'rb-library-file'/)
 assert.match(client, /downloadLibraryFile/)
 assert.match(client, /t\('files\.previewUnavailable'\)/)
+assert.match(client, /function memoryMetaRows/)
+assert.match(client, /hostRpc\('memory\.expire'/)
+assert.match(client, /hostRpc\('memory\.supersede'/)
 assert.equal(/t\('library\.(?:refresh|retry|previewLoading|previewUnavailable|download|close)'\)/.test(client), false)
 assert.match(client, /machine\?\.pricing\?\.vm_cents_per_hour/)
 assert.match(client, /computer\.burnLine/)

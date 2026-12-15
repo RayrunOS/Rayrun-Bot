@@ -90,6 +90,7 @@ const LIBRARY_CODES = Object.freeze({
  *   pinnedMachine?: string,
  *   filterEntry?: (name: string) => boolean,
  *   readExtra?: (context: object) => Promise<object | undefined>,
+ *   buildMethods?: (context: object) => object,
  * }} options
  */
 export function createLibraryService({
@@ -104,6 +105,7 @@ export function createLibraryService({
   codes = LIBRARY_CODES,
   filterEntry,
   readExtra,
+  buildMethods,
 } = {}) {
   const rpc = createRayrunRpc({ getOrigin, fetchImpl })
 
@@ -193,17 +195,33 @@ export function createLibraryService({
     }
   }
 
+  async function downloadPath(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) {
+    try {
+      return await downloadTemp(sandbox, relativePath, maxBytes)
+    } catch (error) {
+      throw toolFailure(error, codes.unavailable)
+    }
+  }
+
+  async function uploadText(sandbox, relativePath, text) {
+    try {
+      return await tool().execute({
+        action: 'upload',
+        sandbox,
+        path: relativePath,
+        text,
+      }, { signal: AbortSignal.timeout(TOOL_TIMEOUT_MS) })
+    } catch (error) {
+      throw toolFailure(error, codes.unavailable)
+    }
+  }
+
   async function read(botId, name) {
     const id = assertBotId(botId)
     const file = validateLibraryName(name, codes.invalid, label)
     const sandbox = await machineFor(id)
     const base = workspaceFilesPath(id, directory)
-    let downloaded
-    try {
-      downloaded = await downloadTemp(sandbox, `${base}/${file}`)
-    } catch (error) {
-      throw toolFailure(error, codes.unavailable)
-    }
+    const downloaded = await downloadPath(sandbox, `${base}/${file}`)
     if (downloaded === null) {
       fail(codes.notFound, `Unknown ${label.toLowerCase()} file: ${file}.`)
     }
@@ -217,24 +235,23 @@ export function createLibraryService({
       data: downloaded.bytes.toString('base64'),
     }
     if (readExtra !== undefined) {
-      const download = async (relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) => {
-        try {
-          return await downloadTemp(sandbox, `${base}/${relativePath}`, maxBytes)
-        } catch (error) {
-          throw toolFailure(error, codes.unavailable)
-        }
-      }
       const extra = await readExtra({
         botId: id,
         sandbox,
         name: file,
         bytes: downloaded.bytes,
-        download,
+        download: (relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) => (
+          downloadPath(sandbox, `${base}/${relativePath}`, maxBytes)
+        ),
       })
       if (extra !== null && typeof extra === 'object') Object.assign(result, extra)
     }
     return result
   }
 
-  return { list, read }
+  const service = { list, read }
+  if (buildMethods !== undefined) {
+    Object.assign(service, buildMethods({ list, read, machineFor, downloadPath, uploadText }))
+  }
+  return service
 }

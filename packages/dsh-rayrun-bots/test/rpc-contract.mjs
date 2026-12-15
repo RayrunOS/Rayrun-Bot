@@ -1516,18 +1516,38 @@ check('library fails closed for a missing file and a missing tool', () => withSt
   assert.equal(list.json.error.code, 'E_LIBRARY_UNAVAILABLE')
 }))
 
-check('memory lists and reads files from the bot workspace', () => withState(async (home) => {
+check('memory lists, reads, expires and supersedes files from the bot workspace', () => withState(async (home) => {
+  const files = new Map([
+    ['old.md', 'old note'],
+    ['notes.md', 'remember this'],
+    ['new.md', '---\ntype: fact\nsource: bot\nsupersedes: old.md\n---\nnew note'],
+  ])
+  const uploads = []
+  let botId = ''
+  const relativeOf = (target) => (String(target).startsWith(`.rayrun/bots/${botId}/memory/`)
+    ? String(target).slice(`.rayrun/bots/${botId}/memory/`.length)
+    : null)
   const memoryTool = {
     async execute(args) {
-      if (args.action === 'list') return '- notes.md  12 B'
+      if (args.action === 'list') {
+        const names = [...files.keys()].filter((name) => !name.includes('/')).sort()
+        return `${names.map((name) => `- ${name}  ${Buffer.byteLength(files.get(name))} B`).join('\n')}\nd .meta`
+      }
+      if (args.action === 'upload') {
+        uploads.push({ path: args.path, text: args.text })
+        const relative = relativeOf(args.path)
+        files.set(relative, args.text)
+        return 'Uploaded.'
+      }
       if (args.action === 'download') {
-        if (args.path.includes('/.meta/')) {
+        const relative = relativeOf(args.path)
+        if (relative === null || !files.has(relative)) {
           const error = new Error('file not found')
           error.status = 404
           throw error
         }
-        writeFileSync(args.local_path, 'remember this')
-        return 'Downloaded.'
+        writeFileSync(args.local_path, files.get(relative))
+        return `Downloaded ${Buffer.byteLength(files.get(relative))} B.`
       }
       throw new Error(`unexpected memory action: ${args.action}`)
     },
@@ -1553,13 +1573,17 @@ check('memory lists and reads files from the bot workspace', () => withState(asy
   const created = await request(handler, post('bots.create', {
     name: 'Memory Bot', label: 'Keeps notes', instructions: 'Save notes.',
   }))
-  const botId = created.json.bot.id
+  botId = created.json.bot.id
   await request(handler, post('session.send', { botId, text: 'remember' }))
   await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
 
   const listed = await request(handler, post('memory.list', { botId }))
   assert.equal(listed.status, 200)
-  assert.deepEqual(listed.json.entries, [{ name: 'notes.md', size: 12 }])
+  assert.deepEqual(listed.json.entries, [
+    { name: 'new.md', size: Buffer.byteLength(files.get('new.md')) },
+    { name: 'notes.md', size: Buffer.byteLength(files.get('notes.md')) },
+    { name: 'old.md', size: Buffer.byteLength(files.get('old.md')) },
+  ])
 
   const read = await request(handler, post('memory.read', { botId, name: 'notes.md' }))
   assert.equal(read.status, 200)
@@ -1567,6 +1591,37 @@ check('memory lists and reads files from the bot workspace', () => withState(asy
   assert.equal(Buffer.from(read.json.file.data, 'base64').toString('utf8'), 'remember this')
   assert.deepEqual(read.json.file.metadata, {})
   assert.equal(read.json.file.effective, true)
+
+  const expired = await request(handler, post('memory.expire', { botId, name: 'notes.md' }))
+  assert.equal(expired.status, 200)
+  assert.equal(expired.json.name, 'notes.md')
+  assert.equal(Number.isFinite(Date.parse(expired.json.expiredAt)), true)
+  assert.equal(uploads.length, 1)
+  assert.equal(uploads[0].path, `.rayrun/bots/${botId}/memory/.meta/notes.md.json`)
+  assert.deepEqual(JSON.parse(uploads[0].text), { expiredAt: expired.json.expiredAt })
+  const afterExpire = await request(handler, post('memory.read', { botId, name: 'notes.md' }))
+  assert.equal(afterExpire.status, 200)
+  assert.equal(afterExpire.json.file.effective, false)
+  assert.equal(afterExpire.json.file.metadata.expiredAt, expired.json.expiredAt)
+
+  const superseded = await request(handler, post('memory.supersede', { botId, name: 'new.md' }))
+  assert.equal(superseded.status, 200)
+  assert.deepEqual(superseded.json, { ok: true, name: 'old.md', supersededBy: 'new.md' })
+  assert.equal(uploads.length, 2)
+  assert.equal(uploads[1].path, `.rayrun/bots/${botId}/memory/.meta/old.md.json`)
+  assert.deepEqual(JSON.parse(uploads[1].text), { supersededBy: 'new.md' })
+  const oldRead = await request(handler, post('memory.read', { botId, name: 'old.md' }))
+  assert.equal(oldRead.status, 200)
+  assert.equal(oldRead.json.file.effective, false)
+  assert.equal(oldRead.json.file.metadata.supersededBy, 'new.md')
+  const newRead = await request(handler, post('memory.read', { botId, name: 'new.md' }))
+  assert.equal(newRead.status, 200)
+  assert.deepEqual(newRead.json.file.metadata, { type: 'fact', source: 'bot', supersedes: 'old.md' })
+  assert.equal(newRead.json.file.effective, true)
+
+  const missing = await request(handler, post('memory.expire', { botId, name: 'missing.md' }))
+  assert.equal(missing.status, 404)
+  assert.equal(missing.json.error.code, 'E_MEMORY_NOT_FOUND')
 
   const invalid = await request(handler, post('memory.read', { botId, name: '../escape' }))
   assert.equal(invalid.status, 400)
