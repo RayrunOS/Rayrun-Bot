@@ -1521,6 +1521,11 @@ check('memory lists and reads files from the bot workspace', () => withState(asy
     async execute(args) {
       if (args.action === 'list') return '- notes.md  12 B'
       if (args.action === 'download') {
+        if (args.path.includes('/.meta/')) {
+          const error = new Error('file not found')
+          error.status = 404
+          throw error
+        }
         writeFileSync(args.local_path, 'remember this')
         return 'Downloaded.'
       }
@@ -1560,6 +1565,8 @@ check('memory lists and reads files from the bot workspace', () => withState(asy
   assert.equal(read.status, 200)
   assert.equal(read.json.file.name, 'notes.md')
   assert.equal(Buffer.from(read.json.file.data, 'base64').toString('utf8'), 'remember this')
+  assert.deepEqual(read.json.file.metadata, {})
+  assert.equal(read.json.file.effective, true)
 
   const invalid = await request(handler, post('memory.read', { botId, name: '../escape' }))
   assert.equal(invalid.status, 400)

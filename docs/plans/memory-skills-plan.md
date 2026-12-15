@@ -1,7 +1,9 @@
 # Memory 与 Skills 计划
 
-> 状态：2026-12-13。**阶段 1（只读 Memory）已实现；验证只到单测和本地页面人工观察，
-> 未做真实云电脑 Memory E2E。阶段 2/3、Skills 和平台契约未实现。**
+> 状态：2026-12-16。**阶段 1（只读 Memory）已实现；验证只到单测和本地页面人工观察，
+> 未做真实云电脑 Memory E2E。阶段 2 只实现只读契约（frontmatter + `.meta/` sidecar
+> 合并、`.meta/` 过滤、`effective` 判定）；写入/审阅/召回/安全扫描/评测未实现。
+> 阶段 3、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -163,7 +165,7 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，无真实云电脑 E2E） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 后续，需设计 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）；其余后续，需设计 |
 | 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
@@ -204,7 +206,13 @@ tags: [project, preference]
   Memory 列表或预览。
 - **写入者**：bot 只写新笔记及其 frontmatter；用户触发 expire 时由 host 写 sidecar；
   用户触发 supersede 时，新条目由 bot 写入，host 校验后给旧条目写 sidecar；页面不直接
-  拼路径或写 workspace。阶段 2 的 host mutation RPC 只写 sidecar，不提供正文编辑或硬删除。
+  拼路径或写 workspace。阶段 2 的 host mutation RPC 只写 sidecar，不提供正文编辑或硬删除
+  （尚未实现）。
+- **实现（2026-12-16）**：`memory.read` 解析可选 frontmatter（文件开头两行 `---` 之间的
+  扁平 `key: value`；`tags` 用内联列表）并合并 `.meta/<name>.json` sidecar 后返回
+  `metadata` 与 `effective`；非法 frontmatter 字段在读取时丢弃，但 sidecar 损坏、超限
+  或读取失败分别以 `E_MEMORY_INVALID` / `E_MEMORY_UNAVAILABLE` 失败关闭。
+  `memory.list` 不列 `.meta/` 和嵌套路径。sidecar 写入 RPC、审阅 UI、召回和评测未实现。
 - `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
 - 阶段 2 的 UI 可按 type/日期分组，并提供“这条记忆来自哪里”的只读信息。
 

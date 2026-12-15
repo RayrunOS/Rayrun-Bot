@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-13。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-16。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -132,6 +132,16 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Memory Contract v0 读取（2026-12-16，host + contract）：新增
+  `lib/memory-contract.js`，解析可选 frontmatter 与 host sidecar
+  （`memory/.meta/<name>.json`），读取时合并并以 sidecar 优先，按 `supersededBy`、
+  `expiredAt`、`validUntil` 计算 `effective`；`memory.read` 返回 `metadata` 与
+  `effective`，`memory.list` 不列 `.meta/` 和嵌套路径。非法 frontmatter 字段在读取时
+  丢弃；损坏、超限或不可读的 sidecar 分别以 `E_MEMORY_INVALID` /
+  `E_MEMORY_UNAVAILABLE` 失败关闭。仍无 sidecar 写入 RPC、审阅 UI、召回、安全扫描和
+  记忆评测；**真实云电脑 Memory E2E 仍未做**（本机保留的 Rayrun token 对生产 API 返回
+  401）。验证：`memory` 10/10、`library` 7/7、`rpc-contract` 55/55、全量 `npm test`
+  57/57。
 - 只读 Memory 表面（2026-12-13，host + client + prompt）：新增 `memory.list/read`
   同源 RPC，固定读取 `/workspace/.rayrun/bots/<botId>/memory/`；与 Library 共用
   `rayrun_files` list/download、文件名校验、200 条/10 MiB 上限，错误码为
@@ -1645,9 +1655,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `.gitignore` 忽略，且从未进入 git 历史或 npm 包，但仍留在工作区；需轮换并
   移出/删除后才能声称 A11 通过。扫描未打印任何值。
 - IM 通道和服务端推送；浏览器通知已实现（opt-in，页面隐藏时）。
-- Memory/Skills 计划：只读 Memory 已实现（2026-12-13）；阶段 2/3、Skills 执行与
-  平台 Agent State 契约未实现。设计见
-  [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
+- Memory/Skills 计划：只读 Memory 已实现（2026-12-13）；阶段 2 只实现只读契约
+  （2026-12-16，frontmatter/sidecar 合并、`.meta/` 过滤、`effective` 判定），
+  写入/审阅/召回/安全扫描/评测、阶段 3、Skills 执行与平台 Agent State 契约未实现。
+  设计见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。
 - CI deploy job **暂时停用**（`if: false`）：2026-11-25 两次真实运行
