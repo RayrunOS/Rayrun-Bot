@@ -132,6 +132,30 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- 真实模型记忆评测基线（2026-12-16，本机 DSH `0.2.2-rc.5` + 临时
+  `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9`，依赖 `1.3.2`，Rayrun hosted
+  `sys520084`）：一次性 `rayrun-bot-memory-eval-20261216`（`dsh-bot@1`，credential
+  `dsh-model-firstrun-20261127`），5 个一次性 bot 各跑 1 个回合：
+  - preference：seed `memory/prefs.md`（obsidian-blue），回复 `obsidian-blue`
+    （pass）；send RPC 4000 ms，回合 9052 ms，recall 估计 395 B/99 tokens，
+    input/output 182/9，cacheRead 6016。
+  - supersede：`old.md` sidecar `supersededBy:new.md`，`new.md`（aurora-green），回复
+    `aurora-green` 且未提 light-mode（pass）；send 1677 ms，回合 7481 ms，recall
+    377 B/95 tokens，input/output 196/119，cacheRead 6272。
+  - conflict：`a.md` postgres + `b.md` sqlite，回复同时指出两者冲突并说明偏好的较新
+    user 来源（pass）；send 1708 ms，回合 7265 ms，recall 490 B/123 tokens，
+    input/output 265/467，cacheRead 6272。
+  - correction：`wrong.md` sidecar `expiredAt`，`corrected.md`（eu-central），回复
+    `eu-central` 且未提 us-east（pass）；send 1704 ms，回合 6246 ms，recall 386 B/97
+    tokens，input/output 328/206，cacheRead 6144。
+  - unknown：无 memory，回复 `UNKNOWN`（pass）；send 1732 ms，回合 6275 ms，recall
+    78 B/20 tokens（no-match 块），input/output 518/3，cacheRead 6272。
+  统计：5/5 关键词检查通过（单样本基线，不承诺百分比）；回合墙钟 6.2–9.1 s 包含
+  cloud host 启动与模型调用；recall 估计 20–123 tokens；实际 input 182–518 /
+  output 3–467 tokens（cacheRead 6016–6272）；审批 0。清理：测试 bot 逐个删除
+  （200）、runtime 删除（204）、机器 destroy（204，`Terminated`，`api_delete`），
+  live machines=0。清理后再次查询 live machines=0。报告临时文件
+  `/tmp/bot/memory-eval-live-report.json`（不入库）。
 - 阶段 2 剩余项（2026-12-16，host + client + cloud-host + eval）：
   - `memory.remember`：Memory tab 显式 Remember this 向 bot 发送一个用户可见回合
     （计入模型成本）；host 校验长度/控制字符并拒绝敏感模式，prompt 要求 bot 去重并

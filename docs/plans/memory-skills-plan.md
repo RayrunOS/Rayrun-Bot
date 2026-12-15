@@ -48,8 +48,9 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 - 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出；彻底删除在阶段 3 或单独设计。
 - 安全：已有读取/展示/召回 secrets/PII 扫描与脱敏，但写入侧仍不是强制拦截；
   per-bot 目录不是安全隔离。
-- 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标；真实模型质量和成本
-  百分比尚未建立。
+- 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标，并完成单样本真实模型
+  基线（5/5 关键词检查，回合 6.2–9.1s，recall 20–123 tokens）；稳定百分比、重复 k 次
+  与 LongMemEval 类任务尚未建立。
 
 因此阶段 2 的实现项已落地，自动整合/pages 自动生成（阶段 3）、向量/图检索（待评测）
 和平台/Skills 契约仍按原边界未实现。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
@@ -313,7 +314,10 @@ tags: [project, preference]
   `memory-conflict-v1`、`memory-correction-v1`、`memory-unavailable-v1` 五个
   fake-layer 套件覆盖上述场景并在报告记录 `blockBytes`、`estimatedTokens`（bytes/4）
   与 `latencyMs` 基线；不设百分比门槛；`tools/bot-eval/test/runner.mjs` 纳入
-  `npm test`。
+  `npm test`。真实模型基线（2026-12-16）：5 个一次性 bot 在真实云电脑上跑
+  preference/supersede/conflict/correction/unknown，5/5 关键词检查通过；回合墙钟
+  6.2–9.1 s，recall 估计 20–123 tokens，实际 input 182–518 / output 3–467 tokens
+  （cacheRead 6016–6272），审批 0；单样本基线，不承诺百分比；详见 status §3.1。
 
 ## 4. Skills：后续轨道，暂不实现
 
