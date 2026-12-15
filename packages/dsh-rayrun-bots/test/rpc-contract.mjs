@@ -1516,11 +1516,14 @@ check('library fails closed for a missing file and a missing tool', () => withSt
   assert.equal(list.json.error.code, 'E_LIBRARY_UNAVAILABLE')
 }))
 
-check('memory lists, reads, expires and supersedes files from the bot workspace', () => withState(async (home) => {
+check('memory lists, reads, expires, supersedes files and lists pages', () => withState(async (home) => {
   const files = new Map([
     ['old.md', 'old note'],
     ['notes.md', 'remember this'],
     ['new.md', '---\ntype: fact\nsource: bot\nsupersedes: old.md\n---\nnew note'],
+  ])
+  const pageFiles = new Map([
+    ['guide.md', '---\ntype: page\nsource: bot\nexpiredAt: 2026-12-16T00:00:00Z\n---\n# Guide\n'],
   ])
   const uploads = []
   let botId = ''
@@ -1530,8 +1533,9 @@ check('memory lists, reads, expires and supersedes files from the bot workspace'
   const memoryTool = {
     async execute(args) {
       if (args.action === 'list') {
-        const names = [...files.keys()].filter((name) => !name.includes('/')).sort()
-        return `${names.map((name) => `- ${name}  ${Buffer.byteLength(files.get(name))} B`).join('\n')}\nd .meta`
+        const source = String(args.path).endsWith('/memory/pages') ? pageFiles : files
+        const names = [...source.keys()].filter((name) => !name.includes('/')).sort()
+        return `${names.map((name) => `- ${name}  ${Buffer.byteLength(source.get(name))} B`).join('\n')}\nd .meta`
       }
       if (args.action === 'upload') {
         uploads.push({ path: args.path, text: args.text })
@@ -1541,13 +1545,15 @@ check('memory lists, reads, expires and supersedes files from the bot workspace'
       }
       if (args.action === 'download') {
         const relative = relativeOf(args.path)
-        if (relative === null || !files.has(relative)) {
+        const source = relative !== null && relative.startsWith('pages/') ? pageFiles : files
+        const key = source === pageFiles && relative !== null ? relative.slice('pages/'.length) : relative
+        if (key === null || !source.has(key)) {
           const error = new Error('file not found')
           error.status = 404
           throw error
         }
-        writeFileSync(args.local_path, files.get(relative))
-        return `Downloaded ${Buffer.byteLength(files.get(relative))} B.`
+        writeFileSync(args.local_path, source.get(key))
+        return `Downloaded ${Buffer.byteLength(source.get(key))} B.`
       }
       throw new Error(`unexpected memory action: ${args.action}`)
     },
@@ -1618,6 +1624,21 @@ check('memory lists, reads, expires and supersedes files from the bot workspace'
   assert.equal(newRead.status, 200)
   assert.deepEqual(newRead.json.file.metadata, { type: 'fact', source: 'bot', supersedes: 'old.md' })
   assert.equal(newRead.json.file.effective, true)
+
+  const pagesListed = await request(handler, post('memory.pages.list', { botId }))
+  assert.equal(pagesListed.status, 200)
+  assert.deepEqual(pagesListed.json.entries, [
+    { name: 'guide.md', size: Buffer.byteLength(pageFiles.get('guide.md')) },
+  ])
+  const pageRead = await request(handler, post('memory.pages.read', { botId, name: 'guide.md' }))
+  assert.equal(pageRead.status, 200)
+  assert.equal(pageRead.json.file.name, 'guide.md')
+  assert.deepEqual(pageRead.json.file.metadata, { type: 'page', source: 'bot', expiredAt: '2026-12-16T00:00:00Z' })
+  assert.equal(pageRead.json.file.effective, false)
+  assert.equal(Buffer.from(pageRead.json.file.data, 'base64').toString('utf8'), pageFiles.get('guide.md'))
+  const pageInvalid = await request(handler, post('memory.pages.read', { botId, name: '../escape' }))
+  assert.equal(pageInvalid.status, 400)
+  assert.equal(pageInvalid.json.error.code, 'E_MEMORY_INVALID')
 
   const missing = await request(handler, post('memory.expire', { botId, name: 'missing.md' }))
   assert.equal(missing.status, 404)

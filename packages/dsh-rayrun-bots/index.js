@@ -411,6 +411,10 @@ async function memoryAction(action, payload, service, bot) {
       return { ok: true, entries: await service.list(bot.id) }
     case 'memory.read':
       return { ok: true, file: await service.read(bot.id, payload.name) }
+    case 'memory.pages.list':
+      return { ok: true, entries: await service.listPages(bot.id) }
+    case 'memory.pages.read':
+      return { ok: true, file: await service.readPage(bot.id, payload.name) }
     case 'memory.expire':
       return { ok: true, ...(await service.expire(bot.id, payload.name)) }
     case 'memory.supersede':

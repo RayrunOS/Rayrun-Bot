@@ -155,6 +155,12 @@ const required = [
   'memory.supersedeConfirm',
   'memory.supersededDone',
   'memory.actionFailed',
+  'memory.pages.files',
+  'memory.pages.loading',
+  'memory.pages.loadFailed',
+  'memory.pages.previewFailed',
+  'memory.pages.empty',
+  'memory.pages.emptyHint',
   'receipt.failed',
   'details.upcoming',
   'details.computer',
@@ -454,11 +460,12 @@ assert.match(client, /const showRecent = bot\.source !== 'real' \|\| bot\.histor
 assert.match(client, /receipt\.titleKey \? t\(receipt\.titleKey\) : receipt\.title/)
 assert.match(client, /receipt\.metaKey \? t\(receipt\.metaKey\) : receipt\.meta/)
 // The real Library/Memory tabs share one cloud-file viewer.
-assert.match(client, /hostRpc\(`\$\{kind\}\.list`/)
-assert.match(client, /hostRpc\(`\$\{kind\}\.read`/)
+assert.match(client, /hostRpc\(`\$\{surface\}\.list`/)
+assert.match(client, /hostRpc\(`\$\{surface\}\.read`/)
 assert.match(client, /function RealFiles/)
 assert.match(client, /function RealLibrary/)
 assert.match(client, /function RealMemory/)
+assert.match(client, /kind: 'pages'/)
 assert.match(client, /'data-surface': kind/)
 assert.match(client, /onTab\('memory'\)/)
 assert.match(client, /t\('details\.memory'\)/)

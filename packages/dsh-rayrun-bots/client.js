@@ -282,7 +282,15 @@ window.__ModuleLoader__.load({
     "supersede": "Supersede {name}",
     "supersedeConfirm": "Mark “{name}” as superseded by “{replacement}”? The old note stays on disk.",
     "supersededDone": "Memory marked as superseded.",
-    "actionFailed": "Memory action failed: {message}"
+    "actionFailed": "Memory action failed: {message}",
+    "pages": {
+      "files": "Pages",
+      "loading": "Loading pages…",
+      "loadFailed": "Could not load pages: {message}",
+      "previewFailed": "Could not load this page: {message}",
+      "empty": "No pages yet.",
+      "emptyHint": "Pages your bot saves in the memory pages folder show up here."
+    }
   },
   "routine": {
     "empty": "No routines yet.",
@@ -935,7 +943,15 @@ window.__ModuleLoader__.load({
     "supersede": "替代 {name}",
     "supersedeConfirm": "将“{name}”标记为已被“{replacement}”替代？旧笔记会留在磁盘上。",
     "supersededDone": "已标记为被替代。",
-    "actionFailed": "记忆操作失败：{message}"
+    "actionFailed": "记忆操作失败：{message}",
+    "pages": {
+      "files": "页面",
+      "loading": "正在加载页面…",
+      "loadFailed": "无法加载页面：{message}",
+      "previewFailed": "无法读取这个页面：{message}",
+      "empty": "还没有页面。",
+      "emptyHint": "Bot 保存在 memory pages 目录里的页面会显示在这里。"
+    }
   },
   "routine": {
     "empty": "还没有日程。",
@@ -5222,14 +5238,24 @@ window.__ModuleLoader__.load({
           empty: 'memory.empty',
           emptyHint: 'memory.emptyHint',
         }
-        : {
-          files: 'library.files',
-          loading: 'library.loading',
-          loadFailed: 'library.loadFailed',
-          previewFailed: 'library.previewFailed',
-          empty: 'library.empty',
-          emptyHint: 'library.emptyHint',
-        }
+        : kind === 'pages'
+          ? {
+            files: 'memory.pages.files',
+            loading: 'memory.pages.loading',
+            loadFailed: 'memory.pages.loadFailed',
+            previewFailed: 'memory.pages.previewFailed',
+            empty: 'memory.pages.empty',
+            emptyHint: 'memory.pages.emptyHint',
+          }
+          : {
+            files: 'library.files',
+            loading: 'library.loading',
+            loadFailed: 'library.loadFailed',
+            previewFailed: 'library.previewFailed',
+            empty: 'library.empty',
+            emptyHint: 'library.emptyHint',
+          }
+      const surface = kind === 'pages' ? 'memory.pages' : kind
       const [state, setState] = useState({
         loading: true,
         error: '',
@@ -5254,7 +5280,7 @@ window.__ModuleLoader__.load({
         }))
         void (async () => {
           try {
-            const body = await hostRpc(`${kind}.list`, { botId: bot.id })
+            const body = await hostRpc(`${surface}.list`, { botId: bot.id })
             if (cancelled) return
             setState((current) => ({
               ...current,
@@ -5278,7 +5304,7 @@ window.__ModuleLoader__.load({
         setActionState({ busy: '', error: '', done: '' })
         setState((current) => ({ ...current, previewLoading: true, previewError: '', preview: null }))
         try {
-          const body = await hostRpc(`${kind}.read`, { botId: bot.id, name: entry.name })
+          const body = await hostRpc(`${surface}.read`, { botId: bot.id, name: entry.name })
           setState((current) => ({ ...current, previewLoading: false, preview: body.file }))
         } catch (error) {
           setState((current) => ({
@@ -5327,7 +5353,7 @@ window.__ModuleLoader__.load({
         }
       }
       const previewKind = state.preview ? libraryKind(state.preview.name) : 'other'
-      const metaRows = kind === 'memory' && state.preview ? memoryMetaRows(t, state.preview) : []
+      const metaRows = (kind === 'memory' || kind === 'pages') && state.preview ? memoryMetaRows(t, state.preview) : []
       return h(
         'div',
         { className: 'rb-sections', 'data-surface': kind },
@@ -5388,7 +5414,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rb-t' }, state.preview.name),
             h('span', { className: 'rb-library-size' }, formatAttachmentSize(state.preview.size)),
           ),
-          kind === 'memory' && metaRows.length > 0 ? h(
+          (kind === 'memory' || kind === 'pages') && metaRows.length > 0 ? h(
             'div',
             { className: 'rb-memory-meta' },
             metaRows.map(([label, value]) => h('div', { key: label }, h('span', null, label), h('span', null, value))),
@@ -5444,7 +5470,12 @@ window.__ModuleLoader__.load({
     }
 
     function RealMemory({ t, bot }) {
-      return h(RealFiles, { t, bot, kind: 'memory' })
+      return h(
+        'div',
+        null,
+        h(RealFiles, { t, bot, kind: 'memory' }),
+        h(RealFiles, { t, bot, kind: 'pages' }),
+      )
     }
 
     function Details({ t, catalog, bot, createdByName = '', tab, onTab, computer, cloudHost, machine, configured, overview, usageError, usagePreview, low, onToggleRoutine, onCreateRoutine, onRemoveRoutine, onComputer, onStop, workspaces = null, workspaceBinding = false, onBindWorkspace, onSaveBot, onArchive, onRestore, onDelete, onFlash, editRequest = null, onEditRequestHandled }) {

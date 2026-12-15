@@ -3,8 +3,8 @@
 > 状态：2026-12-16。**阶段 1（只读 Memory）已实现，单测、本地页面观察与真实云电脑
 > Memory E2E（2026-12-16）均已通过。阶段 2 已实现只读契约（frontmatter + `.meta/`
 > sidecar 合并、`.meta/` 过滤、`effective` 判定）、host sidecar 写入（expire/
-> supersede）和元数据/操作 UI；写入策略、召回、安全扫描、评测、pages 契约与结构化
-> 导出未实现。阶段 3、Skills 和平台契约未实现。**
+> supersede）、元数据/操作 UI 与 `memory/pages/` 只读展示；写入策略、召回、安全扫描、
+> 评测与结构化导出未实现。阶段 3、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -166,7 +166,7 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）、`memory.expire`/`memory.supersede` sidecar 写入与元数据/操作 UI（导出沿用现有单文件下载）；写入策略、召回、安全扫描、评测、pages 契约与结构化导出后续，需设计 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示（导出沿用现有单文件下载）；写入策略、召回、安全扫描、评测与结构化导出后续，需设计 |
 | 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
@@ -192,8 +192,12 @@ supersededBy: <file name or memory id>
 tags: [project, preference]
 ```
 
-- 原始笔记继续放在 `memory/`；阶段 2 定义 `memory/pages/` 契约，并只读展示已有的
-  pages（类似 Hindsight 的 mental models/pages）；pages 的自动生成/更新在阶段 3。
+- 原始笔记继续放在 `memory/`；`memory/pages/` 是只读页面目录（扁平文件，不递归；
+  同一安全文件名、200 条与 10 MiB 上限；缺失目录视为空）。页面使用同一 Memory
+  Contract v0 frontmatter（通常 `type: page`），阶段 2 只读展示、不合并 sidecar、
+  不提供 expire/supersede，自动生成/更新在阶段 3。host 提供 `memory.pages.list` /
+  `memory.pages.read`，返回 `metadata` 与 `effective`；Memory tab 在 Notes 下方显示
+  Pages 只读区。
   阶段 1 的 list 只列扁平文件，不递归。
 - **修改**：新建一条记忆，`supersedes` 指向旧条目；旧条目由 host 在 sidecar 写
   `supersededBy`，不原地覆盖正文。`supersededBy` 只表示被新条目替代。
@@ -222,9 +226,11 @@ tags: [project, preference]
   关闭。`memory.list` 不列 `.meta/` 和嵌套路径，并把 200 条上限应用在过滤之后。
   `memory.expire` 写/合并 `.meta/<name>.json` 的 `expiredAt`（重复调用保持原时间）；
   `memory.supersede` 读取新条目的 frontmatter `supersedes`，校验新条目生效、目标存在且
-  不是自身后给旧条目写 `supersededBy`；两者不修改正文、不删除文件。frontmatter、
-  sidecar 合并、`effective` 读取及这两项操作已在真实云电脑上通过 E2E（2026-12-16）；
-  召回、安全扫描、评测和结构化导出未实现。
+  不是自身后给旧条目写 `supersededBy`；两者不修改正文、不删除文件。`memory.pages.list`
+  / `memory.pages.read` 只读列出/读取 `memory/pages/` 扁平页面并解析 frontmatter
+  （不合并 sidecar）；Memory tab 显示只读 Pages 区。frontmatter、sidecar 合并、
+  `effective` 读取及这两项操作已在真实云电脑上通过 E2E（2026-12-16）；召回、安全
+  扫描、评测和结构化导出未实现。
 - `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
 - 阶段 2 的 UI 显示合并后的元数据（来源/类型/置信度/时间/替代关系/标签）与生效状态，
   提供 Expire / Supersede 操作；按 type/日期分组尚未实现。
@@ -400,7 +406,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约、expire/supersede sidecar 写入与元数据/操作 UI；其余待设计 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约、expire/supersede sidecar 写入与元数据/操作 UI、pages 只读展示；其余待设计 |
 | 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |

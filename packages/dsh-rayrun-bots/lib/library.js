@@ -30,7 +30,7 @@ function fail(code, message) {
 
 /** The fixed workspace directory for one bot; only known roots are allowed. */
 export function workspaceFilesPath(botId, directory = 'library') {
-  if (directory !== 'library' && directory !== 'memory') {
+  if (directory !== 'library' && directory !== 'memory' && directory !== 'memory/pages') {
     throw new Error(`Unsupported workspace directory: ${directory}.`)
   }
   return `.rayrun/bots/${assertBotId(botId)}/${directory}`
@@ -165,7 +165,8 @@ export function createLibraryService({
 
   /** Download one workspace-relative file to a temp copy; missing is null. */
   async function downloadTemp(sandbox, relativePath, maxBytes = LIBRARY_MAX_READ_BYTES) {
-    const tempDir = mkdtempSync(path.join(ensureDirectory(path.join(stateRoot, 'tmp')), `${directory}-`))
+    const prefix = `${directory.replace(/[^a-zA-Z0-9]+/g, '-')}-`
+    const tempDir = mkdtempSync(path.join(ensureDirectory(path.join(stateRoot, 'tmp')), prefix))
     const destination = path.join(tempDir, 'file')
     try {
       try {

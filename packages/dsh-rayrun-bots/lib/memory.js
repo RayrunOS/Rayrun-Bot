@@ -62,12 +62,15 @@ export function memoryPath(botId) {
 
 export function createMemoryService(options = {}) {
   const { now = () => Date.now(), ...libraryOptions } = options
-  return createLibraryService({
+  const shared = {
     ...libraryOptions,
-    directory: 'memory',
     label: 'Memory',
     codes: MEMORY_CODES,
     filterEntry: (name) => name !== META_DIRECTORY && !name.includes('/'),
+  }
+  const service = createLibraryService({
+    ...shared,
+    directory: 'memory',
     readExtra: async ({ name, bytes, download }) => {
       const frontmatter = parseMemoryFrontmatter(bytes)
       const sidecar = await loadSidecar(name, download)
@@ -117,4 +120,17 @@ export function createMemoryService(options = {}) {
       },
     }),
   })
+  const pages = createLibraryService({
+    ...shared,
+    directory: 'memory/pages',
+    readExtra: async ({ bytes }) => {
+      const metadata = parseMemoryFrontmatter(bytes)
+      return { metadata, effective: isMemoryEffective(metadata, now()) }
+    },
+  })
+  return {
+    ...service,
+    listPages: (botId) => pages.list(botId),
+    readPage: (botId, name) => pages.read(botId, name),
+  }
 }

@@ -440,6 +440,39 @@ check('supersede validates frontmatter, target existence and active replacement'
   await assert.rejects(corrupt.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_INVALID')
 })
 
+check('lists and reads memory pages read-only without sidecar merge', async () => {
+  const pageNote = [
+    '---',
+    'type: page',
+    'source: bot',
+    'updatedAt: 2026-12-16T10:00:00Z',
+    'validUntil: 2099-01-01T00:00:00Z',
+    '---',
+    '# Project map',
+  ].join('\n')
+  const { service, calls } = setup({
+    list: async (args) => {
+      assert.equal(args.path, `${memoryPath('bot-a')}/pages`)
+      return '- guide.md  12 B\n- .meta  0 B\n- nested/ignored.md  1 B'
+    },
+    download: fileDownload(pageNote),
+  })
+  assert.deepEqual(await service.listPages('bot-a'), [{ name: 'guide.md', size: 12 }])
+  const page = await service.readPage('bot-a', 'guide.md')
+  assert.equal(page.name, 'guide.md')
+  assert.deepEqual(page.metadata, {
+    type: 'page',
+    source: 'bot',
+    updatedAt: '2026-12-16T10:00:00Z',
+    validUntil: '2099-01-01T00:00:00Z',
+  })
+  assert.equal(page.effective, true)
+  assert.equal(Buffer.from(page.data, 'base64').toString('utf8'), pageNote)
+  assert.equal(calls.some((call) => call.action === 'download' && call.path.includes('/.meta/')), false)
+  assert.equal(calls.some((call) => call.action === 'download' && call.path === `${memoryPath('bot-a')}/pages/guide.md`), true)
+  await assert.rejects(service.readPage('bot-a', '../escape'), (error) => error?.code === 'E_MEMORY_INVALID')
+})
+
 let failed = 0
 try {
   for (const { name, fn } of checks) {

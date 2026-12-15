@@ -244,7 +244,15 @@
     "supersede": "替代 {name}",
     "supersedeConfirm": "将“{name}”标记为已被“{replacement}”替代？旧笔记会留在磁盘上。",
     "supersededDone": "已标记为被替代。",
-    "actionFailed": "记忆操作失败：{message}"
+    "actionFailed": "记忆操作失败：{message}",
+    "pages": {
+      "files": "页面",
+      "loading": "正在加载页面…",
+      "loadFailed": "无法加载页面：{message}",
+      "previewFailed": "无法读取这个页面：{message}",
+      "empty": "还没有页面。",
+      "emptyHint": "Bot 保存在 memory pages 目录里的页面会显示在这里。"
+    }
   },
   "routine": {
     "empty": "还没有日程。",

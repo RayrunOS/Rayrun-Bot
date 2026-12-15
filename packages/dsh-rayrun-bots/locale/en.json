@@ -244,7 +244,15 @@
     "supersede": "Supersede {name}",
     "supersedeConfirm": "Mark “{name}” as superseded by “{replacement}”? The old note stays on disk.",
     "supersededDone": "Memory marked as superseded.",
-    "actionFailed": "Memory action failed: {message}"
+    "actionFailed": "Memory action failed: {message}",
+    "pages": {
+      "files": "Pages",
+      "loading": "Loading pages…",
+      "loadFailed": "Could not load pages: {message}",
+      "previewFailed": "Could not load this page: {message}",
+      "empty": "No pages yet.",
+      "emptyHint": "Pages your bot saves in the memory pages folder show up here."
+    }
   },
   "routine": {
     "empty": "No routines yet.",
