@@ -260,6 +260,6 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
 - 客户端创建/编辑：[`03-client-design.md`](03-client-design.md)
 - 云端 session/队列：[`04-cloud-host.md`](04-cloud-host.md)
 - 本地状态与镜像：[`06-local-state.md`](06-local-state.md)
-- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（阶段 1 已实现；其余未实现）
+- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（阶段 1 已实现；阶段 2 只读契约、expire/supersede sidecar 写入与元数据/操作 UI 已实现；其余未实现）
 - 工作分解：[`plans/mvp-plan.md`](plans/mvp-plan.md) B1–B6
 - 决策：[`adr/architecture-decisions.md`](adr/architecture-decisions.md)

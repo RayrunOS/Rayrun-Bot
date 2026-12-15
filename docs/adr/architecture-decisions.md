@@ -132,7 +132,8 @@ channel”；[平台需求](../08-integration.md) §3–4。
 | 产物 | 唯一写者 | 读者 | 冲突 / 离线规则 |
 | --- | --- | --- | --- |
 | Bot 定义（`bot.json`） | 本地控制面，在用户明确操作时写 | bot runtime、本地镜像 | 本地意图赢；云端应用后返回 revision。机器不可用时，意图留在本地 outbox。 |
-| 运行态：sessions、memory、transcript | bot runtime | 本地镜像与 UI | 云端赢；本地副本只读。 |
+| 运行态：sessions、transcript | bot runtime | 本地镜像与 UI | 云端赢；本地副本只读。 |
+| 运行态：memory | bot runtime | host `memory.list/read` 按需只读（不镜像） | 云端赢；不复制到本地状态目录。 |
 | 队列 inbox（新工作） | 本地控制面 | bot runtime | 每项一个文件；机器接收前由本地持有。 |
 | 队列状态（`queued` → `done`） | bot runtime | 本地控制面 | 云端赢；本地只渲染。 |
 | 审批请求 | 本地 host（提案来自不可信云端） | 本地控制面 | 提案，不是授权；本地重新校验（ADR-019）。 |

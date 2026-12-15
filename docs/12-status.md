@@ -132,6 +132,14 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Memory 契约边界修复（2026-12-16，contract + library + tests）：frontmatter 解析剥离
+  UTF-8 BOM 并继续支持 CRLF；时间字段严格校验日历日期、时分秒与时区偏移（拒绝
+  `2026-02-30`、非闰年 `2/29`、`T24:00:00`、`+24:00`，接受 `2028-02-29`）；0 字节
+  sidecar 不再当作缺失，与空白/损坏/字段非法/超限 sidecar 一样报
+  `E_MEMORY_INVALID`（0 字节笔记仍按 `E_MEMORY_NOT_FOUND` 处理）；`memory.list` 的
+  200 条上限改为在过滤 `.meta/` 和嵌套条目之后生效。验证：`memory` 18/18、
+  `library` 7/7、`rpc-contract` 55/55、`client-contract`、`locale-audit`、全量
+  `npm test` 57/57；文档链接检查通过。
 - Memory sidecar 写入与审阅 UI（2026-12-16，host + client + 真实云电脑 E2E）：
   新增同源 RPC `memory.expire`（host 写 `.meta/<name>.json` 的 `expiredAt`，保留已有
   sidecar 字段并幂等）与 `memory.supersede`（读取新条目 frontmatter 的 `supersedes`，

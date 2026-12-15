@@ -139,6 +139,14 @@ check('hides the .meta sidecar directory and nested entries from listings', asyn
   assert.deepEqual(await service.list('bot-a'), [{ name: 'notes.md', size: 12 }])
 })
 
+check('applies the 200-entry listing limit after filtering hidden entries', async () => {
+  const lines = []
+  for (let index = 0; index < 200; index += 1) lines.push(`- nested/file-${index}.md  1 B`)
+  lines.push('- notes.md  12 B')
+  const { service } = setup({ list: async () => lines.join('\n') })
+  assert.deepEqual(await service.list('bot-a'), [{ name: 'notes.md', size: 12 }])
+})
+
 check('reads frontmatter metadata and lets the sidecar win on conflicts', async () => {
   const note = [
     '---',
@@ -211,6 +219,69 @@ check('drops invalid frontmatter fields without failing the read', async () => {
   assert.equal(Buffer.from(file.data, 'base64').toString('utf8'), note)
 })
 
+check('parses frontmatter with a UTF-8 BOM and CRLF line endings', async () => {
+  const note = [
+    '\uFEFF---',
+    'type: fact',
+    'expiredAt: 2026-12-16T00:00:00Z',
+    'validUntil: 2099-01-01T00:00:00Z',
+    '---',
+    'body with CRLF',
+    '',
+  ].join('\r\n')
+  const { service } = setup({ download: fileDownload(note) })
+  const file = await service.read('bot-a', 'notes.md')
+  assert.deepEqual(file.metadata, {
+    type: 'fact',
+    expiredAt: '2026-12-16T00:00:00Z',
+    validUntil: '2099-01-01T00:00:00Z',
+  })
+  assert.equal(file.effective, false)
+})
+
+check('rejects calendar-invalid timestamps while accepting leap days', async () => {
+  for (const value of [
+    '2026-02-30T00:00:00Z',
+    '2026-02-29T00:00:00Z',
+    '2026-12-16T24:00:00Z',
+    '2026-12-16T12:60:00Z',
+    '2026-12-16T00:00:00+24:00',
+  ]) {
+    const note = ['---', `validUntil: ${value}`, '---', 'body'].join('\n')
+    const { service } = setup({
+      download: fileDownload(note),
+      now: () => Date.parse('2026-03-01T00:00:00Z'),
+    })
+    const file = await service.read('bot-a', 'notes.md')
+    assert.deepEqual(file.metadata, {}, `frontmatter ${value} should be dropped`)
+    assert.equal(file.effective, true, `frontmatter ${value} must not affect effective`)
+
+    const sidecar = setup({ sidecar: sidecarDownload({ validUntil: value }) })
+    await assert.rejects(
+      sidecar.service.read('bot-a', 'notes.md'),
+      (error) => error?.code === 'E_MEMORY_INVALID',
+      `sidecar ${value} should be invalid`,
+    )
+  }
+  const leap = setup({
+    download: fileDownload(['---', 'validUntil: 2028-02-29T00:00:00Z', '---', 'body'].join('\n')),
+    now: () => Date.parse('2028-02-28T23:59:59Z'),
+  })
+  assert.equal((await leap.service.read('bot-a', 'notes.md')).effective, true)
+  const afterLeap = setup({
+    download: fileDownload(['---', 'validUntil: 2028-02-29T00:00:00Z', '---', 'body'].join('\n')),
+    now: () => Date.parse('2028-02-29T00:00:00Z'),
+  })
+  assert.equal((await afterLeap.service.read('bot-a', 'notes.md')).effective, false)
+})
+
+check('treats an empty sidecar as invalid metadata rather than absent', async () => {
+  const empty = setup({ sidecar: sidecarDownload('') })
+  await assert.rejects(empty.service.read('bot-a', 'notes.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+  const blank = setup({ sidecar: sidecarDownload('  \n') })
+  await assert.rejects(blank.service.read('bot-a', 'notes.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+})
+
 check('fails closed when memory metadata is corrupt or unavailable', async () => {
   const corrupt = setup({ sidecar: sidecarDownload('{not json') })
   await assert.rejects(corrupt.service.read('bot-a', 'notes.md'), (error) => error?.code === 'E_MEMORY_INVALID')
@@ -254,6 +325,14 @@ check('uses memory-specific errors for invalid names, missing and oversized file
     },
   })
   await assert.rejects(huge.service.read('bot-a', 'huge.bin'), (error) => error?.code === 'E_MEMORY_TOO_LARGE')
+
+  const empty = setup({
+    download: async (args) => {
+      writeFileSync(args.local_path, '')
+      return 'Downloaded.'
+    },
+  })
+  await assert.rejects(empty.service.read('bot-a', 'empty.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
 })
 
 check('refuses without the dependency file tool', async () => {

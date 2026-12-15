@@ -16,12 +16,49 @@ export const MEMORY_METADATA_FIELDS = Object.freeze([
 
 const TYPES = new Set(['fact', 'experience', 'observation', 'page'])
 const SOURCES = new Set(['user', 'bot', 'routine'])
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+const TIMESTAMP = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|([+-])(\d{2}):(\d{2}))$/
 const CONTROL = /[\u0000-\u001f\u007f]/
 const MAX_REF = 200
 const MAX_SOURCE = 500
 const MAX_TAG = 64
 const MAX_TAGS = 32
+
+function daysInMonth(year, month) {
+  if (month === 2) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28
+  }
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
+}
+
+/** Parse a strict calendar ISO timestamp to epoch milliseconds; invalid is undefined. */
+function parseTimestamp(value) {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  const match = TIMESTAMP.exec(text)
+  if (match === null) return undefined
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, fraction, zone, sign, offsetHourText, offsetMinuteText] = match
+  const year = Number(yearText)
+  const month = Number(monthText)
+  const day = Number(dayText)
+  const hour = Number(hourText)
+  const minute = Number(minuteText)
+  const second = Number(secondText)
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return undefined
+  if (hour > 23 || minute > 59 || second > 59) return undefined
+  let offsetMinutes = 0
+  if (zone !== 'Z') {
+    const offsetHour = Number(offsetHourText)
+    const offsetMinute = Number(offsetMinuteText)
+    if (offsetHour > 23 || offsetMinute > 59) return undefined
+    offsetMinutes = (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute)
+  }
+  const milliseconds = fraction === undefined ? 0 : Number(fraction.padEnd(3, '0'))
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  date.setUTCHours(hour, minute, second, milliseconds)
+  const time = date.getTime() - offsetMinutes * 60_000
+  return Number.isFinite(time) ? time : undefined
+}
 
 function normalizeField(key, value) {
   switch (key) {
@@ -34,7 +71,7 @@ function normalizeField(key, value) {
     case 'expiredAt': {
       if (typeof value !== 'string') return undefined
       const text = value.trim()
-      if (!TIMESTAMP.test(text) || !Number.isFinite(Date.parse(text))) return undefined
+      if (parseTimestamp(text) === undefined) return undefined
       return text
     }
     case 'source': {
@@ -155,7 +192,8 @@ function parseInlineList(value) {
 
 /** Parse optional frontmatter into validated metadata; no frontmatter is valid. */
 export function parseMemoryFrontmatter(content) {
-  const text = Buffer.isBuffer(content) ? content.toString('utf8') : String(content ?? '')
+  const decoded = Buffer.isBuffer(content) ? content.toString('utf8') : String(content ?? '')
+  const text = decoded.startsWith('\uFEFF') ? decoded.slice(1) : decoded
   const lines = text.split(/\r?\n/)
   if (lines[0] !== '---') return {}
   let end = -1
@@ -204,9 +242,9 @@ export function isMemoryEffective(metadata, now = Date.now()) {
   if (metadata.supersededBy !== undefined) return false
   if (metadata.expiredAt !== undefined) return false
   if (metadata.validUntil !== undefined) {
-    const deadline = Date.parse(metadata.validUntil)
+    const deadline = parseTimestamp(metadata.validUntil)
     const time = now instanceof Date ? now.getTime() : Number(now)
-    if (!Number.isFinite(deadline) || !Number.isFinite(time) || time >= deadline) return false
+    if (deadline === undefined || !Number.isFinite(time) || time >= deadline) return false
   }
   return true
 }

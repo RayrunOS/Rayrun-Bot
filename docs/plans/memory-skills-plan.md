@@ -75,7 +75,7 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 不提供逐条来源/时间元数据。bot 被要求用带日期的文件名或条目，时间由文件内容表达。
 阶段 2 的产品设计（不是阶段 1 的行为）：修改通过新条目 `supersede` 旧条目；遗忘通过
 `expiredAt`（立即）或 `validUntil`（到期）；旧文件保留，用户动作由 host 写
-`memory/.meta/` sidecar，见 §3.9。彻底删除见阶段 3。
+`memory/.meta/` sidecar，见 §3.9。彻底删除在阶段 3 或单独设计。
 
 ### 3.2 数据契约
 
@@ -167,7 +167,7 @@ Memory 与 Library 的边界：
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
 | 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）、`memory.expire`/`memory.supersede` sidecar 写入与元数据/操作 UI（导出沿用现有单文件下载）；写入策略、召回、安全扫描、评测、pages 契约与结构化导出后续，需设计 |
-| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 需阶段 2 评测 |
+| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
 阶段 2 不做彻底删除 UI；在云电脑工作区手工删除文件属于产品外操作，不保证审计链。
@@ -200,23 +200,31 @@ tags: [project, preference]
 - **遗忘**：立即遗忘写 `expiredAt`，到期遗忘写 `validUntil`；文件保留，召回时过滤。
   `expiredAt`/`validUntil` 只表示失效，不表示被替代。
 - **生效条件**：没有 `supersededBy`、没有 `expiredAt`，且 `validUntil` 为空或尚未到期。
-- **sidecar 与旧文件**：用户动作的元数据写在 `memory/.meta/<name>.json`，由受控 host
-  RPC 写入，不修改笔记正文；没有 frontmatter 的旧文件也适用，不需要迁移。读取时合并
-  frontmatter 与 sidecar；同一字段冲突时 sidecar 优先，使用户的遗忘/替代决定不会被
-  bot 之后改写正文覆盖。sidecar 只存元数据，不存正文或 secrets；`.meta/` 不进入
-  Memory 列表或预览。
+- **sidecar 与旧文件**：用户动作的元数据写在 `memory/.meta/<name>.json`，其中
+  `<name>` 是含扩展名的完整笔记文件名（例如 `notes.md` 对应
+  `memory/.meta/notes.md.json`）；内容是使用与 frontmatter 相同字段名的扁平 JSON
+  元数据对象。sidecar 由受控 host RPC 写入，不修改笔记正文；没有 frontmatter 的旧
+  文件也适用，不需要迁移。读取时合并 frontmatter 与 sidecar；同一字段冲突时 sidecar
+  优先，使用户的遗忘/替代决定不会被 bot 之后改写正文覆盖。sidecar 只存元数据，不存
+  正文或 secrets；0 字节、损坏、字段非法或超过 64 KiB 的 sidecar 读取时失败关闭
+  （`E_MEMORY_INVALID`）；`.meta/` 不进入 Memory 列表或预览。host 写入时保留已有
+  sidecar 字段并合并新动作：expire 重复调用保持原 `expiredAt`，supersede 写入
+  `supersededBy`。
 - **写入者**：bot 只写新笔记及其 frontmatter；用户触发 expire 时由 host 写 sidecar；
   用户触发 supersede 时，新条目由 bot 写入，host 校验后给旧条目写 sidecar；页面不直接
   拼路径或写 workspace。阶段 2 的 host mutation RPC 只写 sidecar，不提供正文编辑或硬删除。
-- **实现（2026-12-16）**：`memory.read` 解析可选 frontmatter（文件开头两行 `---` 之间的
-  扁平 `key: value`；`tags` 用内联列表）并合并 `.meta/<name>.json` sidecar 后返回
-  `metadata` 与 `effective`；非法 frontmatter 字段在读取时丢弃，但 sidecar 损坏、超限
-  或读取失败分别以 `E_MEMORY_INVALID` / `E_MEMORY_UNAVAILABLE` 失败关闭。
-  `memory.list` 不列 `.meta/` 和嵌套路径。`memory.expire` 写/合并 `.meta/<name>.json`
-  的 `expiredAt`（重复调用保持原时间）；`memory.supersede` 读取新条目的 frontmatter
-  `supersedes`，校验新条目生效、目标存在且不是自身后给旧条目写 `supersededBy`；
-  两者不修改正文、不删除文件。frontmatter、sidecar 合并、`effective` 读取及这两项
-  操作已在真实云电脑上通过 E2E（2026-12-16）；召回、安全扫描、评测和结构化导出未实现。
+- **实现（2026-12-16）**：`memory.read` 解析可选 frontmatter（文件开头 `---` 行与
+  下一个 `---` 行之间的扁平 `key: value`；`tags` 用内联列表；允许 UTF-8 BOM 与 CRLF）
+  并合并 `.meta/<name>.json` sidecar 后返回 `metadata` 与 `effective`；时间字段严格
+  校验日历日期、时分秒与时区偏移（拒绝 `2026-02-30`、非闰年 `2/29`、`T24:00:00` 等，
+  接受合法闰日）；非法 frontmatter 字段在读取时丢弃，但 sidecar 损坏（含空文件）、
+  字段非法、超限或读取失败分别以 `E_MEMORY_INVALID` / `E_MEMORY_UNAVAILABLE` 失败
+  关闭。`memory.list` 不列 `.meta/` 和嵌套路径，并把 200 条上限应用在过滤之后。
+  `memory.expire` 写/合并 `.meta/<name>.json` 的 `expiredAt`（重复调用保持原时间）；
+  `memory.supersede` 读取新条目的 frontmatter `supersedes`，校验新条目生效、目标存在且
+  不是自身后给旧条目写 `supersededBy`；两者不修改正文、不删除文件。frontmatter、
+  sidecar 合并、`effective` 读取及这两项操作已在真实云电脑上通过 E2E（2026-12-16）；
+  召回、安全扫描、评测和结构化导出未实现。
 - `confidence` 和 `source` 用于审阅，不用于把记忆升级为事实。
 - 阶段 2 的 UI 显示合并后的元数据（来源/类型/置信度/时间/替代关系/标签）与生效状态，
   提供 Expire / Supersede 操作；按 type/日期分组尚未实现。
@@ -393,7 +401,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
 | 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约、expire/supersede sidecar 写入与元数据/操作 UI；其余待设计 |
-| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI、可选 backend adapter | 阶段 2 评测 |
+| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
 | 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |

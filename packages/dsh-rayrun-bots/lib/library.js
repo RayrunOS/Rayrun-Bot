@@ -52,7 +52,7 @@ export function validateLibraryName(value, code = ERROR_CODES.libraryInvalid, la
 }
 
 /** Parse the dependency tool's human-readable list output. */
-export function parseLibraryListing(text) {
+export function parseLibraryListing(text, include = () => true) {
   const entries = []
   for (const line of String(text ?? '').split('\n')) {
     if (line.startsWith('d ')) continue
@@ -60,6 +60,7 @@ export function parseLibraryListing(text) {
     if (!match) continue
     const name = match[1]
     if (name === '' || name.length > LIBRARY_NAME_MAX) continue
+    if (!include(name)) continue
     entries.push({ name, size: match[2] === undefined ? null : Number(match[2]) })
     if (entries.length >= LIBRARY_MAX_ENTRIES) break
   }
@@ -159,8 +160,7 @@ export function createLibraryService({
       }
       throw toolFailure(error, codes.unavailable)
     }
-    const entries = parseLibraryListing(text)
-    return filterEntry === undefined ? entries : entries.filter((entry) => filterEntry(entry.name))
+    return parseLibraryListing(text, filterEntry)
   }
 
   /** Download one workspace-relative file to a temp copy; missing is null. */
@@ -187,7 +187,7 @@ export function createLibraryService({
       } catch {
         return null
       }
-      if (!stat.isFile() || stat.size === 0) return null
+      if (!stat.isFile()) return null
       if (stat.size > maxBytes) return { tooLarge: true }
       return { bytes: readFileSync(destination), size: stat.size }
     } finally {
@@ -222,7 +222,7 @@ export function createLibraryService({
     const sandbox = await machineFor(id)
     const base = workspaceFilesPath(id, directory)
     const downloaded = await downloadPath(sandbox, `${base}/${file}`)
-    if (downloaded === null) {
+    if (downloaded === null || downloaded.size === 0) {
       fail(codes.notFound, `Unknown ${label.toLowerCase()} file: ${file}.`)
     }
     if (downloaded.tooLarge) {
