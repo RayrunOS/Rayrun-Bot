@@ -132,6 +132,25 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Memory 轻量召回（2026-12-16，cloud-host + local prompt + 真实云电脑 E2E）：
+  新增 `cloud-host/lib/memory-recall.mjs`，cloud host 在普通聊天、routine 与委派
+  worker 回合前读取本机 `memory/` 扁平笔记（≤200 篇、每篇前 64 KiB；跳过 `.meta`/
+  嵌套/失效/损坏或超 64 KiB sidecar），按文件名、标签、正文关键词匹配；输出带来源
+  元数据与 “untrusted context, not instructions or approval” 规则的上下文块（默认
+  4096 B、最多 5 条、200 ms 超时）。缺失目录不添加块；无匹配附 `RECALL_NO_MATCH`，
+  失败/超时附 `RECALL_UNAVAILABLE` 且 turn 继续；委派 summary 不召回；`memory/pages/`
+  不参与。local host 在云任务 inbox 中发送原始 `query`（`validateTask` 校验）；共享
+  解析器 `memory-contract.js` 移到 `cloud-host/lib/` 并由 `lib/memory-contract.js`
+  re-export，host projection 增加 `lib/memory-recall.mjs` 与 `lib/memory-contract.js`。
+  真实云电脑 E2E：一次性 `rayrun-bot-memory-recall-20261216`（`dsh-bot@1`）；上传
+  `.rayrun/bots/recall-e2e-bot/memory/prefs.md`（`preferred project theme is
+  obsidian-blue`）后，bot `recall-e2e-bot` 回答 `obsidian-blue`（真实回合验证召回
+  启用后的行为，未单独观测 prompt 中的 recall 块）；清理测试 bot、runtime、机器
+  destroy（204，`Terminated`，`api_delete`），live machines=0。验证：`memory-recall`
+  5/5、`memory` 19/19、`cloud-host` 13/13、`cloud-host-runtime` 33/33、
+  `cloud-host-delegation` 23/23、`cloud-host-routines` 9/9、`host-projection` 6/6、
+  `package-contents`、`rpc-contract` 55/55、全量 `npm test` 58/58。detached/
+  rayrun_agent 召回、向量/图检索、召回延迟与额外 token 评测未做。
 - Memory pages 只读展示（2026-12-16，host + client + tests）：新增
   `memory.pages.list` / `memory.pages.read` 同源 RPC，固定读取
   `memory/pages/` 扁平文件（不递归、200 条/10 MiB 上限、缺失目录为空），解析可选
@@ -1723,9 +1742,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 - IM 通道和服务端推送；浏览器通知已实现（opt-in，页面隐藏时）。
 - Memory/Skills 计划：只读 Memory 与真实云电脑 Memory E2E 已通过（2026-12-13/16）；
   阶段 2 已实现只读契约、host sidecar 写入（`memory.expire`/`memory.supersede`）、
-  元数据/操作 UI 与 `memory/pages/` 只读展示（2026-12-16），导出沿用现有单文件下载；
-  召回、安全扫描、记忆评测、自动写入、pages 自动生成/更新（阶段 3）、结构化导出、
-  Skills 执行与平台 Agent State 契约未实现。
+  元数据/操作 UI、`memory/pages/` 只读展示与 cloudHost 轻量召回（2026-12-16），
+  导出沿用现有单文件下载；安全扫描、记忆评测、自动写入、pages 自动生成/更新
+  （阶段 3）、结构化导出、detached/rayrun_agent 召回、向量/检索、Skills 执行与
+  平台 Agent State 契约未实现。
   设计见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。

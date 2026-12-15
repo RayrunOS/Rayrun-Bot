@@ -606,6 +606,7 @@ export function createCloudHostRuntime({
         id: taskId,
         text: prompt,
         at: startedAt,
+        ...(typeof text === 'string' && text.trim() !== '' ? { query: text.trim() } : {}),
         ...(origin === 'routine' ? { origin: 'routine' } : {}),
         ...(delegation === null ? {} : { delegation }),
       }))

@@ -17,6 +17,7 @@ import {
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
+import { appendMemoryRecall, RECALL_UNAVAILABLE, recallMemory } from './memory-recall.mjs'
 import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
   readRoutineFile, readRoutineState, writeRoutineState,
@@ -590,8 +591,26 @@ export function createCloudHost(options = {}) {
    */
   async function runTurn(botId, task, {
     prompt, sessionId = readSessionId(botId), visible = true, approvalBotId, suppressApproval = false,
-    sourceBotName,
+    sourceBotName, query,
   } = {}) {
+    let agentPrompt = prompt
+    if (typeof query === 'string' && query.trim() !== '') {
+      let block
+      try {
+        const recalled = recallMemory({
+          memoryDir: path.join(pathsFor(botId).root, 'memory'),
+          query,
+          now: () => {
+            const parsed = Date.parse(now())
+            return Number.isFinite(parsed) ? parsed : Date.now()
+          },
+        })
+        block = recalled.block
+      } catch {
+        block = RECALL_UNAVAILABLE
+      }
+      agentPrompt = appendMemoryRecall(prompt, block)
+    }
     const agentStartedAt = Date.now()
     const progressState = { problem: false, lastTool: '', lastKey: '', lastAt: 0 }
     const onEvent = (event) => {
@@ -609,7 +628,7 @@ export function createCloudHost(options = {}) {
       result = await agent({
         botId,
         taskId: task.id,
-        text: prompt,
+        text: agentPrompt,
         origin: task.origin,
         sessionId,
         onEvent,
@@ -900,6 +919,7 @@ export function createCloudHost(options = {}) {
       prompt,
       sessionId: readSessionId(botId),
       visible: false,
+      query: task.query ?? task.text,
     }))
     const create = parseCreateBot(first.reply, roster, botId)
     const update = parseUpdateBot(create.text, roster, botId)
@@ -982,6 +1002,7 @@ export function createCloudHost(options = {}) {
         sessionId: readSessionId(worker.id),
         approvalBotId: botId,
         sourceBotName: worker.name,
+        query: parsed.task,
       }))
       record.reply = workerResult.reply
       if (workerResult.approval) {
@@ -1086,12 +1107,17 @@ export function createCloudHost(options = {}) {
     if (task.routineId !== undefined && (typeof task.routineId !== 'string' || !ROUTINE_ID.test(task.routineId))) {
       throw new Error('task.routineId is invalid')
     }
+    if (task.query !== undefined
+      && (typeof task.query !== 'string' || Buffer.byteLength(task.query, 'utf8') > TASK_MAX_BYTES)) {
+      throw new Error('task.query is invalid')
+    }
     const delegation = delegationOf(task.delegation, botId)
     return {
       id: task.id,
       text: task.text,
       origin,
       ...(task.routineId === undefined ? {} : { routineId: task.routineId }),
+      ...(typeof task.query === 'string' && task.query.trim() !== '' ? { query: task.query } : {}),
       ...(delegation === undefined ? {} : { delegation }),
     }
   }
@@ -1156,7 +1182,11 @@ export function createCloudHost(options = {}) {
       const delegationDisabled = Number.isInteger(task.delegation?.overLimit)
         && task.delegation.overLimit > DELEGATION_MAX_WORKERS
       const result = task.delegation === undefined || delegationDisabled
-        ? await runTurn(botId, task, { prompt, sessionId: readSessionId(botId) })
+        ? await runTurn(botId, task, {
+          prompt,
+          sessionId: readSessionId(botId),
+          query: task.query ?? task.text,
+        })
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
       if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })

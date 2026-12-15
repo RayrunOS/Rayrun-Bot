@@ -33,7 +33,8 @@ check('the package ships the host files and a deterministic manifest', () => {
   const files = hostAssetFiles()
   assert.deepEqual(files.map((file) => file.path), [
     'host.mjs', 'lib/host.mjs', 'lib/dsh-agent.mjs', 'lib/proposal.mjs',
-    'lib/proposal-agent.js', 'lib/routines.mjs', 'lib/prompt.mjs', 'bin/propose.mjs',
+    'lib/proposal-agent.js', 'lib/routines.mjs', 'lib/prompt.mjs', 'lib/memory-recall.mjs',
+    'lib/memory-contract.js', 'bin/propose.mjs',
   ])
   for (const file of files) {
     assert.match(file.sha256, /^[a-f0-9]{64}$/)
@@ -65,6 +66,8 @@ check('projects the files once and then serves them from the verified cache', as
     '.rayrun/host/1.2.3/lib/proposal-agent.js',
     '.rayrun/host/1.2.3/lib/routines.mjs',
     '.rayrun/host/1.2.3/lib/prompt.mjs',
+    '.rayrun/host/1.2.3/lib/memory-recall.mjs',
+    '.rayrun/host/1.2.3/lib/memory-contract.js',
     '.rayrun/host/1.2.3/bin/propose.mjs',
     '.rayrun/host/1.2.3/manifest.json',
   ])

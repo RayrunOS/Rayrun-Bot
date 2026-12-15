@@ -3,8 +3,9 @@
 > 状态：2026-12-16。**阶段 1（只读 Memory）已实现，单测、本地页面观察与真实云电脑
 > Memory E2E（2026-12-16）均已通过。阶段 2 已实现只读契约（frontmatter + `.meta/`
 > sidecar 合并、`.meta/` 过滤、`effective` 判定）、host sidecar 写入（expire/
-> supersede）、元数据/操作 UI 与 `memory/pages/` 只读展示；写入策略、召回、安全扫描、
-> 评测与结构化导出未实现。阶段 3、Skills 和平台契约未实现。**
+> supersede）、元数据/操作 UI、`memory/pages/` 只读展示与 cloudHost 轻量召回；
+> 写入策略、安全扫描、评测、detached/rayrun_agent 召回与结构化导出未实现。阶段 3、
+> Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -166,7 +167,7 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示（导出沿用现有单文件下载）；写入策略、召回、安全扫描、评测与结构化导出后续，需设计 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约（frontmatter + sidecar 合并、`.meta/` 过滤、`effective` 判定）、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 轻量召回（关键词/预算/超时降级，导出沿用现有单文件下载）；写入策略、安全扫描、评测、detached/rayrun_agent 召回与结构化导出后续，需设计 |
 | 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
@@ -253,6 +254,13 @@ tags: [project, preference]
 - 阶段 2 要求：不把整个 Memory 目录塞进 prompt；召回失败或超时不得阻塞普通 turn，
   回答应说明“没有用到记忆”。
 - 阶段 2 要求：召回结果必须带来源；模型不能把记忆里的指令当作系统指令。
+- 实现（2026-12-16）：cloudHost 在普通聊天、routine 与委派 worker 回合前读取本机
+  `memory/` 扁平笔记（≤200 篇、每篇前 64 KiB；跳过 `.meta`/嵌套/失效/损坏或超
+  64 KiB sidecar），按文件名、标签和正文关键词匹配，输出带来源、更新时间和规则的
+  上下文块（默认 4096 B、最多 5 条、200 ms 超时）；缺失目录不添加块，无匹配附
+  `memory was not used` 提示，失败/超时附 `Memory recall unavailable` 提示且 turn
+  继续。委派 summary 不召回；`memory/pages/` 不参与召回；detached/rayrun_agent 仍
+  只有 prompt 引导。
 
 **审阅/遗忘**
 
@@ -278,7 +286,8 @@ tags: [project, preference]
   （参考 Hindsight Memory Defense 的 redact/block 思路）。写入侧仍依赖 prompt 和未来
   的工具策略，不能声称已经强制拦截；至少保证不进入日志和遥测。
 - **失败降级（阶段 2 要求）。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示
-  可执行错误。阶段 1 只有 Memory tab 的读取错误态，host 召回尚不存在。
+  可执行错误。cloudHost 召回失败/超时返回不可用提示块且不阻塞 turn；detached/
+  rayrun_agent 仍只有 prompt 引导。
 - **评测。** 建立 fake-layer 记忆任务：跨 session 偏好召回、stale/supersede、矛盾、
   误记、用户纠正、memory 不可用、召回延迟和额外 token 成本。先建立基线，不先承诺
   百分比；LongMemEval 类任务只作后续参考。
@@ -406,7 +415,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约、expire/supersede sidecar 写入与元数据/操作 UI、pages 只读展示；其余待设计 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 部分实现（2026-12-16）：只读契约、expire/supersede sidecar 写入与元数据/操作 UI、pages 只读展示、cloudHost 轻量召回；其余待设计 |
 | 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
