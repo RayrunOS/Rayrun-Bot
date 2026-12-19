@@ -1558,6 +1558,21 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
       throw new Error(`unexpected memory action: ${args.action}`)
     },
   }
+  const removed = []
+  const memoryExec = {
+    async execute(args) {
+      for (const target of args.argv.slice(3)) {
+        removed.push(target)
+        const relative = target.startsWith(`/workspace/.rayrun/bots/${botId}/memory/`)
+          ? target.slice(`/workspace/.rayrun/bots/${botId}/memory/`.length)
+          : null
+        if (relative === null) continue
+        if (relative.startsWith('pages/')) pageFiles.delete(relative.slice('pages/'.length))
+        else files.delete(relative)
+      }
+      return { exit_code: 0, stdout: '', stderr: '' }
+    },
+  }
   const runtime = {
     ...FAKE_RUNTIME,
     detached: true,
@@ -1574,7 +1589,9 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
   }
   const { handler } = hostFor({
     runtime,
-    tools: { get: (name) => (name === 'rayrun_files' ? memoryTool : undefined) },
+    tools: {
+      get: (name) => (name === 'rayrun_files' ? memoryTool : name === 'rayrun_exec' ? memoryExec : undefined),
+    },
   })
   const created = await request(handler, post('bots.create', {
     name: 'Memory Bot', label: 'Keeps notes', instructions: 'Save notes.',
@@ -1656,6 +1673,70 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
   assert.equal(secretRemember.status, 400)
   assert.equal(secretRemember.json.error.code, 'E_MEMORY_INVALID')
 
+  const settingsDefault = await request(handler, post('memory.settings.get', { botId }))
+  assert.equal(settingsDefault.status, 200)
+  assert.deepEqual(settingsDefault.json, { ok: true, settings: { autoRetain: false }, supported: false })
+  const settingsRejected = await request(handler, post('memory.settings.update', { botId, autoRetain: true }))
+  assert.equal(settingsRejected.status, 503)
+  assert.equal(settingsRejected.json.error.code, 'E_MEMORY_UNAVAILABLE')
+  const settingsInvalid = await request(handler, post('memory.settings.update', { botId, autoRetain: 'yes' }))
+  assert.equal(settingsInvalid.status, 400)
+  assert.equal(settingsInvalid.json.error.code, 'E_MEMORY_INVALID')
+  const settingsOff = await request(handler, post('memory.settings.update', { botId, autoRetain: false }))
+  assert.equal(settingsOff.status, 200)
+  assert.deepEqual(settingsOff.json, { ok: true, settings: { autoRetain: false }, supported: false })
+  const supportedHost = hostFor({
+    runtime,
+    tools: {
+      get: (name) => (name === 'rayrun_files' ? memoryTool : name === 'rayrun_exec' ? memoryExec : undefined),
+    },
+    options: { cloudHost: { machine: 'box' } },
+  })
+  const settingsOn = await request(supportedHost.handler, post('memory.settings.update', { botId, autoRetain: true }))
+  assert.equal(settingsOn.status, 200)
+  assert.deepEqual(settingsOn.json, { ok: true, settings: { autoRetain: true }, supported: true })
+  const settingsRead = await request(supportedHost.handler, post('memory.settings.get', { botId }))
+  assert.deepEqual(settingsRead.json, { ok: true, settings: { autoRetain: true }, supported: true })
+  const settingsAgain = await request(supportedHost.handler, post('memory.settings.update', { botId, autoRetain: false }))
+  assert.equal(settingsAgain.status, 200)
+
+  const refreshed = await request(handler, post('memory.refreshPages', { botId }))
+  assert.equal(refreshed.status, 200)
+  assert.equal(refreshed.json.queued, true)
+  await waitForSession(handler, botId, (json) => json.session?.state === 'idle')
+  const historyAfterRefresh = await request(handler, post('session.history', { botId }))
+  assert.equal(historyAfterRefresh.json.messages.some((message) => (
+    message.role === 'user' && message.text.includes('Update the memory pages for this bot')
+  )), true)
+
+  const deleted = await request(handler, post('memory.delete', { botId, name: 'notes.md' }))
+  assert.equal(deleted.status, 200)
+  assert.equal(deleted.json.name, 'notes.md')
+  assert.equal(Number.isFinite(Date.parse(deleted.json.deletedAt)), true)
+  assert.equal(files.has('notes.md'), false)
+  assert.equal(files.has('.meta/notes.md.json'), false)
+  const noteTombstone = [...files.keys()].find((key) => key.startsWith('.meta/tombstones/'))
+  assert.ok(noteTombstone)
+  assert.deepEqual(JSON.parse(files.get(noteTombstone)), {
+    schema: 1,
+    kind: 'note',
+    name: 'notes.md',
+    size: Buffer.byteLength('remember this'),
+    deletedAt: deleted.json.deletedAt,
+  })
+  assert.equal(files.get(noteTombstone).includes('remember this'), false)
+  const deleteAgain = await request(handler, post('memory.delete', { botId, name: 'notes.md' }))
+  assert.equal(deleteAgain.status, 404)
+  assert.equal(deleteAgain.json.error.code, 'E_MEMORY_NOT_FOUND')
+
+  const pageDeleted = await request(handler, post('memory.pages.delete', { botId, name: 'guide.md' }))
+  assert.equal(pageDeleted.status, 200)
+  assert.equal(pageDeleted.json.name, 'guide.md')
+  assert.equal(pageFiles.has('guide.md'), false)
+  const pageTombstone = [...files.keys()].find((key) => key.startsWith('.meta/tombstones/pages/'))
+  assert.ok(pageTombstone)
+  assert.equal(JSON.parse(files.get(pageTombstone)).kind, 'page')
+
   const missing = await request(handler, post('memory.expire', { botId, name: 'missing.md' }))
   assert.equal(missing.status, 404)
   assert.equal(missing.json.error.code, 'E_MEMORY_NOT_FOUND')
@@ -1668,6 +1749,15 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
   const unavailable = await request(noTool.handler, post('memory.list', { botId }))
   assert.equal(unavailable.status, 503)
   assert.equal(unavailable.json.error.code, 'E_MEMORY_UNAVAILABLE')
+
+  const noExec = hostFor({
+    runtime,
+    tools: { get: (name) => (name === 'rayrun_files' ? memoryTool : undefined) },
+  })
+  const noExecDelete = await request(noExec.handler, post('memory.delete', { botId, name: 'old.md' }))
+  assert.equal(noExecDelete.status, 503)
+  assert.equal(noExecDelete.json.error.code, 'E_MEMORY_UNAVAILABLE')
+  assert.equal(files.has('old.md'), true)
 }))
 
 let failed = 0

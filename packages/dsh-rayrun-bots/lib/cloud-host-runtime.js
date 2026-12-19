@@ -40,6 +40,9 @@ const DELEGATION_MAX_BYTES = 64 * 1024
 const BOT_CREATE_MAX_BYTES = 16 * 1024
 const UPDATE_BOT_MAX_BYTES = 16 * 1024
 const DELEGATION_MIRROR_MAX_BYTES = 32 * 1024
+const NOTICES_MAX = 4
+const NOTICES_MAX_BYTES = 4 * 1024
+const NOTICE_CODE = /^[a-z][a-z0-9-]{0,63}$/
 const PROGRESS_NAME_MAX = 80
 const PROGRESS_ID_MAX = 80
 const PROGRESS_TOOL_MAX = 64
@@ -203,6 +206,7 @@ function delegationFor({ getRoster, getPrimaryBotId, botId }) {
  *   getTools?: () => object,
  *   getRoster?: () => object[],
  *   getPrimaryBotId?: () => string | null,
+ *   getAutoRetain?: (botId: string) => boolean,
  *   fetchImpl?: Function,
  *   supported?: boolean,
  *   hostScript?: string,
@@ -218,6 +222,7 @@ export function createCloudHostRuntime({
   getTools,
   getRoster = () => [],
   getPrimaryBotId = () => null,
+  getAutoRetain = () => false,
   fetchImpl = globalThis.fetch,
   supported = true,
   hostScript = null,
@@ -600,6 +605,12 @@ export function createCloudHostRuntime({
         }),
       })
       const startedAt = new Date().toISOString()
+      let retain = false
+      try {
+        retain = getAutoRetain(botId) === true
+      } catch {
+        retain = false
+      }
       const uploadStartedAt = Date.now()
       await writeFile(host.ref, paths.inbox, JSON.stringify({
         schema: 1,
@@ -609,6 +620,7 @@ export function createCloudHostRuntime({
         ...(typeof text === 'string' && text.trim() !== '' ? { query: text.trim() } : {}),
         ...(origin === 'routine' ? { origin: 'routine' } : {}),
         ...(delegation === null ? {} : { delegation }),
+        ...(retain ? { retain: true } : {}),
       }))
       timing('inbox-upload', uploadStartedAt)
       timing('start-total', totalStartedAt, { botId, taskId })
@@ -674,6 +686,19 @@ export function createCloudHostRuntime({
           throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid teammate update request.')
         }
       }
+      if (value.notices !== undefined) {
+        if (!Array.isArray(value.notices) || value.notices.length > NOTICES_MAX
+          || Buffer.byteLength(JSON.stringify(value.notices), 'utf8') > NOTICES_MAX_BYTES) {
+          throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned invalid notices.')
+        }
+        for (const notice of value.notices) {
+          if (notice === null || typeof notice !== 'object' || Array.isArray(notice)
+            || typeof notice.code !== 'string' || !NOTICE_CODE.test(notice.code)
+            || notice.data === null || typeof notice.data !== 'object' || Array.isArray(notice.data)) {
+            throw rayrunFailure(ERROR_CODES.internal, 'The cloud bot host returned an invalid notice.')
+          }
+        }
+      }
       const usage = normalizeUsage(value.usage)
       return {
         text: value.reply,
@@ -681,6 +706,7 @@ export function createCloudHostRuntime({
         ...(value.bots === undefined ? {} : { bots: value.bots }),
         ...(value.updates === undefined ? {} : { updates: value.updates }),
         ...(value.delegations === undefined ? {} : { delegations: value.delegations }),
+        ...(value.notices === undefined ? {} : { notices: value.notices }),
       }
     },
     ensureMachine,

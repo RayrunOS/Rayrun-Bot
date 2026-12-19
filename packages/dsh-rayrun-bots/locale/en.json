@@ -256,6 +256,18 @@
     "exporting": "Exporting…",
     "exportedDone": "Memory export downloaded.",
     "secretWarning": "This note may contain sensitive content ({kinds}). Recall redacts it; download or share with care.",
+    "delete": "Delete permanently",
+    "deleteConfirm": "Delete “{name}” permanently? This removes the content and cannot be undone; only a deletion record is kept.",
+    "deleting": "Deleting…",
+    "deletedDone": "Memory file deleted.",
+    "autoRetain": "Auto memory",
+    "autoRetainHint": "After each chat turn, the bot reviews it and updates its memory notes and pages in one extra model turn.",
+    "autoRetainUnsupported": "Auto memory needs the cloud host runtime (dsh-rayrun-computer 1.2.2+ with cloudHost enabled).",
+    "autoRetainFailed": "Could not change auto memory: {message}",
+    "refreshPages": "Update pages",
+    "refreshPagesConfirm": "Ask the bot to update memory pages from the current notes? This sends one visible model turn.",
+    "refreshPagesDone": "Page update requested. Refresh Pages after the turn finishes.",
+    "refreshPagesFailed": "Could not request a page update: {message}",
     "pages": {
       "files": "Pages",
       "loading": "Loading pages…",
@@ -341,7 +353,10 @@
     "teammateUpdateFailed": "Could not update the teammate: {message}",
     "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here.",
     "delegationMirrorBusy": "The task for {name} finished, but that chat was busy; the task and reply were not mirrored there.",
-    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}"
+    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}",
+    "memoryRetained": "Memory updated: {files}",
+    "memoryRetainedNone": "Memory reviewed; no changes.",
+    "memoryRetainFailed": "Auto memory failed: {message}"
   },
   "composer": {
     "placeholder": "Message {name}…",

@@ -574,6 +574,38 @@ check('sendAccepted rejects when the detached start fails', async () => {
   failed.close()
 })
 
+check('a detached collect forwards host notices onto the bot message', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
+  roots.push(root)
+  const bots = openBotStore(root)
+  const bot = bots.create({ name: 'Echo Bot', label: 'Echoes messages' })
+  const localDir = path.join(root, 'bots', bot.id, 'workspace')
+  const notices = [{ code: 'memory-retained', data: { files: ['memory/prefs.md'] } }]
+  const runner = openSessionRunner({
+    stateRoot: root,
+    runtime: {
+      contract: 1,
+      name: 'fake-detached-notice',
+      available: true,
+      detached: true,
+      async start() {
+        return { taskId: 'task-notice', sandbox: 'box', localDir, timeoutSeconds: 900 }
+      },
+      async status() { return { running: false } },
+      async collect() { return { running: false, text: 'reply', notices } },
+    },
+    getBot: bots.get,
+    detachedPollMs: 10,
+  })
+  runner.send(bot.id, 'hello')
+  await runner.settled(bot.id)
+  const last = runner.history(bot.id).messages.at(-1)
+  assert.equal(last.role, 'bot')
+  assert.equal(last.text, 'reply')
+  assert.deepEqual(last.notices, notices)
+  runner.close()
+})
+
 check('a detached turn drains a queued turn in order', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-session-'))
   roots.push(root)

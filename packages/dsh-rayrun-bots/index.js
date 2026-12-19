@@ -30,6 +30,7 @@ import { openSuperagentStore } from './lib/superagent.js'
 import { createCloudHostRuntime } from './lib/cloud-host-runtime.js'
 import { createLibraryService } from './lib/library.js'
 import { createMemoryService } from './lib/memory.js'
+import { openMemorySettingsStore } from './lib/memory-settings.js'
 import {
   checkDependency, supportsDetached, supportsMachineCredentials, supportsRuntimeRpc,
 } from './lib/dependency.js'
@@ -419,6 +420,20 @@ async function memoryAction(action, payload, service, bot) {
       return { ok: true, ...(await service.expire(bot.id, payload.name)) }
     case 'memory.supersede':
       return { ok: true, ...(await service.supersede(bot.id, payload.name)) }
+    case 'memory.delete':
+      return { ok: true, ...(await service.delete(bot.id, payload.name)) }
+    case 'memory.pages.delete':
+      return { ok: true, ...(await service.deletePage(bot.id, payload.name)) }
+    case 'memory.settings.get':
+      return { ok: true, ...(await service.getSettings(bot.id)) }
+    case 'memory.settings.update': {
+      const patch = { ...payload }
+      delete patch.action
+      delete patch.botId
+      return { ok: true, ...(await service.updateSettings(bot.id, patch)) }
+    }
+    case 'memory.refreshPages':
+      return { ok: true, ...(await service.refreshPages(bot.id)) }
     case 'memory.export':
       return { ok: true, export: await service.exportMemory(bot.id) }
     case 'memory.remember': {
@@ -573,6 +588,26 @@ export function apply(ctx, options = {}) {
     }
   }
 
+  let memorySettingsStore
+  function memorySettings() {
+    if (memorySettingsStore === undefined) {
+      memorySettingsStore = openMemorySettingsStore(resolveStateRoot({ profileDir: profileDirectory(ctx) }))
+    }
+    return memorySettingsStore
+  }
+  function autoRetainFor(botId) {
+    try {
+      return memorySettings().get(botId).autoRetain === true
+    } catch (error) {
+      try {
+        ctx.logger?.warn?.(`dsh-rayrun-bots: memory settings unavailable (${String(error?.code ?? error?.message ?? error).slice(0, 120)})`)
+      } catch {
+        // Logging must not break the turn.
+      }
+      return false
+    }
+  }
+
   let cloudHostRuntime
   if (cloudHostEnabled) {
     const config = options.cloudHost === undefined || options.cloudHost === true ? {} : options.cloudHost
@@ -588,6 +623,7 @@ export function apply(ctx, options = {}) {
         ...hostOptions,
         getRoster: teammateRoster,
         getPrimaryBotId: primaryBotId,
+        getAutoRetain: autoRetainFor,
         logger: timingLogger(),
         supported: supportsRuntimeRpc(installed.version),
       })
@@ -767,6 +803,7 @@ export function apply(ctx, options = {}) {
         stateRoot,
         getComputer: (botId) => store.computer(botId),
         pinnedMachine: config !== null && typeof config === 'object' ? config.machine : undefined,
+        supportsAutoRetain: cloudHostRuntime !== undefined,
         sendTurn: (botId, text) => sessions().runner.send(botId, text),
       })
     }

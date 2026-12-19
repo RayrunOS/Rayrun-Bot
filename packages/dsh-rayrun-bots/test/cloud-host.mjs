@@ -81,6 +81,89 @@ check('writes token usage from the agent to the outbox and results', async () =>
   assert.deepEqual(readJson(path.join(host.pathsFor('bot-a').results, 'u1.json')).usage, usage)
 })
 
+check('runs an opt-in retention turn, sums usage and emits a chat notice', async () => {
+  const calls = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      calls.push(input)
+      if (calls.length === 1) {
+        return { text: 'hello reply', usage: { inputTokens: 5, outputTokens: 2, totalTokens: 7 } }
+      }
+      const root = host.pathsFor('bot-a').root
+      mkdirSync(path.join(root, 'memory', 'pages'), { recursive: true })
+      writeFileSync(path.join(root, 'memory', 'prefs.md'), 'theme')
+      writeFileSync(path.join(root, 'memory', 'pages', 'profile.md'), '# Profile')
+      return { text: 'No memory changes.', usage: { inputTokens: 3, outputTokens: 4, totalTokens: 9 } }
+    },
+  })
+  inbox(host, 'bot-a', '0001.json', { id: 'm1', text: 'hello', retain: true })
+  const result = await host.processNext()
+  assert.equal(result.reply, 'hello reply')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].approvalDisabled, undefined)
+  assert.equal(calls[1].approvalDisabled, true)
+  assert.match(calls[1].text, /Memory retention for this bot/)
+  assert.match(calls[1].text, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
+  assert.match(calls[1].text, /memory\/pages\//)
+  const transcript = messages(host, 'bot-a')
+  assert.deepEqual(transcript.map((message) => [message.role, message.text]), [
+    ['user', 'hello'],
+    ['bot', 'hello reply'],
+  ])
+  assert.equal(transcript[1].notices.length, 1)
+  assert.deepEqual(transcript[1].notices[0], {
+    code: 'memory-retained',
+    data: { files: ['memory/pages/profile.md', 'memory/prefs.md'] },
+  })
+  const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm1.json'))
+  assert.deepEqual(outbox.usage, { inputTokens: 8, outputTokens: 6, totalTokens: 16 })
+  assert.deepEqual(outbox.notices, transcript[1].notices)
+})
+
+check('a failed retention turn keeps the main reply and emits a failure notice', async () => {
+  const calls = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      calls.push(input)
+      if (calls.length === 1) {
+        return { text: 'main reply', usage: { inputTokens: 5, outputTokens: 2 } }
+      }
+      throw new Error('provider timeout sk-secretsecret1234567890')
+    },
+  })
+  inbox(host, 'bot-a', '0001.json', { id: 'm2', text: 'hello', retain: true })
+  const result = await host.processNext()
+  assert.equal(result.reply, 'main reply')
+  assert.equal(calls.length, 2)
+  const transcript = messages(host, 'bot-a')
+  assert.equal(transcript.at(-1).text, 'main reply')
+  assert.equal(transcript.at(-1).notices[0].code, 'memory-retain-failed')
+  assert.equal(transcript.at(-1).notices[0].data.message.includes('sk-secretsecret1234567890'), false)
+  assert.match(transcript.at(-1).notices[0].data.message, /provider timeout/)
+  const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm2.json'))
+  assert.deepEqual(outbox.usage, { inputTokens: 5, outputTokens: 2 })
+  assert.equal(outbox.notices[0].code, 'memory-retain-failed')
+})
+
+check('retention is skipped unless the task opts in and bad retain flags are rejected', async () => {
+  const calls = []
+  const { host } = makeHost({
+    agent: async (input) => {
+      calls.push(input)
+      return 'reply'
+    },
+  })
+  inbox(host, 'bot-a', '0001.json', { id: 'm3', text: 'hello' })
+  await host.processNext()
+  assert.equal(calls.length, 1)
+  assert.equal(messages(host, 'bot-a').at(-1).notices, undefined)
+
+  inbox(host, 'bot-a', '0002.json', { id: 'm4', text: 'hello', retain: 'yes' })
+  const rejected = await host.processNext()
+  assert.equal(rejected.error, 'task.retain is invalid')
+  assert.equal(calls.length, 1)
+})
+
 check('turns agent events into display-only phase progress', async () => {
   const seen = []
   const { host } = makeHost({

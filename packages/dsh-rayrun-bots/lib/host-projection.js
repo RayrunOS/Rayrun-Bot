@@ -11,6 +11,7 @@
  *   /workspace/.rayrun/host/<version>/lib/routines.mjs
  *   /workspace/.rayrun/host/<version>/lib/prompt.mjs
  *   /workspace/.rayrun/host/<version>/lib/memory-recall.mjs
+ *   /workspace/.rayrun/host/<version>/lib/memory-retain.mjs
  *   /workspace/.rayrun/host/<version>/lib/memory-defense.mjs
  *   /workspace/.rayrun/host/<version>/lib/memory-contract.js
  *   /workspace/.rayrun/host/<version>/bin/propose.mjs
@@ -40,8 +41,8 @@ const VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const HOST_ROOT = new URL('../cloud-host/', import.meta.url)
 const HOST_FILES = [
   'host.mjs', 'lib/host.mjs', 'lib/dsh-agent.mjs', 'lib/proposal.mjs', 'lib/proposal-agent.js',
-  'lib/routines.mjs', 'lib/prompt.mjs', 'lib/memory-recall.mjs', 'lib/memory-defense.mjs',
-  'lib/memory-contract.js', 'bin/propose.mjs',
+  'lib/routines.mjs', 'lib/prompt.mjs', 'lib/memory-recall.mjs', 'lib/memory-retain.mjs',
+  'lib/memory-defense.mjs', 'lib/memory-contract.js', 'bin/propose.mjs',
 ]
 
 function sha256(text) {

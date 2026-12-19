@@ -462,6 +462,33 @@ check('collect carries normalized token usage and drops malformed usage', async 
   assert.deepEqual(await runtime.collect({ detached: started }), { text: 'host reply' })
 })
 
+check('start carries the opt-in retain flag and collect forwards validated notices', async () => {
+  const { root, runtime, uploads, files } = setup({
+    runtimeOptions: { getAutoRetain: (botId) => botId === bot.id },
+  })
+  await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })
+  const task = JSON.parse(uploads.find((item) => item.path.includes('/inbox/')).text)
+  assert.equal(task.retain, true)
+  const otherBot = { ...bot, id: 'other-bot' }
+  const otherStarted = await runtime.start({
+    bot: otherBot, text: 'hello', messageSeq: 1, botId: otherBot.id, stateRoot: root,
+  })
+  const otherUpload = uploads.filter((item) => item.path.includes(`/bots/${otherBot.id}/inbox/`)).at(-1)
+  assert.equal(Object.hasOwn(JSON.parse(otherUpload.text), 'retain'), false)
+
+  const outbox = `.rayrun/bots/${otherBot.id}/outbox/${otherStarted.taskId}.json`
+  const notices = [{ code: 'memory-retained', data: { files: ['memory/prefs.md'] } }]
+  files.set(outbox, JSON.stringify({ reply: 'done', notices }))
+  assert.deepEqual(await runtime.collect({ detached: otherStarted }), { text: 'done', notices })
+  files.set(outbox, JSON.stringify({ reply: 'done', notices: [{ code: 'Bad Code', data: {} }] }))
+  await assert.rejects(runtime.collect({ detached: otherStarted }), (error) => error?.code === ERROR_CODES.internal)
+  files.set(outbox, JSON.stringify({
+    reply: 'done',
+    notices: Array.from({ length: 5 }, () => ({ code: 'memory-retained', data: {} })),
+  }))
+  await assert.rejects(runtime.collect({ detached: otherStarted }), (error) => error?.code === ERROR_CODES.internal)
+})
+
 check('status and collect carry delegation progress from a running outbox', async () => {
   const { root, runtime, files } = setup()
   const started = await runtime.start({ bot, text: 'hello', messageSeq: 1, botId: bot.id, stateRoot: root })

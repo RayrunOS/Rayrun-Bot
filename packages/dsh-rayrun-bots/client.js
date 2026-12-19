@@ -294,6 +294,18 @@ window.__ModuleLoader__.load({
     "exporting": "Exporting…",
     "exportedDone": "Memory export downloaded.",
     "secretWarning": "This note may contain sensitive content ({kinds}). Recall redacts it; download or share with care.",
+    "delete": "Delete permanently",
+    "deleteConfirm": "Delete “{name}” permanently? This removes the content and cannot be undone; only a deletion record is kept.",
+    "deleting": "Deleting…",
+    "deletedDone": "Memory file deleted.",
+    "autoRetain": "Auto memory",
+    "autoRetainHint": "After each chat turn, the bot reviews it and updates its memory notes and pages in one extra model turn.",
+    "autoRetainUnsupported": "Auto memory needs the cloud host runtime (dsh-rayrun-computer 1.2.2+ with cloudHost enabled).",
+    "autoRetainFailed": "Could not change auto memory: {message}",
+    "refreshPages": "Update pages",
+    "refreshPagesConfirm": "Ask the bot to update memory pages from the current notes? This sends one visible model turn.",
+    "refreshPagesDone": "Page update requested. Refresh Pages after the turn finishes.",
+    "refreshPagesFailed": "Could not request a page update: {message}",
     "pages": {
       "files": "Pages",
       "loading": "Loading pages…",
@@ -379,7 +391,10 @@ window.__ModuleLoader__.load({
     "teammateUpdateFailed": "Could not update the teammate: {message}",
     "teammateUpdateUnavailable": "The cloud host requested a teammate update, but bot updates are not available here.",
     "delegationMirrorBusy": "The task for {name} finished, but that chat was busy; the task and reply were not mirrored there.",
-    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}"
+    "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}",
+    "memoryRetained": "Memory updated: {files}",
+    "memoryRetainedNone": "Memory reviewed; no changes.",
+    "memoryRetainFailed": "Auto memory failed: {message}"
   },
   "composer": {
     "placeholder": "Message {name}…",
@@ -966,6 +981,18 @@ window.__ModuleLoader__.load({
     "exporting": "正在导出…",
     "exportedDone": "已下载记忆导出。",
     "secretWarning": "这条笔记可能包含敏感内容（{kinds}）。召回时会脱敏，下载或分享前请谨慎处理。",
+    "delete": "彻底删除",
+    "deleteConfirm": "彻底删除“{name}”？这会移除内容且无法恢复，只保留删除记录。",
+    "deleting": "正在删除…",
+    "deletedDone": "记忆文件已彻底删除。",
+    "autoRetain": "自动记忆",
+    "autoRetainHint": "每轮对话结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面。",
+    "autoRetainUnsupported": "自动记忆需要 cloudHost 运行时（依赖 dsh-rayrun-computer 1.2.2+ 且启用 cloudHost）。",
+    "autoRetainFailed": "无法修改自动记忆：{message}",
+    "refreshPages": "更新页面",
+    "refreshPagesConfirm": "让 Bot 根据当前笔记更新记忆页面？这会发送一条可见的模型回合。",
+    "refreshPagesDone": "已请求更新页面；回合结束后刷新页面列表查看。",
+    "refreshPagesFailed": "无法请求更新页面：{message}",
     "pages": {
       "files": "页面",
       "loading": "正在加载页面…",
@@ -1051,7 +1078,10 @@ window.__ModuleLoader__.load({
     "teammateUpdateFailed": "无法更新 teammate：{message}",
     "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。",
     "delegationMirrorBusy": "给 {name} 的任务已完成，但它的聊天正忙；任务和回复没有镜像过去。",
-    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}"
+    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}",
+    "memoryRetained": "记忆已更新：{files}",
+    "memoryRetainedNone": "已检查记忆，没有变更。",
+    "memoryRetainFailed": "自动记忆失败：{message}"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",
@@ -2192,6 +2222,17 @@ window.__ModuleLoader__.load({
       if (notice?.code === 'delegation-mirror-failed') {
         return t('notice.delegationMirrorFailed', { name: String(data.name || data.id || ''), message: String(data.message ?? '') })
       }
+      if (notice?.code === 'memory-retained') {
+        const files = Array.isArray(data.files)
+          ? data.files.filter((item) => typeof item === 'string' && item !== '')
+          : []
+        return files.length === 0
+          ? t('notice.memoryRetainedNone')
+          : t('notice.memoryRetained', { files: files.slice(0, 5).join(', ') })
+      }
+      if (notice?.code === 'memory-retain-failed') {
+        return t('notice.memoryRetainFailed', { message: String(data.message ?? '') })
+      }
       return ''
     }
 
@@ -2908,12 +2949,13 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
-    function Toggle({ on, label, onClick }) {
+    function Toggle({ on, label, onClick, disabled = false }) {
       return h('button', {
         type: 'button',
         className: on ? 'rb-toggle rb-on' : 'rb-toggle',
         'aria-pressed': on ? 'true' : 'false',
         'aria-label': label,
+        disabled,
         onClick,
       })
     }
@@ -5400,6 +5442,44 @@ window.__ModuleLoader__.load({
           })
         }
       }
+      const deleteFile = async () => {
+        if (!state.preview) return
+        const name = state.preview.name
+        if (!window.confirm(t('memory.deleteConfirm', { name }))) return
+        setActionState({ busy: 'delete', error: '', done: '' })
+        try {
+          await hostRpc(kind === 'pages' ? 'memory.pages.delete' : 'memory.delete', { botId: bot.id, name })
+          setState((current) => ({
+            ...current,
+            entries: current.entries.filter((entry) => entry.name !== name),
+            preview: null,
+            previewLoading: false,
+            previewError: '',
+          }))
+          setActionState({ busy: '', error: '', done: t('memory.deletedDone') })
+        } catch (error) {
+          setActionState({
+            busy: '',
+            error: t('memory.actionFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            done: '',
+          })
+        }
+      }
+      const refreshPages = async () => {
+        if (kind !== 'pages') return
+        if (!window.confirm(t('memory.refreshPagesConfirm'))) return
+        setActionState({ busy: 'pages', error: '', done: '' })
+        try {
+          await hostRpc('memory.refreshPages', { botId: bot.id })
+          setActionState({ busy: '', error: '', done: t('memory.refreshPagesDone') })
+        } catch (error) {
+          setActionState({
+            busy: '',
+            error: t('memory.refreshPagesFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            done: '',
+          })
+        }
+      }
       const previewKind = state.preview ? libraryKind(state.preview.name) : 'other'
       const metaRows = (kind === 'memory' || kind === 'pages') && state.preview ? memoryMetaRows(t, state.preview) : []
       return h(
@@ -5422,6 +5502,12 @@ window.__ModuleLoader__.load({
                 disabled: state.loading || actionState.busy !== '',
                 onClick: () => { void exportMemory() },
               }, t(actionState.busy === 'export' ? 'memory.exporting' : 'memory.export')) : null,
+              kind === 'pages' ? h('button', {
+                type: 'button',
+                className: 'rb-textbtn',
+                disabled: state.loading || actionState.busy !== '',
+                onClick: () => { void refreshPages() },
+              }, t('memory.refreshPages')) : null,
               h('button', {
                 type: 'button',
                 className: 'rb-textbtn',
@@ -5516,6 +5602,12 @@ window.__ModuleLoader__.load({
                 )
               },
             }, t('memory.supersede', { name: state.preview.metadata.supersedes })) : null,
+            (kind === 'memory' || kind === 'pages') ? h('button', {
+              type: 'button',
+              className: 'rb-btn rb-ghost',
+              disabled: actionState.busy !== '',
+              onClick: () => { void deleteFile() },
+            }, t(actionState.busy === 'delete' ? 'memory.deleting' : 'memory.delete')) : null,
             h('button', { type: 'button', className: 'rb-btn rb-primary', onClick: () => downloadLibraryFile(state.preview) }, t('files.download')),
           ),
         ) : null,
@@ -5531,6 +5623,61 @@ window.__ModuleLoader__.load({
     function RealMemory({ t, bot }) {
       const [draft, setDraft] = useState('')
       const [status, setStatus] = useState({ busy: false, error: '', done: '' })
+      const [memorySettings, setMemorySettings] = useState({
+        loading: true,
+        supported: false,
+        autoRetain: false,
+        busy: false,
+        error: '',
+      })
+      useEffect(() => {
+        let cancelled = false
+        setMemorySettings((current) => ({ ...current, loading: true, error: '' }))
+        void (async () => {
+          try {
+            const body = await hostRpc('memory.settings.get', { botId: bot.id })
+            if (cancelled) return
+            setMemorySettings({
+              loading: false,
+              supported: body.supported === true,
+              autoRetain: body.settings?.autoRetain === true,
+              busy: false,
+              error: '',
+            })
+          } catch (error) {
+            if (cancelled) return
+            setMemorySettings({
+              loading: false,
+              supported: false,
+              autoRetain: false,
+              busy: false,
+              error: t('memory.autoRetainFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+            })
+          }
+        })()
+        return () => { cancelled = true }
+      }, [bot.id])
+      const toggleAutoRetain = async () => {
+        if (memorySettings.loading || memorySettings.busy || !memorySettings.supported) return
+        const next = !memorySettings.autoRetain
+        setMemorySettings((current) => ({ ...current, busy: true, error: '' }))
+        try {
+          const body = await hostRpc('memory.settings.update', { botId: bot.id, autoRetain: next })
+          setMemorySettings({
+            loading: false,
+            supported: body.supported === true,
+            autoRetain: body.settings?.autoRetain === true,
+            busy: false,
+            error: '',
+          })
+        } catch (error) {
+          setMemorySettings((current) => ({
+            ...current,
+            busy: false,
+            error: t('memory.autoRetainFailed', { message: String(error?.message ?? error).slice(0, 300) }),
+          }))
+        }
+      }
       const submit = async () => {
         const text = draft.trim()
         if (!text || status.busy) return
@@ -5550,6 +5697,27 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         null,
+        h(
+          'section',
+          { className: 'rb-sec' },
+          h(
+            'h3',
+            null,
+            t('memory.autoRetain'),
+            h(
+              'span',
+              { className: 'rb-routine-head' },
+              h(Toggle, {
+                on: memorySettings.autoRetain,
+                label: t('memory.autoRetain'),
+                disabled: memorySettings.loading || memorySettings.busy || !memorySettings.supported,
+                onClick: () => { void toggleAutoRetain() },
+              }),
+            ),
+          ),
+          h('div', { className: 'rb-s' }, t(memorySettings.supported ? 'memory.autoRetainHint' : 'memory.autoRetainUnsupported')),
+          memorySettings.error ? h('div', { className: 'rb-s rb-error', role: 'alert' }, memorySettings.error) : null,
+        ),
         h(
           'section',
           { className: 'rb-sec' },

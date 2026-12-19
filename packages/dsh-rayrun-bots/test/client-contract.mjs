@@ -118,6 +118,9 @@ const required = [
   'notice.teammateUpdated',
   'notice.teammateUpdateFailed',
   'notice.teammateUpdateUnavailable',
+  'notice.memoryRetained',
+  'notice.memoryRetainedNone',
+  'notice.memoryRetainFailed',
   'chat.simulatedReply',
   'chat.simulatedSnippet',
   'chat.simulatedApprovalTitle',
@@ -166,6 +169,18 @@ const required = [
   'memory.exporting',
   'memory.exportedDone',
   'memory.secretWarning',
+  'memory.delete',
+  'memory.deleteConfirm',
+  'memory.deleting',
+  'memory.deletedDone',
+  'memory.autoRetain',
+  'memory.autoRetainHint',
+  'memory.autoRetainUnsupported',
+  'memory.autoRetainFailed',
+  'memory.refreshPages',
+  'memory.refreshPagesConfirm',
+  'memory.refreshPagesDone',
+  'memory.refreshPagesFailed',
   'memory.pages.files',
   'memory.pages.loading',
   'memory.pages.loadFailed',
@@ -488,6 +503,15 @@ assert.match(client, /hostRpc\('memory\.expire'/)
 assert.match(client, /hostRpc\('memory\.supersede'/)
 assert.match(client, /hostRpc\('memory\.export'/)
 assert.match(client, /hostRpc\('memory\.remember'/)
+assert.match(client, /kind === 'pages' \? 'memory\.pages\.delete' : 'memory\.delete'/)
+assert.match(client, /hostRpc\('memory\.settings\.get'/)
+assert.match(client, /hostRpc\('memory\.settings\.update'/)
+assert.match(client, /hostRpc\('memory\.refreshPages'/)
+assert.match(client, /notice\?\.code === 'memory-retained'/)
+assert.match(client, /notice\?\.code === 'memory-retain-failed'/)
+assert.match(client, /memory\.deleteConfirm/)
+assert.match(client, /memory\.autoRetainUnsupported/)
+assert.match(client, /memory\.refreshPagesConfirm/)
 assert.match(client, /downloadTextFile/)
 assert.match(client, /memory\.secretWarning/)
 assert.equal(/t\('library\.(?:refresh|retry|previewLoading|previewUnavailable|download|close)'\)/.test(client), false)

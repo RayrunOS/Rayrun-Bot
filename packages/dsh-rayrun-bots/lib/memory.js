@@ -9,6 +9,7 @@
  * they never edit note bodies or delete files. Memory is not a security or
  * approval boundary and never accepts a client path.
  */
+import { createHash } from 'node:crypto'
 import { ERROR_CODES } from './errors.js'
 import { assertBotId } from './bot-schema.js'
 import { createLibraryService, validateLibraryName, workspaceFilesPath } from './library.js'
@@ -19,7 +20,9 @@ import {
   parseMemorySidecar,
 } from './memory-contract.js'
 import { scanMemoryText } from './memory-defense.js'
+import { openMemorySettingsStore } from './memory-settings.js'
 import { buildRecallFromEntries, RECALL_NO_MATCH, RECALL_UNAVAILABLE } from '../cloud-host/lib/memory-recall.mjs'
+import { buildRefreshPagesPrompt } from '../cloud-host/lib/memory-retain.mjs'
 
 const MEMORY_CODES = Object.freeze({
   invalid: ERROR_CODES.memoryInvalid,
@@ -29,10 +32,13 @@ const MEMORY_CODES = Object.freeze({
 })
 
 const META_DIRECTORY = '.meta'
+const TOMBSTONE_DIRECTORY = '.meta/tombstones'
 const SIDECAR_MAX_BYTES = 64 * 1024
 const DEFAULT_EXPORT_MAX_BYTES = 25 * 1024 * 1024
 const REMEMBER_MAX_CHARS = 2000
 const REMEMBER_MAX_BYTES = 8 * 1024
+const DELETE_TIMEOUT_SECONDS = 30
+const DELETE_EXEC = '/bin/rm'
 const CONTROL_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 
 function fail(code, message) {
@@ -70,6 +76,25 @@ function memoryName(value) {
   return name
 }
 
+function tombstoneName(file) {
+  return `${createHash('sha256').update(file).digest('hex').slice(0, 32)}.json`
+}
+
+function tombstoneText(kind, file, size, deletedAt) {
+  return `${JSON.stringify({
+    schema: 1,
+    kind,
+    name: file,
+    size: typeof size === 'number' ? size : null,
+    deletedAt,
+  }, null, 2)}\n`
+}
+
+function deletionFailure(error) {
+  const detail = String(error?.message ?? error).slice(0, 200)
+  return detail === '' ? 'Could not delete the memory file.' : `Could not delete the memory file: ${detail}`
+}
+
 async function loadSidecar(name, download) {
   const sidecarFile = await download(`${META_DIRECTORY}/${name}.json`, SIDECAR_MAX_BYTES)
   if (sidecarFile === null) return {}
@@ -93,14 +118,48 @@ export function createMemoryService(options = {}) {
     now = () => Date.now(),
     sendTurn,
     exportMaxBytes = DEFAULT_EXPORT_MAX_BYTES,
+    supportsAutoRetain = false,
     ...libraryOptions
   } = options
+  const settingsStore = typeof libraryOptions.stateRoot === 'string'
+    ? openMemorySettingsStore(libraryOptions.stateRoot)
+    : null
   const shared = {
     ...libraryOptions,
     label: 'Memory',
     codes: MEMORY_CODES,
     filterEntry: (name) => name !== META_DIRECTORY && !name.includes('/'),
   }
+  function execTool() {
+    let tool
+    try {
+      tool = options.getTools?.()?.get?.('rayrun_exec')
+    } catch {
+      tool = undefined
+    }
+    if (typeof tool?.execute !== 'function') {
+      fail(MEMORY_CODES.unavailable, 'dsh-rayrun-computer is missing the rayrun_exec tool; nothing was deleted.')
+    }
+    return tool
+  }
+
+  async function runDelete(sandbox, paths) {
+    let result
+    try {
+      result = await execTool().execute({
+        sandbox,
+        argv: [DELETE_EXEC, '-f', '--', ...paths],
+        timeout_seconds: DELETE_TIMEOUT_SECONDS,
+      }, { signal: AbortSignal.timeout(60_000) })
+    } catch (error) {
+      fail(MEMORY_CODES.unavailable, deletionFailure(error))
+    }
+    if (result?.exit_code !== 0) {
+      const stderr = String(result?.stderr ?? '').trim().slice(0, 200)
+      fail(MEMORY_CODES.unavailable, `Could not delete the memory file (exit ${String(result?.exit_code)}${stderr ? `: ${stderr}` : ''}).`)
+    }
+  }
+
   const service = createLibraryService({
     ...shared,
     directory: 'memory',
@@ -150,6 +209,50 @@ export function createMemoryService(options = {}) {
         sidecar.supersededBy = file
         await uploadText(sandbox, `${base}/${META_DIRECTORY}/${target}.json`, `${JSON.stringify(sidecar, null, 2)}\n`)
         return { name: target, supersededBy: file }
+      },
+      async delete(botId, name) {
+        const id = assertBotId(botId)
+        const file = memoryName(name)
+        const base = memoryPath(id)
+        const sandbox = await machineFor(id)
+        const entries = await list(id, { machine: sandbox })
+        const entry = entries.find((item) => item.name === file)
+        if (entry === undefined) fail(MEMORY_CODES.notFound, `Unknown memory file: ${file}.`)
+        const deletedAt = new Date(now()).toISOString()
+        const tombstonePath = `${base}/${TOMBSTONE_DIRECTORY}/${tombstoneName(file)}`
+        execTool()
+        await uploadText(sandbox, tombstonePath, tombstoneText('note', file, entry.size, deletedAt))
+        try {
+          await runDelete(sandbox, [
+            `/workspace/${base}/${file}`,
+            `/workspace/${base}/${META_DIRECTORY}/${file}.json`,
+          ])
+        } catch (error) {
+          try { await runDelete(sandbox, [`/workspace/${tombstonePath}`]) } catch { /* best effort */ }
+          throw error
+        }
+        return { name: file, deletedAt }
+      },
+      async deletePage(botId, name) {
+        const id = assertBotId(botId)
+        const file = memoryName(name)
+        const memoryBase = memoryPath(id)
+        const pageBase = workspaceFilesPath(id, 'memory/pages')
+        const sandbox = await machineFor(id)
+        const entries = await pages.list(id, { machine: sandbox })
+        const entry = entries.find((item) => item.name === file)
+        if (entry === undefined) fail(MEMORY_CODES.notFound, `Unknown memory page: ${file}.`)
+        const deletedAt = new Date(now()).toISOString()
+        const tombstonePath = `${memoryBase}/${TOMBSTONE_DIRECTORY}/pages/${tombstoneName(file)}`
+        execTool()
+        await uploadText(sandbox, tombstonePath, tombstoneText('page', file, entry.size, deletedAt))
+        try {
+          await runDelete(sandbox, [`/workspace/${pageBase}/${file}`])
+        } catch (error) {
+          try { await runDelete(sandbox, [`/workspace/${tombstonePath}`]) } catch { /* best effort */ }
+          throw error
+        }
+        return { name: file, deletedAt }
       },
       async recall(botId, query, { budgetBytes, maxNotes, timeoutMs = 1500, machine } = {}) {
         if (typeof query !== 'string' || query.trim() === '') {
@@ -271,6 +374,41 @@ export function createMemoryService(options = {}) {
         `Save it as a new note in ${containerPath} with a short kebab-case .md filename and Memory Contract v0 frontmatter (type: fact, createdAt and updatedAt in UTC ISO, source: user, tags if useful). Do not store secrets. If an existing note already says this, do not create a duplicate; if it replaces an older note, include supersedes with that file name. Do not edit or delete existing notes. Reply with the saved file name and a one-line confirmation.`,
       ].join('\n')
       await sendTurn(botId, prompt)
+      return { queued: true }
+    },
+    async getSettings(botId) {
+      if (settingsStore === null) {
+        fail(MEMORY_CODES.unavailable, 'Memory settings require a state root.')
+      }
+      const value = settingsStore.get(botId)
+      return { settings: { autoRetain: value.autoRetain }, supported: supportsAutoRetain === true }
+    },
+    async updateSettings(botId, patch) {
+      if (settingsStore === null) {
+        fail(MEMORY_CODES.unavailable, 'Memory settings require a state root.')
+      }
+      const id = assertBotId(botId)
+      if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
+        fail(MEMORY_CODES.invalid, 'Memory settings must be an object.')
+      }
+      for (const key of Object.keys(patch)) {
+        if (key !== 'autoRetain') fail(MEMORY_CODES.invalid, `Unknown memory setting: ${key}.`)
+      }
+      if (typeof patch.autoRetain !== 'boolean') {
+        fail(MEMORY_CODES.invalid, 'autoRetain must be a boolean.')
+      }
+      if (patch.autoRetain && supportsAutoRetain !== true) {
+        fail(MEMORY_CODES.unavailable, 'Auto memory retention needs the cloud host runtime (dependency 1.2.2+ with cloudHost enabled).')
+      }
+      const value = settingsStore.update(id, { autoRetain: patch.autoRetain })
+      return { settings: { autoRetain: value.autoRetain }, supported: supportsAutoRetain === true }
+    },
+    async refreshPages(botId) {
+      const id = assertBotId(botId)
+      if (typeof sendTurn !== 'function') {
+        fail(MEMORY_CODES.unavailable, 'Memory pages refresh requires a wired session runner.')
+      }
+      await sendTurn(id, buildRefreshPagesPrompt(id))
       return { queued: true }
     },
   }

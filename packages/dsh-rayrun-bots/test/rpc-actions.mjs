@@ -21,8 +21,9 @@ const EXPECTED = [
   'bots.archive', 'bots.create', 'bots.delete', 'bots.dismissPrimaryIntro', 'bots.get',
   'bots.list', 'bots.markRead', 'bots.markUnread', 'bots.pin', 'bots.restore', 'bots.unpin',
   'bots.update', 'computer.update', 'health', 'library.list', 'library.read',
-  'memory.expire', 'memory.export', 'memory.list', 'memory.pages.list', 'memory.pages.read',
-  'memory.read', 'memory.remember', 'memory.supersede',
+  'memory.delete', 'memory.expire', 'memory.export', 'memory.list', 'memory.pages.delete',
+  'memory.pages.list', 'memory.pages.read', 'memory.read', 'memory.refreshPages', 'memory.remember',
+  'memory.settings.get', 'memory.settings.update', 'memory.supersede',
   'routines.create', 'routines.list', 'routines.remove', 'routines.sync', 'routines.update',
   'session.history', 'session.send', 'update.check',
 ].sort()

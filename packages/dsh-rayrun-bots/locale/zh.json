@@ -256,6 +256,18 @@
     "exporting": "正在导出…",
     "exportedDone": "已下载记忆导出。",
     "secretWarning": "这条笔记可能包含敏感内容（{kinds}）。召回时会脱敏，下载或分享前请谨慎处理。",
+    "delete": "彻底删除",
+    "deleteConfirm": "彻底删除“{name}”？这会移除内容且无法恢复，只保留删除记录。",
+    "deleting": "正在删除…",
+    "deletedDone": "记忆文件已彻底删除。",
+    "autoRetain": "自动记忆",
+    "autoRetainHint": "每轮对话结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面。",
+    "autoRetainUnsupported": "自动记忆需要 cloudHost 运行时（依赖 dsh-rayrun-computer 1.2.2+ 且启用 cloudHost）。",
+    "autoRetainFailed": "无法修改自动记忆：{message}",
+    "refreshPages": "更新页面",
+    "refreshPagesConfirm": "让 Bot 根据当前笔记更新记忆页面？这会发送一条可见的模型回合。",
+    "refreshPagesDone": "已请求更新页面；回合结束后刷新页面列表查看。",
+    "refreshPagesFailed": "无法请求更新页面：{message}",
     "pages": {
       "files": "页面",
       "loading": "正在加载页面…",
@@ -341,7 +353,10 @@
     "teammateUpdateFailed": "无法更新 teammate：{message}",
     "teammateUpdateUnavailable": "云 host 请求更新 teammate，但本地无法更新。",
     "delegationMirrorBusy": "给 {name} 的任务已完成，但它的聊天正忙；任务和回复没有镜像过去。",
-    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}"
+    "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}",
+    "memoryRetained": "记忆已更新：{files}",
+    "memoryRetainedNone": "已检查记忆，没有变更。",
+    "memoryRetainFailed": "自动记忆失败：{message}"
   },
   "composer": {
     "placeholder": "给 {name} 发消息…",

@@ -4,21 +4,26 @@
  *   node test/memory.mjs
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { LIBRARY_MAX_READ_BYTES } from '../lib/library.js'
+import { LIBRARY_MAX_READ_BYTES, workspaceFilesPath } from '../lib/library.js'
 import { createMemoryService, memoryPath } from '../lib/memory.js'
+import { openMemorySettingsStore } from '../lib/memory-settings.js'
+import {
+  buildRefreshPagesPrompt, buildRetainPrompt, combineUsage, diffMemorySnapshots, snapshotMemory,
+} from '../cloud-host/lib/memory-retain.mjs'
 
 const checks = []
 const check = (name, fn) => checks.push({ name, fn })
 const roots = []
 
-function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes, computer = 'box' } = {}) {
+function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes, computer = 'box', exec, withExec = true } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-memory-'))
   roots.push(root)
   const calls = []
   const uploads = []
+  const execCalls = []
   const store = files === undefined ? null : new Map(Object.entries(files))
   const base = memoryPath('bot-a')
   const missing = () => {
@@ -73,15 +78,28 @@ function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes, 
       throw new Error(`unexpected action: ${args.action}`)
     },
   }
+  const execTool = {
+    async execute(args) {
+      execCalls.push(args)
+      if (exec !== undefined) return exec(args)
+      return { exit_code: 0, stdout: '', stderr: '' }
+    },
+  }
   const service = createMemoryService({
     stateRoot: root,
     getComputer: () => computer,
-    getTools: () => ({ get: (name) => (name === 'rayrun_files' ? tool : undefined) }),
+    getTools: () => ({
+      get: (name) => {
+        if (name === 'rayrun_files') return tool
+        if (name === 'rayrun_exec' && withExec) return execTool
+        return undefined
+      },
+    }),
     ...(now === undefined ? {} : { now }),
     ...(sendTurn === undefined ? {} : { sendTurn }),
     ...(exportMaxBytes === undefined ? {} : { exportMaxBytes }),
   })
-  return { root, service, calls, tool, uploads, store }
+  return { root, service, calls, tool, uploads, store, execCalls }
 }
 
 function fileDownload(content) {
@@ -559,6 +577,100 @@ check('recalls notes through the dependency files for legacy runtimes', async ()
   assert.equal((await service.recall('bot-a', 'zzz')).status, 'empty')
 })
 
+check('delete removes note content and sidecar and keeps a content-free tombstone', async () => {
+  const base = memoryPath('bot-a')
+  const removed = []
+  const exec = async ({ argv }) => {
+    for (const target of argv.slice(3)) removed.push(target)
+    return { exit_code: 0, stdout: '', stderr: '' }
+  }
+  const { service, store, uploads, execCalls } = setup({
+    files: {
+      'prefs.md': 'secret body that must not survive',
+      '.meta/prefs.md.json': JSON.stringify({ expiredAt: '2026-12-16T09:00:00Z' }),
+    },
+    exec,
+    now: () => Date.parse('2026-12-19T12:00:00Z'),
+  })
+  const result = await service.delete('bot-a', 'prefs.md')
+  assert.equal(result.name, 'prefs.md')
+  assert.equal(result.deletedAt, '2026-12-19T12:00:00.000Z')
+  const tombstonePath = uploads.find((item) => item.path.includes('/.meta/tombstones/'))?.path
+  assert.ok(tombstonePath)
+  const tombstone = JSON.parse(uploads.find((item) => item.path === tombstonePath).text)
+  assert.deepEqual(tombstone, {
+    schema: 1,
+    kind: 'note',
+    name: 'prefs.md',
+    size: Buffer.byteLength('secret body that must not survive'),
+    deletedAt: '2026-12-19T12:00:00.000Z',
+  })
+  assert.equal(tombstonePath.includes('secret body'), false)
+  assert.equal(execCalls.length, 1)
+  assert.equal(execCalls[0].sandbox, 'box')
+  assert.equal(execCalls[0].argv[0], '/bin/rm')
+  assert.equal(execCalls[0].argv.includes('command'), false)
+  assert.deepEqual(removed, [
+    `/workspace/${base}/prefs.md`,
+    `/workspace/${base}/.meta/prefs.md.json`,
+  ])
+  assert.equal(Object.hasOwn(execCalls[0], 'command'), false)
+  assert.equal(store.has('prefs.md'), true) // fake exec does not mutate the store
+  await assert.rejects(service.delete('bot-a', 'missing.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
+  await assert.rejects(service.delete('bot-a', '../escape.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.equal(execCalls.length, 1)
+})
+
+check('delete fails closed without the exec tool or on rm failure', async () => {
+  const files = { 'prefs.md': 'keep me', '.meta/prefs.md.json': JSON.stringify({ tags: ['x'] }) }
+  const noExec = setup({ files, withExec: false })
+  await assert.rejects(noExec.service.delete('bot-a', 'prefs.md'), (error) => error?.code === 'E_MEMORY_UNAVAILABLE')
+  assert.equal(noExec.uploads.length, 0)
+  assert.equal(noExec.execCalls.length, 0)
+
+  const attempts = []
+  const failing = setup({
+    files,
+    exec: async ({ argv }) => {
+      attempts.push(argv)
+      return attempts.length === 1
+        ? { exit_code: 1, stdout: '', stderr: 'permission denied' }
+        : { exit_code: 0, stdout: '', stderr: '' }
+    },
+  })
+  await assert.rejects(
+    failing.service.delete('bot-a', 'prefs.md'),
+    (error) => error?.code === 'E_MEMORY_UNAVAILABLE' && /permission denied/.test(error.message),
+  )
+  assert.equal(attempts.length, 2)
+  assert.match(attempts[1][3], /\/\.meta\/tombstones\//)
+})
+
+check('deletePage removes only the page file and records a page tombstone', async () => {
+  const base = workspaceFilesPath('bot-a', 'memory/pages')
+  const removed = []
+  const { service, uploads, execCalls } = setup({
+    files: {
+      'pages/guide.md': '---\ntype: page\n---\n# Guide\n',
+      'keep.md': 'note stays',
+    },
+    exec: async ({ argv }) => {
+      for (const target of argv.slice(3)) removed.push(target)
+      return { exit_code: 0, stdout: '', stderr: '' }
+    },
+    now: () => Date.parse('2026-12-19T12:00:00Z'),
+  })
+  const result = await service.deletePage('bot-a', 'guide.md')
+  assert.equal(result.name, 'guide.md')
+  const tombstoneUpload = uploads.find((item) => item.path.includes('/.meta/tombstones/pages/'))
+  assert.ok(tombstoneUpload)
+  assert.equal(JSON.parse(tombstoneUpload.text).kind, 'page')
+  assert.equal(JSON.parse(tombstoneUpload.text).name, 'guide.md')
+  assert.deepEqual(removed, [`/workspace/${base}/guide.md`])
+  assert.equal(execCalls.length, 1)
+  await assert.rejects(service.deletePage('bot-a', 'missing.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
+})
+
 check('recall uses a supplied machine without a second overview lookup', async () => {
   const files = { 'prefs.md': 'The user prefers dark mode for projects.' }
   const { service, calls } = setup({ files, computer: null })
@@ -568,6 +680,105 @@ check('recall uses a supplied machine without a second overview lookup', async (
   assert.match(recalled.block, /source: memory\/prefs\.md/)
   assert.equal(calls.length > 0, true)
   assert.equal(calls.every((call) => call.sandbox === 'known-box'), true)
+})
+
+check('memory settings default off, persist per bot and fail closed on bad input', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-memory-settings-'))
+  roots.push(root)
+  mkdirSync(path.join(root, 'bots', 'bot-a'), { recursive: true })
+  writeFileSync(path.join(root, 'bots', 'bot-a', 'bot.json'), '{}')
+  const store = openMemorySettingsStore(root)
+  assert.deepEqual(store.get('bot-a'), { schema: 1, botId: 'bot-a', autoRetain: false })
+  assert.deepEqual(store.update('bot-a', { autoRetain: true }), { schema: 1, botId: 'bot-a', autoRetain: true })
+  assert.equal(store.get('bot-a').autoRetain, true)
+  assert.throws(() => store.get('missing'), (error) => error?.code === 'E_BOT_UNKNOWN')
+  assert.throws(() => store.update('bot-a', { autoRetain: 'yes' }), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.throws(() => store.update('bot-a', { autoRetain: true, extra: 1 }), (error) => error?.code === 'E_MEMORY_INVALID')
+  writeFileSync(path.join(root, 'bots', 'bot-a', 'memory-settings.json'), '{broken')
+  assert.throws(() => store.get('bot-a'), (error) => error?.code === 'E_MEMORY_INVALID')
+
+  const service = createMemoryService({
+    stateRoot: root,
+    getComputer: () => 'box',
+    getTools: () => ({ get: () => undefined }),
+    supportsAutoRetain: true,
+  })
+  writeFileSync(path.join(root, 'bots', 'bot-a', 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: false,
+  }))
+  assert.deepEqual(await service.getSettings('bot-a'), { settings: { autoRetain: false }, supported: true })
+  assert.deepEqual(await service.updateSettings('bot-a', { autoRetain: true }), { settings: { autoRetain: true }, supported: true })
+  await assert.rejects(service.updateSettings('bot-a', { autoRetain: 'no' }), (error) => error?.code === 'E_MEMORY_INVALID')
+  await assert.rejects(service.updateSettings('bot-a', { other: true }), (error) => error?.code === 'E_MEMORY_INVALID')
+  const unsupported = createMemoryService({ stateRoot: root, getComputer: () => 'box', getTools: () => ({ get: () => undefined }) })
+  assert.deepEqual(await unsupported.getSettings('bot-a'), { settings: { autoRetain: true }, supported: false })
+  await assert.rejects(
+    unsupported.updateSettings('bot-a', { autoRetain: true }),
+    (error) => error?.code === 'E_MEMORY_UNAVAILABLE',
+  )
+  assert.deepEqual(await unsupported.updateSettings('bot-a', { autoRetain: false }), { settings: { autoRetain: false }, supported: false })
+})
+
+check('refreshPages queues one visible turn and requires a wired runner', async () => {
+  const prompts = []
+  const { service } = setup({
+    sendTurn: (botId, text) => {
+      prompts.push({ botId, text })
+      return { queued: true }
+    },
+  })
+  assert.deepEqual(await service.refreshPages('bot-a'), { queued: true })
+  assert.equal(prompts.length, 1)
+  assert.equal(prompts[0].botId, 'bot-a')
+  assert.match(prompts[0].text, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
+  assert.match(prompts[0].text, /memory\/pages\//)
+  assert.match(prompts[0].text, /type: page/)
+  assert.match(prompts[0].text, /never store secrets/)
+  assert.equal(buildRefreshPagesPrompt('bot-a'), prompts[0].text)
+  await assert.rejects(setup().service.refreshPages('bot-a'), (error) => error?.code === 'E_MEMORY_UNAVAILABLE')
+})
+
+check('retention prompts and snapshots stay bounded and content-free', async () => {
+  const prompt = buildRetainPrompt('bot-a')
+  assert.match(prompt, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
+  assert.match(prompt, /Do not edit or delete existing notes/)
+  assert.match(prompt, /memory\/\.meta\//)
+  assert.match(prompt, /memory\/pages\//)
+  assert.match(prompt, /Never store secrets/)
+  assert.match(prompt, /approval requests or outcomes/)
+  assert.throws(() => buildRetainPrompt('../escape'))
+  assert.throws(() => buildRefreshPagesPrompt('Bad_Id'))
+
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-retain-'))
+  roots.push(root)
+  const memoryDir = path.join(root, 'memory')
+  mkdirSync(path.join(memoryDir, 'pages'), { recursive: true })
+  mkdirSync(path.join(memoryDir, '.meta'), { recursive: true })
+  writeFileSync(path.join(memoryDir, '.meta', 'hidden.json'), '{}')
+  writeFileSync(path.join(memoryDir, 'prefs.md'), 'one')
+  writeFileSync(path.join(memoryDir, 'pages', 'profile.md'), 'page')
+  const before = snapshotMemory(memoryDir)
+  assert.deepEqual([...before.keys()].sort(), ['memory/pages/profile.md', 'memory/prefs.md'])
+  writeFileSync(path.join(memoryDir, 'prefs.md'), 'one two')
+  writeFileSync(path.join(memoryDir, 'new.md'), 'new')
+  writeFileSync(path.join(memoryDir, 'pages', 'profile.md'), 'page two')
+  assert.deepEqual(diffMemorySnapshots(before, snapshotMemory(memoryDir)), [
+    'memory/new.md', 'memory/pages/profile.md', 'memory/prefs.md',
+  ])
+
+  assert.deepEqual(
+    combineUsage(
+      { inputTokens: 5, outputTokens: 2, totalTokens: 7, cacheReadTokens: 4 },
+      { inputTokens: 3, outputTokens: 4, totalTokens: 9, cacheReadTokens: 1 },
+    ),
+    { inputTokens: 8, outputTokens: 6, cacheReadTokens: 5, totalTokens: 16 },
+  )
+  assert.deepEqual(combineUsage({ inputTokens: 5, outputTokens: 2 }, null), { inputTokens: 5, outputTokens: 2 })
+  assert.equal(combineUsage(null, null), null)
+  assert.deepEqual(
+    combineUsage({ inputTokens: 5, outputTokens: 2, totalTokens: 7 }, { inputTokens: 1, outputTokens: 1 }),
+    { inputTokens: 6, outputTokens: 3 },
+  )
 })
 
 let failed = 0

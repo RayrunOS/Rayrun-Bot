@@ -19,6 +19,9 @@ import path from 'node:path'
 import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
 import { appendMemoryRecall, RECALL_UNAVAILABLE, recallMemory } from './memory-recall.mjs'
 import {
+  buildRetainPrompt, combineUsage, diffMemorySnapshots, snapshotMemory,
+} from './memory-retain.mjs'
+import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
   readRoutineFile, readRoutineState, writeRoutineState,
 } from './routines.mjs'
@@ -708,17 +711,18 @@ export function createCloudHost(options = {}) {
     return null
   }
 
-  function writeResult(botId, task, reply, bots = [], delegations = [], updates = [], usage = null) {
+  function writeResult(botId, task, reply, bots = [], delegations = [], updates = [], usage = null, notices = []) {
     const paths = pathsFor(botId)
     const created = Array.isArray(bots) && bots.length > 0 ? { bots } : {}
     const mirrored = Array.isArray(delegations) && delegations.length > 0 ? { delegations } : {}
     const changed = Array.isArray(updates) && updates.length > 0 ? { updates } : {}
     const used = isObject(usage) ? { usage } : {}
+    const noticed = Array.isArray(notices) && notices.length > 0 ? { notices } : {}
     atomicJson(path.join(paths.outbox, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used, ...noticed,
     })
     atomicJson(path.join(paths.results, `${task.id}.json`), {
-      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used,
+      schema: 1, botId, taskId: task.id, reply, at: now(), ...created, ...mirrored, ...changed, ...used, ...noticed,
     })
     if (task.origin === 'routine') {
       atomicJson(path.join(paths.routineResults, `${task.id}.json`), {
@@ -1111,6 +1115,9 @@ export function createCloudHost(options = {}) {
       && (typeof task.query !== 'string' || Buffer.byteLength(task.query, 'utf8') > TASK_MAX_BYTES)) {
       throw new Error('task.query is invalid')
     }
+    if (task.retain !== undefined && typeof task.retain !== 'boolean') {
+      throw new Error('task.retain is invalid')
+    }
     const delegation = delegationOf(task.delegation, botId)
     return {
       id: task.id,
@@ -1119,6 +1126,7 @@ export function createCloudHost(options = {}) {
       ...(task.routineId === undefined ? {} : { routineId: task.routineId }),
       ...(typeof task.query === 'string' && task.query.trim() !== '' ? { query: task.query } : {}),
       ...(delegation === undefined ? {} : { delegation }),
+      ...(task.retain === true ? { retain: true } : {}),
     }
   }
 
@@ -1181,16 +1189,42 @@ export function createCloudHost(options = {}) {
       }
       const delegationDisabled = Number.isInteger(task.delegation?.overLimit)
         && task.delegation.overLimit > DELEGATION_MAX_WORKERS
+      const memoryDir = task.retain === true ? path.join(pathsFor(botId).root, 'memory') : null
+      const memoryBefore = memoryDir === null ? null : snapshotMemory(memoryDir)
       const result = task.delegation === undefined || delegationDisabled
         ? await runTurn(botId, task, {
           prompt,
           sessionId: readSessionId(botId),
           query: task.query ?? task.text,
+          visible: false,
         })
         : await runDelegatedTask(botId, task, prompt)
       const reply = result.reply
-      if (task.delegation !== undefined) appendMessage(botId, 'bot', reply, { replyTo: task.id })
-      writeResult(botId, task, reply, result.bots, result.delegations, result.updates, result.usage)
+      let usage = result.usage
+      const notices = []
+      if (memoryDir !== null) {
+        try {
+          const retained = await runTurn(botId, task, {
+            prompt: buildRetainPrompt(botId),
+            sessionId: readSessionId(botId),
+            visible: false,
+            suppressApproval: true,
+          })
+          usage = combineUsage(usage, retained.usage)
+          const files = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
+          notices.push({ code: 'memory-retained', data: { files } })
+          log('memory-retained', { botId, taskId: task.id, files: files.length })
+        } catch (error) {
+          const message = redact(error?.message ?? 'memory retention failed').slice(0, 300)
+          notices.push({ code: 'memory-retain-failed', data: { message } })
+          log('memory-retain-failed', { botId, taskId: task.id, message })
+        }
+      }
+      appendMessage(botId, 'bot', reply, {
+        replyTo: task.id,
+        ...(notices.length === 0 ? {} : { notices }),
+      })
+      writeResult(botId, task, reply, result.bots, result.delegations, result.updates, usage, notices)
       renameSync(file, path.join(paths.done, `${task.id}.json`))
       log('task-done', { botId, taskId: task.id, ms: Date.now() - taskStartedAt })
       writeState()

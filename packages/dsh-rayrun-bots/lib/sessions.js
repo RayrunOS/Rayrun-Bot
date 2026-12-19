@@ -1148,6 +1148,16 @@ export function openSessionRunner({ stateRoot, runtime, getBot, logger, detached
             }
           }
         }
+        if (Array.isArray(collected.notices)) {
+          for (const notice of collected.notices) {
+            if (notices.length >= 4) break
+            if (typeof notice?.code !== 'string') continue
+            const data = notice.data !== null && typeof notice.data === 'object' && !Array.isArray(notice.data)
+              ? notice.data
+              : {}
+            notices.push({ code: notice.code, data })
+          }
+        }
         const finished = store.finishDetached(botId, taskId, collected.text, {
           ...(notices.length === 0 ? {} : { notices }),
           ...(collected.usage === undefined ? {} : { usage: collected.usage }),
