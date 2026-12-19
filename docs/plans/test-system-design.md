@@ -117,9 +117,10 @@ deploy 写成 `false && main-only` guard；`secret-canary`、`rpc-actions`、doc
    update apply/rollback、实际卸载按钮执行仍缺 live 证据。
 5. **失败产物不完整**：checks 已上传 test log；windows-checks/dsh-plugin 的失败
    tarball/fixture/日志仍不统一。
-6. **Bot eval 只有 fake layer**：`tools/bot-eval` 已有 runner、8 个 fake suite
-   （含 5 个记忆召回基线）和自测；local DSH/cloud live、profile/report 持久化与 UI
-   仍未实现。
+6. **Bot eval 的通用层仍缺**：`tools/bot-eval` 已有 fake-layer runner、8 个 fake
+   suite（含 5 个记忆召回基线）、自测和聚焦实时记忆评测
+   （`tools/bot-eval/live-memory.mjs`，2026-12-19，手动、不进 CI）；通用
+   local DSH/cloud live 层、profile/report 持久化与 UI 仍未实现。
 
 P1：RPC action × method × 期望成功/错误矩阵；Origin 的 scheme/port/`null` 矩阵；
 rename 失败/只读目录/并发 decide/同名 create 等 crash 点；无依赖 property-style
@@ -438,7 +439,9 @@ workspace 内容。
 - **deploy 恢复风险**：必须加 main-only guard 和 secret gate。
 - **发布链路孤立**：publish、installer、App 测试没有串成 release gate。
 - **Windows/VM 稀缺**：安装器/Electron 证据依赖手工 VM；需要快照和 runbook。
-- **bot eval 未实现**：能力声明仍无证据；先 fake/local，再 live。
+- **bot eval 的通用 live 层未实现**：已有 fake layer 与聚焦实时记忆评测
+  （`tools/bot-eval/live-memory.mjs`）；通用能力声明仍无完整证据；继续先 fake/local，
+  再 live。
 - **覆盖率误导**：不设行覆盖率闸门；用契约/场景/安全矩阵。
 - **共享容器**：`danger-full-access` 是设计；产品表面隔离不等于安全沙箱。
 - **未决**：nightly 平台/预算、UI smoke 是否进入 PR 或仅 nightly、是否引入

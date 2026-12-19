@@ -1,6 +1,6 @@
 # 版本矩阵
 
-> 状态：2026-12-16。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
+> 状态：2026-12-19。本文记录 DSH、云电脑依赖 `dsh-rayrun-computer` 与 Rayrun Bot
 > 包的兼容范围，以及**实际验证过**的组合。它不承诺未测试的组合；实现状态仍以
 > [`12-status.md`](12-status.md) 为准。
 > 依赖边界见 [`08-integration.md`](08-integration.md)；验证环境缺口见
@@ -105,6 +105,9 @@ host-callable `runtime.*`。npm `latest` 现为 `1.3.2`（`69c2dec`）：`1.2.2`
 | `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（checkout） | checkout（alpha.9 + Memory recall） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 Memory 召回 E2E：一次性 `rayrun-bot-memory-recall-20261216`（`dsh-bot@1`）；上传 `memory/prefs.md`（偏好主题 `obsidian-blue`）；bot `recall-e2e-bot` 回答 `obsidian-blue`；测试 bot 删除、runtime 删除（204）、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-16） |
 | `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（checkout） | checkout（alpha.9 + Memory remember/export/scan） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 Memory 剩余项 E2E：一次性 `rayrun-bot-memory-remain-20261216`（`dsh-bot@1`）；`memory.remember` 拒绝 secret（400）、合法请求让 bot 写出 `teal-dashboard-highlights.md`（200 B）；`memory.read` scan clean；`memory.export` schema 1 含该 note；上传 `secret.md` 后 `memory.read` 返回 `scan:{flagged:true,kinds:['pii-email','token']}`；测试 bot 删除、runtime 删除（204）、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-16） |
 | `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（checkout） | checkout（alpha.9 + Memory stage 2） | 24.15.0 + Rayrun hosted `sys520084` | 真实模型记忆评测基线：一次性 `rayrun-bot-memory-eval-20261216`（`dsh-bot@1`）；5 个 bot 的 preference/supersede/conflict/correction/unknown 回合 5/5 关键词检查通过；回合 6.2–9.1 s，recall 20–123 tokens，input 182–518/output 3–467 tokens，审批 0；测试 bot 删除、runtime 删除（204）、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-16） |
+| `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（npm） | checkout（alpha.9 + 首轮召回修复） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 detached 记忆召回 E2E：一次性 `rayrun-bot-detached-memory-20261219`（`deepseek-harness@1`，credential `dsh-model-firstrun-20261127`）；修复前首轮 handoff 只有 `Memory recall unavailable`，修复后全新 bot `detached-recall-first` 首轮 handoff 含 `source: memory/theme.md` 召回块并回复 `obsidian-blue`（`memory.read` `effective:true`、`scan.flagged:false`）；机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-19） |
+| `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.0.0`（本地 git tag `v1.0.0` 打包；npm 未发布 1.0.x） | checkout（alpha.9 + 首轮召回修复） | 24.15.0 + Rayrun hosted `sys520084` | 真实云电脑 `rayrun_agent` 记忆召回 E2E：同一一次性 `deepseek-harness@1` 机器；health 依赖 `1.0.0` ok、runtime `rayrun-agent` available；bot `agent100-recall-e2e` 回复 `obsidian-blue`（4020 ms），`memory.read` effective；机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-19） |
+| `0.2.2-rc.5`（本机，临时 `HOME`/`DSH_HOME`） | `1.3.2`（npm） | checkout（alpha.9 + 首轮召回修复） | 24.15.0 + Rayrun hosted `sys520084` | 可重复实时记忆评测 `tools/bot-eval/live-memory.mjs`：一次性 `rayrun-bot-memory-eval-20261219`（`dsh-bot@1`）；5 场景 × 3 次 15/15（`pass^3=true`），审批 0，回合墙钟 p50 5.67–5.86 s、recall 20–123 tokens、total tokens p50 5,858–6,183；测试 bot 删除、机器 destroy（204） | [`12-status.md`](12-status.md) §3.1（2026-12-19） |
 
 2026-11-27 按用户明确清理授权 destroy 13 台旧测试机（CI deploy、A1/A3、
 computer update、A6、首次运行计时）；仅保留 `rayrun-bot-prod-e2e`（Stopped、

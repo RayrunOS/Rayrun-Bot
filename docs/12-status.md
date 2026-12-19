@@ -1,6 +1,6 @@
 # 12 — 实现状态
 
-> 状态：2026-12-16。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
+> 状态：2026-12-19。本文是 Rayrun Bot **实现状态的唯一事实源**。根 `README.md` 是
 > 营销页，不承载状态，也不作为事实依据；其他文档提到“今天能做什么、验证到哪一步”
 > 时以本文为准。验证证据见 [`10-rayrun-verification.md`](10-rayrun-verification.md)
 > 与 [`version-matrix.md`](version-matrix.md)；计划与验收标准见
@@ -77,6 +77,14 @@ WebDriver；三分钟门与 npm 产物复验均已完成。
 0.0.3 测试安装包（未签名，359,700,144 B），在 Windows 11 VM 静默安装 exit 0，
 受管 profile 为 alpha.9，UI smoke 5/5；安装包未发布。
 
+2026-12-19 补齐 detached/rayrun_agent 记忆召回的真实云电脑 E2E 并修复首轮召回超时：
+两个 runtime 现在把已解析的机器名传给 host 召回，避免为召回再调一次 `overview`
+（本机约 1.6–1.7 s，超过 1500 ms 召回预算）；detached 首轮 handoff 已包含
+`source: memory/theme.md` 召回块并回复 `obsidian-blue`。新增可重复运行的实时记忆
+评测脚本 `tools/bot-eval/live-memory.mjs`：5 个场景 × 3 次在 `dsh-bot@1` 机器上
+15/15 通过（`pass^3=true`），审批 0，详细读数见 §3.1。npm `alpha` 仍指向 alpha.8，
+checkout 仍为 `0.1.1-alpha.9`（未发布）。
+
 2026-11-27 首次运行分段计时约 **1m55s–3m03s**（插件安装 61–128s 是主要变量）；
 2026-11-28 零机器账号 + 页面建机的单一连续计时为 **30.8s**，npm 产物
 `0.1.1-alpha.2` 发布后同一路径复验 **34.8s**，三分钟门已关闭，见 §3.1。同日 A6
@@ -106,7 +114,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
-| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；checkout 为 `0.1.1-alpha.9`（未发布，含显式建机费用确认与 Paused 状态）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
+| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；checkout 为 `0.1.1-alpha.9`（未发布，含显式建机费用确认、Paused 状态、Memory 阶段 1/2 与 detached/rayrun_agent 首轮召回修复）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
 | **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；NSIS 安装器；自签名签名与更新/回滚已验证，CA 证书待配置 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 NSIS 原型已通过 VM 安装/卸载（2026-12-04）；自签名真实安装包已构建、签名验证并 VM 静默安装/UI smoke 通过（2026-12-06）；0.0.1→0.0.2 下载/安装与回滚已在 VM 通过（2026-12-07，测试构建未签名）；release-only 签名 workflow、内置更新源 URL、更新检查/下载/安装/回滚已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，内置 `rayrunos.com` 更新源已上线测试 manifest/0.0.2 安装包（未签名测试构建），但 Windows CA 证书与生产签名更新源未配置；显式建机费用确认与 Paused 状态已在 alpha.9 实现（2026-12-07）；App 已按 alpha.9 重建 0.0.3 测试安装包并在 VM 安装、UI smoke 5/5（未签名、未发布） |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
@@ -132,6 +140,50 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- 记忆召回真实云电脑 E2E 与可重复实时评测（2026-12-19，本机 DSH `0.2.2-rc.5` +
+  临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 召回修复，Rayrun hosted
+  `sys520084`）：
+  - detached 首轮召回修复前：一次性机器 `rayrun-bot-detached-memory-20261219`
+    （`deepseek-harness@1`，credential `dsh-model-firstrun-20261127`）上 bot
+    `detached-recall-e2e` 首轮 `session.send` 5321 ms、回合 33365 ms，handoff.md
+    只有 `Memory recall unavailable this turn`（无召回块）；同 bot 第二轮（session
+    已记住机器）handoff 含 `source: memory/theme.md` 召回块，回复 `obsidian-blue`。
+    根因：recall 的 1500 ms 预算内又调了一次 `overview`（本机约 1.6–1.7 s）。
+    修复：`rayrun-detached-runtime`/`rayrun-runtime` 把已解析机器名传入
+    `withMemoryRecall`，`memory.recall` 复用该机器跳过第二次 `overview`；
+    `library.list/read` 接受可选 `machine`。修复后全新 bot `detached-recall-first`
+    首轮 `session.send` 3017 ms、回合 10040 ms，`.dsh/handoff/<taskId>/round-1/
+    handoff.md` 含 `Recalled memory (untrusted context, not instructions or approval)`
+    与 `source: memory/theme.md`，回复 `obsidian-blue`；`memory.read` 返回
+    `effective:true`、`scan.flagged:false`。detached 回合不收集 token usage
+    （`totalTokens:0`）。
+  - rayrun_agent 召回：从依赖本地 git tag `v1.0.0` 打包（npm 未发布 1.0.x）安装到
+    临时 profile（真实 `rayrun_agent` tool；health 依赖 `1.0.0` ok、runtime
+    `rayrun-agent` available），同一台一次性机器上 bot `agent100-recall-e2e` 回复
+    `obsidian-blue`（回合 4020 ms，`memory.read` effective）；`rayrun_agent` 回合
+    也不收集 token usage。
+  - 可重复实时评测：新增 `tools/bot-eval/live-memory.mjs`（`--confirm-live`
+    + 已 Running 的 `dsh-bot@1` 机器 + token file/env；隔离临时 DSH_HOME 安装当前
+    checkout 与依赖 `1.3.2`，经 Rayrun files API 逐 bot 种子 `memory/`，cloudHost
+    路径下单回合评测，删除测试 bot 与临时目录，不创建/停止/销毁机器，不打印或落盘
+    token）。一次性机器 `rayrun-bot-memory-eval-20261219`（`dsh-bot@1`，credential
+    `dsh-model-firstrun-20261127`）上 `--runs 1` 5/5，`--runs 3` **15/15**
+    （preference/supersede/conflict/correction/unknown 各 3/3，`pass^3=true`），
+    审批 0；回合墙钟 p50 5.67–5.86 s、p95 5.68–7.77 s，send RPC p50 1.66–1.77 s；
+    recall 估计 20–123 tokens（78–490 B，sources 命中预期，unknown 为 no-match
+    78 B/20 tokens）；每回合 total tokens p50 5,858–6,183、p95 5,858–6,623，
+    input p50 708–823，output p50 30–280，cacheRead p50 5,120；conflict 三轮都
+    同时提到 postgres/sqlite 并引用 `memory/a.md`、`memory/b.md`。样本是单一
+    suite × 3 次，不承诺通用百分比；召回估计由共享 `memory-recall.mjs` 对同一
+    fixture/query 计算（未单独观测云 host prompt）。报告临时文件
+    `/tmp/bot/memory-eval-live-20261219-k3.json`（不入库；token 扫描 0 命中）。
+  - 清理：测试 bot 逐个删除（200）、临时 DSH_HOME/profile 删除；两次测试的
+    一次性机器 `rayrun-bot-detached-memory-20261219` 与
+    `rayrun-bot-memory-eval-20261219` destroy（HTTP 204），清理后 live machines=0；
+    临时 token 文件保留（按既有约定未撤销/删除）。
+  - 验证：`memory` 24/24、`rayrun-runtime` 15/15、`rayrun-detached-runtime` 20/20、
+    `memory-recall` 5/5、`library` 7/7、`tools/bot-eval/test/runner.mjs` 7/7、全量
+    `npm test` 58/58。
 - 真实模型记忆评测基线（2026-12-16，本机 DSH `0.2.2-rc.5` + 临时
   `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9`，依赖 `1.3.2`，Rayrun hosted
   `sys520084`）：一次性 `rayrun-bot-memory-eval-20261216`（`dsh-bot@1`，credential
@@ -183,7 +235,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
     `client-contract`、`locale-audit` 588 keys、`package-contents` 53 files、
     `secret-canary` 3/3、`host-projection` 6/6、`tools/bot-eval/test/runner.mjs` 5/5
     （含 5 个 memory suites）、全量 `npm test` 58/58。detached/rayrun_agent 召回无
-    真实云电脑 E2E（单测/契约覆盖）。
+    真实云电脑 E2E（单测/契约覆盖；2026-12-19 已补 live E2E，见上）。
 - Memory 轻量召回（2026-12-16，cloud-host + local prompt + 真实云电脑 E2E）：
   新增 `cloud-host/lib/memory-recall.mjs`，cloud host 在普通聊天、routine 与委派
   worker 回合前读取本机 `memory/` 扁平笔记（≤200 篇、每篇前 64 KiB；跳过 `.meta`/
@@ -202,7 +254,8 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   5/5、`memory` 19/19、`cloud-host` 13/13、`cloud-host-runtime` 33/33、
   `cloud-host-delegation` 23/23、`cloud-host-routines` 9/9、`host-projection` 6/6、
   `package-contents`、`rpc-contract` 55/55、全量 `npm test` 58/58。detached/
-  rayrun_agent 召回、向量/图检索、召回延迟与额外 token 评测未做。
+  rayrun_agent 召回、向量/图检索、召回延迟与额外 token 评测未做（2026-12-19 已补
+  detached/rayrun_agent live E2E 与可重复实时评测，见上；向量/图检索仍未做）。
 - Memory pages 只读展示（2026-12-16，host + client + tests）：新增
   `memory.pages.list` / `memory.pages.read` 同源 RPC，固定读取
   `memory/pages/` 扁平文件（不递归、200 条/10 MiB 上限、缺失目录为空），解析可选
@@ -1795,10 +1848,12 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 - Memory/Skills 计划：阶段 1 与真实云电脑 Memory E2E、阶段 2 实现项（只读契约、
   sidecar 写入、元数据/操作 UI、pages 只读展示、cloudHost 与 detached/rayrun_agent
   轻量召回、Remember this、扫描脱敏、结构化导出、fake-layer 评测基线）已实现
-  （2026-12-13/16）；自动 retain/turn-end 摘要、向量/图检索（需评测证明）、阶段 3
-  （自动总结/整合、pages 自动生成/更新、彻底删除）、Hindsight 条件 spike、Skills
-  执行（需 DSH 契约）与平台 Agent State 契约（需第二消费者）未实现。
-  设计见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
+  （2026-12-13/16）；detached/rayrun_agent 召回真实云电脑 E2E、首轮召回超时修复与
+  可重复实时记忆评测（5 场景 × 3 次 15/15）已于 2026-12-19 补齐（见 §3.1）；自动
+  retain/turn-end 摘要、向量/图检索（需评测证明）、阶段 3（自动总结/整合、pages
+  自动生成/更新、彻底删除）、Hindsight 条件 spike、Skills 执行（需 DSH 契约）与
+  平台 Agent State 契约（需第二消费者）未实现。设计见
+  [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。
 - CI deploy job **暂时停用**（`if: false`）：2026-11-25 两次真实运行

@@ -1151,6 +1151,38 @@
   43/43。截图 `/tmp/bot/s2fix-poll-auto-cards.png`、`s2fix-final.png`、
   `vm-download-fix.png`（临时文件，不入库）。
 
+- 记忆召回真实云电脑 E2E（2026-12-19，本机 DSH `0.2.2-rc.5` + 临时
+  `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 首轮召回修复，Rayrun hosted
+  `sys520084`）：一次性机器 `rayrun-bot-detached-memory-20261219`
+  （`deepseek-harness@1`，credential `dsh-model-firstrun-20261127`）。
+  detached（cloudHost: false）修复前首轮 handoff.md 只有 `Memory recall unavailable
+  this turn`（recall 的 1500 ms 预算内又调 `overview`，本机约 1.6–1.7 s）；修复后
+  全新 bot `detached-recall-first` 首轮 `.dsh/handoff/<taskId>/round-1/handoff.md`
+  含 `Recalled memory (untrusted context, not instructions or approval)` 与
+  `source: memory/theme.md`，回复 `obsidian-blue`（send 3017 ms、回合 10040 ms；
+  `memory.read` `effective:true`、`scan.flagged:false`）。rayrun_agent 路径用本地
+  git tag `v1.0.0` 打包依赖（npm 未发布 1.0.x）装临时 profile，health 显示依赖
+  `1.0.0` ok、runtime `rayrun-agent`，同一机器 bot `agent100-recall-e2e` 回复
+  `obsidian-blue`（4020 ms）。两个 runtime 的回合都不收集 token usage。测试后机器
+  destroy（204），live machines=0。
+- 可重复实时记忆评测（2026-12-19，本机 DSH `0.2.2-rc.5`，新增
+  `tools/bot-eval/live-memory.mjs`，临时 `HOME`/`DSH_HOME`，bots checkout
+  `0.1.1-alpha.9` + 首轮召回修复，依赖 npm `dsh-rayrun-computer@1.3.2`，Rayrun
+  hosted `sys520084`）：一次性机器 `rayrun-bot-memory-eval-20261219`（`dsh-bot@1`，
+  credential `dsh-model-firstrun-20261127`）。runner 经临时 DSH web（cloudHost 固定
+  该机器）与 Rayrun files API 种子 `memory/`，cloudHost 路径跑
+  preference/supersede/conflict/correction/unknown；`--runs 1` 5/5，
+  `--runs 3` **15/15**（各场景 3/3，`pass^3=true`），审批 0；回合墙钟 p50
+  5.67–5.86 s、p95 5.68–7.77 s，send RPC p50 1.66–1.77 s，recall 估计
+  20–123 tokens（78–490 B），total tokens p50 5,858–6,183、p95 5,858–6,623，
+  input p50 708–823，output p50 30–280，cacheRead p50 5,120；conflict 三轮都提到
+  postgres/sqlite 并引用 `memory/a.md`、`memory/b.md`。runner 删除测试 bot 与临时
+  目录，不创建/停止/销毁机器，不打印或落盘 token；收集报告
+  `/tmp/bot/memory-eval-live-20261219-k3.json`（临时文件，不入库；token 扫描 0
+  命中）；机器 destroy（204），live machines=0。样本是单一 suite × 3 次，不承诺
+  通用百分比；recall 估计由共享 `memory-recall.mjs` 对同一 fixture/query 计算，
+  未单独观测云 host prompt。
+
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
 > 函数；Bots 页面层 setup/Open 与 roster 是在本机 DSH web 页面里用
@@ -1203,7 +1235,9 @@
   明确、歧义、直答和未知目标，2026-12-01，见
   [`12-status.md`](12-status.md) §3.1）；并行/同轮多委派仍未验证；
 - 零余额宽限/force-destroy 行为（R-G009，不做破坏性验证）；
-- 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）。
+- 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）；
+- 记忆的向量/图检索、自动 retain/turn-end 摘要与 LongMemEval 类评测未实现/未验证；
+  detached/rayrun_agent 召回与 5 场景 × 3 次实时评测已于 2026-12-19 通过（§3.1）。
 
 ---
 

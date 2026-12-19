@@ -1,9 +1,10 @@
 # Bot 测试系统设计（v0.1 提案）
 
-> 状态：2026-12-06。设计/调研提案，**不是实现状态事实源**。已有 fake-layer
-> runner（`tools/bot-eval/run.mjs`）和 8 个 fake suite（含 5 个记忆召回基线）；local DSH/cloud live、
-> profile/report 持久化与 UI 仍未实现，本文不把它们写成已存在。实现状态以
-> [`../12-status.md`](../12-status.md) 为准，测试资源政策见
+> 状态：2026-12-19。设计/调研提案，**不是实现状态事实源**。已有 fake-layer
+> runner（`tools/bot-eval/run.mjs`）和 8 个 fake suite（含 5 个记忆召回基线）及
+> 聚焦实时记忆评测（`tools/bot-eval/live-memory.mjs`，手动、不进 CI）；通用
+> local DSH/cloud live 层、profile/report 持久化与 UI 仍未实现，本文不把它们写成
+> 已存在。实现状态以 [`../12-status.md`](../12-status.md) 为准，测试资源政策见
 > [`../10-rayrun-verification.md`](../10-rayrun-verification.md)。
 >
 > 相关：[测试系统总体设计](test-system-design.md)（单元/契约/功能/系统/Bot 的
@@ -180,8 +181,9 @@ evals/
   results/                # gitignored；脱敏报告才可入库
 ```
 
-fake layer 的 `tools/bot-eval/` 与 `evals/suites/` 已存在；local/cloud adapter、
-profile store、baseline 和 UI 仍是后续。
+fake layer 的 `tools/bot-eval/` 与 `evals/suites/` 已存在；`tools/bot-eval/live-memory.mjs`
+提供了聚焦的实时记忆评测（手动、`--confirm-live`、专用 `dsh-bot@1` 机器）；通用
+local/cloud adapter、profile store、baseline 和 UI 仍是后续。
 
 ### 6.3 CLI 与单 run 流程
 

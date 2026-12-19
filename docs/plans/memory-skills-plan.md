@@ -1,12 +1,13 @@
 # Memory 与 Skills 计划
 
-> 状态：2026-12-16。**阶段 1（只读 Memory）已实现，单测、本地页面观察与真实云电脑
+> 状态：2026-12-19。**阶段 1（只读 Memory）已实现，单测、本地页面观察与真实云电脑
 > Memory E2E（2026-12-16）均已通过。阶段 2 已实现只读契约（frontmatter + `.meta/`
 > sidecar 合并、`.meta/` 过滤、`effective` 判定）、host sidecar 写入（expire/
 > supersede）、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/
 > rayrun_agent 轻量召回、显式 Remember this、读取/展示/召回 secrets/PII 扫描脱敏、
-> 结构化导出与 fake-layer 记忆评测基线；自动 retain/turn-end 摘要、向量/图检索、
-> 阶段 3、Skills 和平台契约未实现。**
+> 结构化导出与 fake-layer 记忆评测基线；2026-12-19 补齐 detached/rayrun_agent
+> 真实云电脑召回 E2E、首轮召回超时修复与可重复实时评测（5 场景 × 3 次，15/15）。
+> 自动 retain/turn-end 摘要、向量/图检索、阶段 3、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -48,9 +49,11 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 - 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出；彻底删除在阶段 3 或单独设计。
 - 安全：已有读取/展示/召回 secrets/PII 扫描与脱敏，但写入侧仍不是强制拦截；
   per-bot 目录不是安全隔离。
-- 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标，并完成单样本真实模型
-  基线（5/5 关键词检查，回合 6.2–9.1s，recall 20–123 tokens）；稳定百分比、重复 k 次
-  与 LongMemEval 类任务尚未建立。
+- 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标，完成单样本真实模型
+  基线（5/5 关键词检查，回合 6.2–9.1s，recall 20–123 tokens），并新增可重复实时
+  评测 runner（2026-12-19）：5 个场景 × 3 次在真实 `dsh-bot@1` 机器上 15/15
+  （`pass^3=true`），含延迟与 token 分布；仍是单一 suite 的小样本，未建立通用
+  百分比与 LongMemEval 类任务。
 
 因此阶段 2 的实现项已落地，自动整合/pages 自动生成（阶段 3）、向量/图检索（待评测）
 和平台/Skills 契约仍按原边界未实现。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
@@ -172,7 +175,7 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16）：只读契约、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、显式 Remember this（无自动 retain）、读取/展示/召回 secrets/PII 扫描脱敏、结构化导出、5 个 fake-layer 记忆评测与基线指标；自动 retain/turn-end 摘要、向量/图检索（待评测证明）未实现 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 真实云电脑召回 E2E、首轮召回超时修复与 `tools/bot-eval/live-memory.mjs` 实时评测，5 场景 × 3 次 15/15）：只读契约、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、显式 Remember this（无自动 retain）、读取/展示/召回 secrets/PII 扫描脱敏、结构化导出、5 个 fake-layer 记忆评测与基线指标；自动 retain/turn-end 摘要、向量/图检索（待评测证明）未实现 |
 | 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 需阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 
@@ -274,6 +277,13 @@ tags: [project, preference]
   继续。委派 summary 不召回；`memory/pages/` 不参与召回。detached/rayrun_agent 由
   local host 通过 `rayrun_files` 读取（最多 20 篇、每篇/sidecar 64 KiB、默认
   1500 ms 超时；失败/超时附同一不可用提示且不阻塞 turn）。
+- 召回实现补充（2026-12-19）：detached/rayrun_agent 已在真实云电脑上通过首轮召回
+  E2E（detached 首轮 handoff 含 `source: memory/theme.md` 召回块并回复
+  `obsidian-blue`；`rayrun_agent` 使用本地 tag `v1.0.0` 依赖回复 `obsidian-blue`）。
+  发现并修复首轮召回超时：recall 的 1500 ms 预算内又调了一次 `overview`
+  （约 1.6–1.7 s），现由 runtime 把已解析机器名传入 `withMemoryRecall`，
+  `memory.recall` 复用该机器跳过第二次 `overview`；`library.list/read` 接受可选
+  `machine`。
 
 **审阅/遗忘**
 
@@ -318,6 +328,10 @@ tags: [project, preference]
   preference/supersede/conflict/correction/unknown，5/5 关键词检查通过；回合墙钟
   6.2–9.1 s，recall 估计 20–123 tokens，实际 input 182–518 / output 3–467 tokens
   （cacheRead 6016–6272），审批 0；单样本基线，不承诺百分比；详见 status §3.1。
+  可重复实时评测（2026-12-19）：`tools/bot-eval/live-memory.mjs` 通过 cloudHost 在
+  一次性 `dsh-bot@1` 机器上跑 5 场景 × 3 次，15/15（`pass^3=true`），审批 0；回合
+  墙钟 p50 5.67–5.86 s、p95 5.68–7.77 s，total tokens p50 5,858–6,183；仍是单一
+  suite 小样本，不是通用能力百分比。
 
 ## 4. Skills：后续轨道，暂不实现
 
@@ -442,7 +456,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16）：只读契约、expire/supersede、pages 只读、两路召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain/turn-end 摘要、向量/图检索待评测 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 召回 E2E、首轮超时修复与 5×3 实时评测）：只读契约、expire/supersede、pages 只读、两路召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain/turn-end 摘要、向量/图检索待评测 |
 | 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 阶段 2 评测 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
