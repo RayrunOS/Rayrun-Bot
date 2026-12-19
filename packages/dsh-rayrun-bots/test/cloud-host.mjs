@@ -166,6 +166,48 @@ check('retention supersedes old notes and redacts secrets in changed files', asy
   assert.equal(recalled.block.includes('old.md'), false)
 })
 
+check('retention supersedes token-like filenames and reports redaction failures', async () => {
+  let calls = 0
+  const { host } = makeHost({
+    agent: async () => {
+      calls += 1
+      if (calls === 1) return 'main reply'
+      const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+      mkdirSync(memoryDir, { recursive: true })
+      writeFileSync(path.join(memoryDir, 'new.md'), [
+        '---',
+        'type: fact',
+        'source: bot',
+        'supersedes: sk-oldname12345.md',
+        '---',
+        'The replacement token is sk-abcdefgh12345678.',
+        '',
+      ].join('\n'))
+      writeFileSync(path.join(memoryDir, 'bad.md'), Buffer.from([0xff, 0xfe, 0x0a]))
+      return 'No memory changes.'
+    },
+  })
+  const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+  mkdirSync(memoryDir, { recursive: true })
+  writeFileSync(path.join(memoryDir, 'sk-oldname12345.md'), 'old body')
+  inbox(host, 'bot-a', '0001.json', { id: 'm6', text: 'hello', retain: true })
+  await host.processNext()
+  assert.deepEqual(JSON.parse(readFileSync(path.join(memoryDir, '.meta', 'sk-oldname12345.md.json'), 'utf8')), {
+    supersededBy: 'new.md',
+  })
+  const newText = readFileSync(path.join(memoryDir, 'new.md'), 'utf8')
+  assert.match(newText, /supersedes: sk-oldname12345\.md/)
+  assert.match(newText, /\[redacted:token\]/)
+  assert.deepEqual(readFileSync(path.join(memoryDir, 'bad.md')), Buffer.from([0xff, 0xfe, 0x0a]))
+  const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm6.json'))
+  assert.equal(JSON.stringify(outbox.notices[0].data).length <= 1024, true)
+  assert.deepEqual(outbox.notices[0].data, {
+    files: ['memory/bad.md', 'memory/new.md'],
+    redactionFailed: [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }],
+    redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
+  })
+})
+
 check('a failed retention turn keeps the main reply and emits a failure notice', async () => {
   const calls = []
   const { host } = makeHost({

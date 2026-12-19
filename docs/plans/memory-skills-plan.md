@@ -7,9 +7,9 @@
 > rayrun_agent 轻量召回、显式 Remember this、读取/展示/召回 secrets/PII 扫描脱敏、
 > 结构化导出与 fake-layer 记忆评测基线；2026-12-19 补齐 detached/rayrun_agent
 > 真实云电脑召回 E2E、首轮召回超时修复与可重复实时评测（5 场景 × 3 次，15/15）。
-> 阶段 3 非条件项已实现（2026-12-19；同日评审修正 host 对 retain 变更文件脱敏、按
-> `supersedes` 写 `supersededBy` sidecar、镜像设置严格校验与 symlink 守卫；修正后
-> 仅运行 Node 单测/集成，未重跑 live）：彻底删除 UI/tombstone（笔记与 pages）、
+> 阶段 3 非条件项已实现（2026-12-19；同日两轮评审修正 host 对 retain 变更文件脱敏、
+> 按 `supersedes` 写 `supersededBy` sidecar、notice 1 KiB 上限、镜像设置严格校验与
+> symlink 守卫；修正后仅运行 Node 单测/集成，未重跑 live）：彻底删除 UI/tombstone（笔记与 pages）、
 > 每 bot opt-in 自动 retain/整合（默认关闭，支持 cloudHost chat 与 routine 回合，
 > 额外模型回合计入 usage 并在聊天显示 notice）、pages 随 retain 或手动 `memory.refreshPages`
 > 生成/更新；Hindsight 评估计划已写但未启动（文件方案尚未证明不足）；可选
@@ -295,31 +295,43 @@ tags: [project, preference]
     在 frontmatter 写 `supersedes: <旧文件名>`；
   - retain 回合设置 `approvalDisabled`（不生成审批卡）；回合与主回合 usage 合并
     （`combineUsage`）；主回复要等隐藏 retain 回合结束才写出（会变慢）；
-  - 回合结束后 host 对本回合变更的 `memory/` note/page 先做 secrets/PII 扫描并把
-    敏感文本原地脱敏（`redactChangedMemory`，错误日志只记类别；`memory-retained`
-    notice data 附 `redacted` 前 10 项），再读取变更新笔记 frontmatter 的
-    `supersedes`，按 `memory.supersede` 规则校验目标存在且不同、替换笔记生效、目标
-    sidecar 合法后合并写入 `supersededBy` sidecar（`applyRetainSupersedes`）；失败记
-    日志但不阻塞主回复，notice 列变化文件（最多 10 项）或
-    `memory-retain-failed`；
+  - 回合结束后 host **先**处理 `supersedes`（`applyRetainSupersedes`）：读取变更新
+    笔记 frontmatter 的 `supersedes`，按 `memory.supersede` 规则校验目标存在且不同、
+    替换笔记生效、sidecar 合法后合并写入 `supersededBy` sidecar；目标已有不同
+    `supersededBy` 时保持原值并失败记录，不覆盖。`supersedes` 写在脱敏之前，且笔记
+    frontmatter 的 `supersedes`/`supersededBy` 文件名引用不参与脱敏，避免文件名长得像
+    token 时破坏替代关系。
+  - 随后 host 对变更 note/page 做 secrets/PII 扫描并原地脱敏（`redactChangedMemory`）：
+    保留原文件权限位；UTF-8 非法或写入失败的文件不改写并记入 `failed`，随
+    `memory-redaction-failed` 日志与 notice 的 `redactionFailed` 提示；脱敏仍是有意
+    有损的（邮箱等 PII 会替换为 `[redacted:<kind>]`）。`memory-retained` notice 列
+    变化文件、`redacted` 与 `redactionFailed`，UI 在聊天 notice 中显示脱敏/失败文件名；
+    notice data 由 `buildRetainedNoticeData` 限制在 1 KiB（1024 UTF-8 字节，满足本地
+    routine 结果每 notice 上限），超出时截断列表而不丢整条结果；失败只记日志/提示，
+    不阻塞主回复；
+  - 写入/脱敏前在云 host 内校验 canonical memory root，拒绝符号链接的 `memory/`、
+    `memory/pages/`、`memory/.meta/` 目录以及符号链接文件/sidecar；写 sidecar 时
+    先校验或创建真实的 `.meta` 目录并保留已有 sidecar 权限位。由于校验与实际文件
+    API/写操作分离，仍存在并发替换路径的 TOCTOU 窗口（容器内 root 可并发修改文件）。
   - 支持 cloudHost 运行时的 chat 与 routine 回合：`cloud-routine-bridge` 将
     `memory-settings.json` 镜像到云端，云端严格校验镜像（只允许 `schema`/`botId`/
     `autoRetain`，额外字段拒绝），`enqueueDueRoutines` 与 routine 执行前都重新读取
-    开关，任务入队后关闭开关则不 retain；routine 结果的 `notices` 经本地导入合并到
-    history；本地 bridge 读到损坏 settings 时记日志并回退 `autoRetain:false`，不阻塞
-    routine sync/import；detached/rayrun_agent 回合不自动 retain，
-    `memory.settings.update` 在非 cloudHost 下开启会以 `E_MEMORY_UNAVAILABLE`
-    失败关闭，UI 显示该限制；
+    开关，任务入队后关闭或主 routine 回合执行期间关闭开关都不 retain；routine
+    结果的 `notices` 经本地导入合并到 history；本地 bridge 读到损坏 settings 时记日志
+    并回退 `autoRetain:false`，不阻塞 routine sync/import；detached/rayrun_agent
+    回合不自动 retain，`memory.settings.update` 在非 cloudHost 下开启会以
+    `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
   - 自动 retain 不自动删除记忆，也不自动写 `expiredAt`/`validUntil` sidecar；
     supersede 只来自新笔记 frontmatter 的 `supersedes`，与用户 Supersede 同一规则。
   - 已知限制：开关关闭后的云端镜像同步是异步/尽力而为，机器停止或页面关闭时云端
     可能保留旧的 `autoRetain:true` 直到下一次成功同步；容器内 bot 可直接改写云端
     镜像（与 bot/routine 镜像同一信任边界，不是安全隔离）；routine 结果不携带
-    usage，routine retain 的额外 token 成本不会进入本地 history；云 host 的
-    `memory-retained` notice data 在本地只校验结构与大小（伪造的 routine/cloud 结果
+    usage，routine retain 的额外 token 成本不会进入本地 history；本地对
+    `memory-retained` notice data 只校验结构与 1 KiB 大小（伪造的 routine/cloud 结果
     可带任意字符串，但 UI 只渲染文件名/类别且不读笔记正文）；snapshot、notice 与
     脱敏/替代只处理 `memory/` 与 `memory/pages/` 的扁平文件，嵌套路径和其他目录
-    不在此保证内。
+    不在此保证内；云 host 的符号链接检查与写操作之间仍存在 TOCTOU；`realpath`
+    同样只能缩小而不能消除 local host 校验与文件/`rm` 工具调用之间的竞态。
 
 **Pages 更新**
 
@@ -378,7 +390,10 @@ tags: [project, preference]
   `A deletion record may remain.`。删除/expire/supersede 写入前用依赖的
   `/usr/bin/realpath -m -- /workspace <目标…>` 校验所有目标与 `/workspace` 解析后
   仍位于本 bot 的 memory 目录内（`.meta/`/tombstone 路径同样校验），符号链接或越界
-  目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`。tombstone 不进入列表/
+  目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`；该检查与后续文件/
+  `rayrun_exec` 调用是分开的 RPC，仍存在 TOCTOU 竞态窗口。`memory.supersede`
+  与 retain 的 `applyRetainSupersedes` 都不覆盖目标已有且不同的 `supersededBy`。
+  tombstone 不进入列表/
   召回/导出/页面展示，不保存正文，但保留原文件名（文件名本身可能敏感）且删除失败
   时会留下 tombstone；彻底删除与 expire/supersede 一样只在客户端 UI 二次确认，
   同源 host RPC 本身不携带确认令牌；自动 retain 和 bot 不能调用删除 RPC。
@@ -402,13 +417,15 @@ tags: [project, preference]
   只返回 `scan.kinds`（不返回匹配值），Memory tab 显示警告；召回在注入 prompt 前把
   匹配文本脱敏为 `[redacted:<kind>]`；`memory.remember` 拒绝含敏感模式文本。原始
   note、Download 与 export 仍是用户自己的原始数据。
-- 阶段 3 安全补充（2026-12-19，含评审修正）：自动 retain 回合同样禁止写
+- 阶段 3 安全补充（2026-12-19，含同日两轮评审修正）：自动 retain 回合同样禁止写
   secrets/审批结果，且使用 `approvalDisabled` 防止隐藏回合产生审批卡；回合结束后
-  host 扫描本回合变更的 note/page 并把 secrets/PII 原地脱敏（不会回写匹配值到日志或
-  notice），prompt 本身并不保证模型未写入，因此不能把写入侧说成强制拦截；失败只附
-  `memory-retain-failed` notice；彻底删除 tombstone 不含正文，`rm` 参数由校验后的
-  botId/plain basename 构造并通过 `argv` 直接执行；删除/expire/supersede 用
-  `/usr/bin/realpath` 拒绝符号链接和越界路径。
+  host 先应用 `supersededBy`，再扫描本回合变更的 note/page 并把 secrets/PII 原地
+  脱敏（保留文件模式与合法 UTF-8，失败进入 `redactionFailed` 并在 notice/UI 提示；
+  不会回写匹配值到日志或 notice），prompt 本身并不保证模型未写入，因此不能把写入侧
+  说成强制拦截；retain 回合失败只附 `memory-retain-failed` notice；云 host 写
+  sidecar/脱敏前拒绝符号链接目录与文件；彻底删除 tombstone 不含正文，`rm` 参数由
+  校验后的 botId/plain basename 构造并通过 `argv` 直接执行；删除/expire/supersede
+  用 `/usr/bin/realpath` 拒绝符号链接和越界路径，但校验与操作之间仍有 TOCTOU 窗口。
 - **失败降级（阶段 2 要求）。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示
   可执行错误。cloudHost 与 detached/rayrun_agent 召回失败/超时都返回不可用提示块且
   不阻塞 turn。

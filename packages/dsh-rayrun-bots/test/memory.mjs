@@ -4,15 +4,18 @@
  *   node test/memory.mjs
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { LIBRARY_MAX_READ_BYTES, workspaceFilesPath } from '../lib/library.js'
 import { createMemoryService, memoryPath } from '../lib/memory.js'
 import { openMemorySettingsStore } from '../lib/memory-settings.js'
 import {
-  applyRetainSupersedes, buildRefreshPagesPrompt, buildRetainPrompt, combineUsage, diffMemorySnapshots,
-  redactChangedMemory, snapshotMemory,
+  applyRetainSupersedes, buildRefreshPagesPrompt, buildRetainedNoticeData, buildRetainPrompt, combineUsage,
+  diffMemorySnapshots, redactChangedMemory, snapshotMemory,
 } from '../cloud-host/lib/memory-retain.mjs'
 import { recallMemory } from '../cloud-host/lib/memory-recall.mjs'
 
@@ -468,6 +471,19 @@ check('supersede validates frontmatter, target existence and active replacement'
     },
   })
   await assert.rejects(corrupt.service.supersede('bot-a', 'new.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+
+  const already = setup({
+    files: {
+      'old.md': 'old',
+      'new.md': ['---', 'supersedes: old.md', '---', 'new'].join('\n'),
+      '.meta/old.md.json': JSON.stringify({ supersededBy: 'first.md' }),
+    },
+  })
+  await assert.rejects(
+    already.service.supersede('bot-a', 'new.md'),
+    (error) => error?.code === 'E_MEMORY_INVALID' && /already superseded/.test(error.message),
+  )
+  assert.equal(already.uploads.length, 0)
 })
 
 check('lists and reads memory pages read-only without sidecar merge', async () => {
@@ -934,6 +950,95 @@ check('retention prompts and snapshots stay content-free and list all changes', 
     combineUsage({ inputTokens: 5, outputTokens: 2, totalTokens: 7 }, { inputTokens: 1, outputTokens: 1 }),
     { inputTokens: 6, outputTokens: 3 },
   )
+})
+
+
+check('retention preserves supersedes links, file modes and invalid UTF-8 files', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-retain-lossless-'))
+  roots.push(root)
+  const memoryDir = path.join(root, 'memory')
+  mkdirSync(memoryDir, { recursive: true })
+  writeFileSync(path.join(memoryDir, 'sk-oldname12345.md'), 'old token-like filename body')
+  writeFileSync(path.join(memoryDir, 'new.md'), [
+    '---',
+    'type: fact',
+    'source: bot',
+    'supersedes: sk-oldname12345.md',
+    '---',
+    'new body with sk-newtoken123456789',
+    '',
+  ].join('\n'))
+  writeFileSync(path.join(memoryDir, 'note.md'), 'contact user@example.com for updates\n')
+  chmodSync(path.join(memoryDir, 'note.md'), 0o644)
+  const invalidBytes = Buffer.from([0x66, 0xff, 0xfe, 0x0a])
+  writeFileSync(path.join(memoryDir, 'bad.md'), invalidBytes)
+
+  assert.deepEqual(applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'] }).superseded, [
+    { name: 'sk-oldname12345.md', supersededBy: 'new.md' },
+  ])
+  const result = redactChangedMemory({
+    memoryDir,
+    changed: ['memory/new.md', 'memory/note.md', 'memory/bad.md'],
+  })
+  assert.deepEqual(result.redacted.map((item) => item.file), ['memory/new.md', 'memory/note.md'])
+  assert.deepEqual(result.redacted[0].kinds, ['token'])
+  assert.deepEqual(result.redacted[1].kinds, ['pii-email'])
+  assert.deepEqual(result.failed, [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }])
+  const newText = readFileSync(path.join(memoryDir, 'new.md'), 'utf8')
+  assert.match(newText, /supersedes: sk-oldname12345\.md/)
+  assert.match(newText, /\[redacted:token\]/)
+  assert.equal(newText.includes('sk-newtoken123456789'), false)
+  const notePath = path.join(memoryDir, 'note.md')
+  assert.equal(statSync(notePath).mode & 0o777, 0o644)
+  assert.match(readFileSync(notePath, 'utf8'), /\[redacted:pii-email\]/)
+  assert.deepEqual(readFileSync(path.join(memoryDir, 'bad.md')), invalidBytes)
+})
+
+check('retention refuses symlinked metadata/pages directories and keeps existing supersededBy', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-retain-links-'))
+  roots.push(root)
+  const memoryDir = path.join(root, 'memory')
+  const outside = path.join(root, 'outside')
+  mkdirSync(memoryDir, { recursive: true })
+  mkdirSync(outside, { recursive: true })
+  writeFileSync(path.join(memoryDir, 'old.md'), 'old')
+  writeFileSync(path.join(memoryDir, 'new.md'), '---\nsupersedes: old.md\n---\nnew')
+  symlinkSync(outside, path.join(memoryDir, '.meta'))
+  const linked = applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'] })
+  assert.deepEqual(linked.superseded, [])
+  assert.equal(linked.failed[0].reason, 'replacement metadata is invalid')
+  assert.deepEqual(readdirSync(outside), [])
+
+  rmSync(path.join(memoryDir, '.meta'))
+  mkdirSync(path.join(memoryDir, '.meta'))
+  writeFileSync(path.join(memoryDir, '.meta', 'old.md.json'), JSON.stringify({ supersededBy: 'first.md' }))
+  const existing = applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'] })
+  assert.deepEqual(existing.superseded, [])
+  assert.equal(existing.failed[0].reason, 'target is already superseded')
+  assert.deepEqual(JSON.parse(readFileSync(path.join(memoryDir, '.meta', 'old.md.json'), 'utf8')), {
+    supersededBy: 'first.md',
+  })
+
+  const pagesOutside = path.join(root, 'pages-outside')
+  mkdirSync(pagesOutside)
+  writeFileSync(path.join(pagesOutside, 'guide.md'), 'contact user@example.com\n')
+  symlinkSync(pagesOutside, path.join(memoryDir, 'pages'))
+  const pageRedaction = redactChangedMemory({ memoryDir, changed: ['memory/pages/guide.md'] })
+  assert.deepEqual(pageRedaction.redacted, [])
+  assert.equal(pageRedaction.failed[0].reason, 'parent directory is invalid')
+  assert.match(readFileSync(path.join(pagesOutside, 'guide.md'), 'utf8'), /user@example\.com/)
+})
+
+check('retained notice data stays within the 1 KiB routine limit', () => {
+  const files = Array.from({ length: 12 }, (_, index) => `memory/${'a'.repeat(185)}-${index}.md`)
+  const redacted = files.map((file) => ({ file, kinds: ['token'] }))
+  const redactionFailed = files.map((file) => ({ file, reason: 'redaction write failed' }))
+  const data = buildRetainedNoticeData({ files, redacted, redactionFailed })
+  assert.ok(Buffer.byteLength(JSON.stringify(data), 'utf8') <= 1024)
+  assert.deepEqual(data.files, [files[0]])
+  assert.ok(data.redactionFailed.length > 0)
+  assert.ok(data.redacted.length > 0)
+  assert.ok(data.redacted.every((item) => files.includes(item.file)))
 })
 
 let failed = 0

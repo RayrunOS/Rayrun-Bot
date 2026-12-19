@@ -240,6 +240,9 @@ export function createMemoryService(options = {}) {
         await assertCanonicalPaths(sandbox, [`${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}/${target}.json`])
         const download = (relativePath, maxBytes) => downloadPath(sandbox, `${base}/${relativePath}`, maxBytes)
         const sidecar = await loadSidecar(target, download)
+        if (typeof sidecar.supersededBy === 'string' && sidecar.supersededBy !== file) {
+          fail(MEMORY_CODES.invalid, `Memory file ${target} is already superseded by ${sidecar.supersededBy}.`)
+        }
         sidecar.supersededBy = file
         await uploadText(sandbox, `${base}/${META_DIRECTORY}/${target}.json`, `${JSON.stringify(sidecar, null, 2)}\n`)
         return { name: target, supersededBy: file }

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createCloudHost } from '../cloud-host/lib/host.mjs'
 import { buildRoutinePrompt, readBotFile } from '../cloud-host/lib/prompt.mjs'
+import { validateRoutineResult } from '../lib/routine-results.js'
 
 const checks = []
 const roots = []
@@ -187,6 +188,63 @@ check('a queued routine rechecks the mirror and extra mirror fields are rejected
   assert.equal(Object.hasOwn(extraTask, 'retain'), false)
   await extraHost.processNext()
   assert.equal(extraCalls.length, 1)
+})
+
+check('closing the mirrored switch during the main routine turn skips retention', async () => {
+  const calls = []
+  const { host } = setup({
+    agent: async (input) => {
+      calls.push(input)
+      if (calls.length === 1) {
+        writeFileSync(path.join(host.pathsFor('bot-a').root, 'memory-settings.json'), JSON.stringify({
+          schema: 1, botId: 'bot-a', autoRetain: false,
+        }))
+      }
+      return 'routine done'
+    },
+  })
+  const paths = writeRoutines(host, 'bot-a', [routine()])
+  writeFileSync(path.join(paths.root, 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: true,
+  }))
+  const enqueued = host.enqueueDueRoutines()
+  assert.equal(enqueued.length, 1)
+  await host.processNext()
+  assert.equal(calls.length, 1)
+  const stored = JSON.parse(readFileSync(path.join(paths.routineResults, `${enqueued[0].taskId}.json`), 'utf8'))
+  assert.equal(stored.notices, undefined)
+})
+
+check('routine retention notices with many long filenames stay importable', async () => {
+  let calls = 0
+  const { host } = setup({
+    agent: async () => {
+      calls += 1
+      if (calls === 1) return 'routine done'
+      const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+      mkdirSync(memoryDir, { recursive: true })
+      for (let index = 0; index < 12; index += 1) {
+        const name = `n${String(index).padStart(2, '0')}-${'x'.repeat(180)}.md`
+        writeFileSync(path.join(memoryDir, name), 'token sk-abcdefgh12345678')
+      }
+      return 'No memory changes.'
+    },
+  })
+  const paths = writeRoutines(host, 'bot-a', [routine()])
+  writeFileSync(path.join(paths.root, 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: true,
+  }))
+  const enqueued = host.enqueueDueRoutines()
+  await host.processNext()
+  assert.equal(calls, 2)
+  const filename = `${enqueued[0].taskId}.json`
+  const stored = JSON.parse(readFileSync(path.join(paths.routineResults, filename), 'utf8'))
+  const validated = validateRoutineResult(stored, { botId: 'bot-a', filename })
+  assert.equal(validated.notices.length, 1)
+  assert.equal(validated.notices[0].code, 'memory-retained')
+  assert.ok(Buffer.byteLength(JSON.stringify(validated.notices[0].data), 'utf8') <= 1024)
+  assert.ok(validated.notices[0].data.files.length >= 1)
+  assert.ok(Buffer.byteLength(validated.notices[0].data.redacted ? JSON.stringify(validated.notices[0].data.redacted) : '', 'utf8') > 2)
 })
 
 check('a corrupt or absent mirrored memory setting leaves routines without retain', async () => {

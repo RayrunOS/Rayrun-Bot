@@ -49,6 +49,37 @@ function extractCatalog(source, name) {
   throw new Error(`unterminated ${name} catalog`)
 }
 
+
+function extractClientFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`)
+  assert.notEqual(start, -1, `missing ${name}`)
+  const signatureEnd = source.indexOf(') {', start)
+  assert.notEqual(signatureEnd, -1, `missing body for ${name}`)
+  const body = signatureEnd + 2
+  let depth = 0
+  let quote = null
+  let escaped = false
+  for (let index = body; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote !== null) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === quote) quote = null
+      continue
+    }
+    if (char === '"' || char === "'" || char === '`') {
+      quote = char
+      continue
+    }
+    if (char === '{') depth += 1
+    else if (char === '}') {
+      depth -= 1
+      if (depth === 0) return source.slice(start, index + 1)
+    }
+  }
+  throw new Error(`unterminated ${name}`)
+}
+
 const embeddedEn = extractCatalog(client, 'EN')
 const embeddedZh = extractCatalog(client, 'ZH')
 assert.deepEqual(embeddedEn, en, 'client EN catalog drifted from locale/en.json')
@@ -120,6 +151,8 @@ const required = [
   'notice.teammateUpdateUnavailable',
   'notice.memoryRetained',
   'notice.memoryRetainedNone',
+  'notice.memoryRetainedRedacted',
+  'notice.memoryRetainedRedactionFailed',
   'notice.memoryRetainFailed',
   'chat.simulatedReply',
   'chat.simulatedSnippet',
@@ -509,6 +542,23 @@ assert.match(client, /hostRpc\('memory\.settings\.update'/)
 assert.match(client, /hostRpc\('memory\.refreshPages'/)
 assert.match(client, /notice\?\.code === 'memory-retained'/)
 assert.match(client, /notice\?\.code === 'memory-retain-failed'/)
+const translate = (key, vars = {}) => {
+  const template = key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), en)
+  return String(template ?? key).replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? ''))
+}
+const noticeText = new Function('t', `${extractClientFunction(client, 'noticeText')}\nreturn noticeText`)(translate)
+const retainedNotice = noticeText(translate, {
+  code: 'memory-retained',
+  data: {
+    files: ['memory/new.md'],
+    redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
+    redactionFailed: [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }],
+  },
+})
+assert.match(retainedNotice, /Sensitive content redacted in: memory\/new\.md/)
+assert.match(retainedNotice, /Could not redact sensitive content in: memory\/bad\.md/)
+assert.match(client, /notice\.memoryRetainedRedacted/)
+assert.match(client, /notice\.memoryRetainedRedactionFailed/)
 assert.match(client, /memory\.deleteConfirm/)
 assert.match(client, /memory\.autoRetainUnsupported/)
 assert.match(client, /memory\.refreshPagesConfirm/)

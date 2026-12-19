@@ -394,6 +394,8 @@ window.__ModuleLoader__.load({
     "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}",
     "memoryRetained": "Memory updated: {files}",
     "memoryRetainedNone": "Memory reviewed; no changes.",
+    "memoryRetainedRedacted": "Sensitive content redacted in: {files}",
+    "memoryRetainedRedactionFailed": "Could not redact sensitive content in: {files}",
     "memoryRetainFailed": "Auto memory failed: {message}"
   },
   "composer": {
@@ -1081,6 +1083,8 @@ window.__ModuleLoader__.load({
     "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}",
     "memoryRetained": "记忆已更新：{files}",
     "memoryRetainedNone": "已检查记忆，没有变更。",
+    "memoryRetainedRedacted": "已脱敏敏感内容的文件：{files}",
+    "memoryRetainedRedactionFailed": "无法脱敏敏感内容的文件：{files}",
     "memoryRetainFailed": "自动记忆失败：{message}"
   },
   "composer": {
@@ -2226,9 +2230,23 @@ window.__ModuleLoader__.load({
         const files = Array.isArray(data.files)
           ? data.files.filter((item) => typeof item === 'string' && item !== '')
           : []
-        return files.length === 0
+        const namesOf = (list) => (Array.isArray(list)
+          ? list
+            .map((item) => (typeof item?.file === 'string' && item.file !== '' ? item.file : ''))
+            .filter(Boolean)
+          : [])
+        const redacted = namesOf(data.redacted)
+        const redactionFailed = namesOf(data.redactionFailed)
+        let text = files.length === 0
           ? t('notice.memoryRetainedNone')
           : t('notice.memoryRetained', { files: files.slice(0, 5).join(', ') })
+        if (redacted.length > 0) {
+          text += ` ${t('notice.memoryRetainedRedacted', { files: redacted.slice(0, 5).join(', ') })}`
+        }
+        if (redactionFailed.length > 0) {
+          text += ` ${t('notice.memoryRetainedRedactionFailed', { files: redactionFailed.slice(0, 5).join(', ') })}`
+        }
+        return text
       }
       if (notice?.code === 'memory-retain-failed') {
         return t('notice.memoryRetainFailed', { message: String(data.message ?? '') })

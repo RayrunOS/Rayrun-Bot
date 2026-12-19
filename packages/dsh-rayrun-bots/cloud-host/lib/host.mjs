@@ -19,8 +19,8 @@ import path from 'node:path'
 import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
 import { appendMemoryRecall, RECALL_UNAVAILABLE, recallMemory } from './memory-recall.mjs'
 import {
-  applyRetainSupersedes, buildRetainPrompt, combineUsage, diffMemorySnapshots, MAX_NOTICE_FILES,
-  redactChangedMemory, snapshotMemory,
+  applyRetainSupersedes, buildRetainedNoticeData, buildRetainPrompt, combineUsage, diffMemorySnapshots,
+  MAX_NOTICE_FILES, redactChangedMemory, snapshotMemory,
 } from './memory-retain.mjs'
 import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
@@ -1192,9 +1192,8 @@ export function createCloudHost(options = {}) {
       }
       const delegationDisabled = Number.isInteger(task.delegation?.overLimit)
         && task.delegation.overLimit > DELEGATION_MAX_WORKERS
-      const retain = task.retain === true
-        && (task.origin !== 'routine' || readMirroredAutoRetain(botId) === true)
-      const memoryDir = retain ? path.join(pathsFor(botId).root, 'memory') : null
+      const maybeRetain = task.retain === true
+      const memoryDir = maybeRetain ? path.join(pathsFor(botId).root, 'memory') : null
       const memoryBefore = memoryDir === null ? null : snapshotMemory(memoryDir)
       const result = task.delegation === undefined || delegationDisabled
         ? await runTurn(botId, task, {
@@ -1207,7 +1206,9 @@ export function createCloudHost(options = {}) {
       const reply = result.reply
       let usage = result.usage
       const notices = []
-      if (memoryDir !== null) {
+      const retain = memoryDir !== null
+        && (task.origin !== 'routine' || readMirroredAutoRetain(botId) === true)
+      if (retain) {
         try {
           const retained = await runTurn(botId, task, {
             prompt: buildRetainPrompt(botId),
@@ -1218,10 +1219,6 @@ export function createCloudHost(options = {}) {
           usage = combineUsage(usage, retained.usage)
           const changed = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
           const files = changed.slice(0, MAX_NOTICE_FILES)
-          const redaction = redactChangedMemory({ memoryDir, changed })
-          for (const item of redaction.redacted) {
-            log('memory-redacted', { botId, taskId: task.id, file: item.file, kinds: item.kinds })
-          }
           const supersedes = applyRetainSupersedes({ memoryDir, changed })
           for (const item of supersedes.superseded) {
             log('memory-superseded', { botId, taskId: task.id, name: item.name, supersededBy: item.supersededBy })
@@ -1234,15 +1231,31 @@ export function createCloudHost(options = {}) {
               message: String(failure.reason ?? 'invalid').slice(0, 200),
             })
           }
-          const redacted = redaction.redacted.slice(0, MAX_NOTICE_FILES)
-          notices.push({
-            code: 'memory-retained',
-            data: {
-              files,
-              ...(redacted.length === 0 ? {} : { redacted }),
-            },
+          const redaction = redactChangedMemory({ memoryDir, changed })
+          for (const item of redaction.redacted) {
+            log('memory-redacted', { botId, taskId: task.id, file: item.file, kinds: item.kinds })
+          }
+          for (const failure of redaction.failed) {
+            log('memory-redaction-failed', {
+              botId,
+              taskId: task.id,
+              file: failure.file,
+              message: String(failure.reason ?? 'invalid').slice(0, 200),
+            })
+          }
+          const data = buildRetainedNoticeData({
+            files,
+            redacted: redaction.redacted,
+            redactionFailed: redaction.failed,
           })
-          log('memory-retained', { botId, taskId: task.id, files: files.length })
+          notices.push({ code: 'memory-retained', data })
+          log('memory-retained', {
+            botId,
+            taskId: task.id,
+            files: files.length,
+            redacted: redaction.redacted.length,
+            redactionFailed: redaction.failed.length,
+          })
         } catch (error) {
           const message = redact(error?.message ?? 'memory retention failed').slice(0, 300)
           notices.push({ code: 'memory-retain-failed', data: { message } })

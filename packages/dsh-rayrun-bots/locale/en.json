@@ -356,6 +356,8 @@
     "delegationMirrorFailed": "The task for {name} finished, but its chat mirror could not be saved: {message}",
     "memoryRetained": "Memory updated: {files}",
     "memoryRetainedNone": "Memory reviewed; no changes.",
+    "memoryRetainedRedacted": "Sensitive content redacted in: {files}",
+    "memoryRetainedRedactionFailed": "Could not redact sensitive content in: {files}",
     "memoryRetainFailed": "Auto memory failed: {message}"
   },
   "composer": {

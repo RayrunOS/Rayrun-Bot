@@ -6,11 +6,16 @@
  * or write `.meta/` itself. After the turn the host redacts secrets/PII in
  * changed files and applies `supersededBy` sidecars for new notes whose
  * frontmatter declares `supersedes`, using the same rules as `memory.supersede`.
+ * Supersedes is applied before redaction so token-like filenames still resolve.
  * Snapshots compare file signatures so the host can report what changed in a
  * chat notice without reading or storing note bodies.
  */
 import { randomUUID } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { Buffer } from 'node:buffer'
+import {
+  chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import {
   isMemoryEffective, mergeMemoryMetadata, parseMemoryFrontmatter, parseMemorySidecar,
@@ -19,6 +24,7 @@ import { scanMemoryText } from './memory-defense.mjs'
 
 const BOT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const MAX_NOTICE_FILES = 10
+export const MAX_NOTICE_DATA_BYTES = 1024
 const NOTE_MAX_BYTES = 10 * 1024 * 1024
 const SIDECAR_MAX_BYTES = 64 * 1024
 const META_DIRECTORY = '.meta'
@@ -67,6 +73,7 @@ export function snapshotMemory(memoryDir) {
   for (const [prefix, directory] of roots) {
     let entries
     try {
+      if (!isPlainDirectory(directory)) continue
       entries = readdirSync(directory, { withFileTypes: true })
     } catch {
       continue
@@ -139,6 +146,37 @@ function isRegularFile(file) {
   }
 }
 
+function isPlainDirectory(directory) {
+  try {
+    return lstatSync(directory).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+function canonicalMemoryRoot(memoryDir) {
+  if (typeof memoryDir !== 'string' || memoryDir === '') return null
+  const resolved = path.resolve(memoryDir)
+  try {
+    const info = lstatSync(resolved)
+    if (!info.isDirectory()) return null
+    return realpathSync(resolved)
+  } catch {
+    return null
+  }
+}
+
+function isCanonicalSubdirectory(root, directory) {
+  if (directory !== root && directory !== path.join(root, 'pages')) return false
+  try {
+    const info = lstatSync(directory)
+    if (!info.isDirectory()) return false
+    return realpathSync(directory) === directory
+  } catch {
+    return false
+  }
+}
+
 function readRegularText(file, maxBytes) {
   let info
   try {
@@ -148,14 +186,25 @@ function readRegularText(file, maxBytes) {
   }
   if (!info.isFile() || info.size > maxBytes) return { invalid: true }
   try {
-    return { text: readFileSync(file, 'utf8') }
+    const bytes = readFileSync(file)
+    const text = bytes.toString('utf8')
+    if (!Buffer.from(text, 'utf8').equals(bytes)) return { invalid: true, invalidUtf8: true }
+    return { text, mode: info.mode & 0o777 }
   } catch {
     return { invalid: true }
   }
 }
 
-function readSidecar(memoryDir, name) {
-  const file = path.join(memoryDir, META_DIRECTORY, `${name}.json`)
+function readSidecar(root, name) {
+  const directory = path.join(root, META_DIRECTORY)
+  try {
+    const info = lstatSync(directory)
+    if (!info.isDirectory() || realpathSync(directory) !== directory) return { invalid: true }
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { sidecar: {} }
+    return { invalid: true }
+  }
+  const file = path.join(directory, `${name}.json`)
   const read = readRegularText(file, SIDECAR_MAX_BYTES)
   if (read.missing) return { sidecar: {} }
   if (read.invalid) return { invalid: true }
@@ -170,6 +219,7 @@ function writeTextAtomic(file, text, mode = 0o600) {
   const temp = path.join(directory, `.${path.basename(file)}.${randomUUID()}.tmp`)
   try {
     writeFileSync(temp, text, { mode })
+    chmodSync(temp, mode)
     renameSync(temp, file)
   } catch (error) {
     try { unlinkSync(temp) } catch { /* best effort */ }
@@ -178,10 +228,66 @@ function writeTextAtomic(file, text, mode = 0o600) {
 }
 
 function writeSidecarAtomic(memoryDir, name, sidecar) {
-  const directory = path.join(memoryDir, META_DIRECTORY)
-  mkdirSync(directory, { recursive: true })
+  const root = canonicalMemoryRoot(memoryDir)
+  if (root === null) throw new Error('memory directory is invalid')
+  const directory = path.join(root, META_DIRECTORY)
+  let info
+  try {
+    info = lstatSync(directory)
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+    mkdirSync(directory)
+    info = lstatSync(directory)
+  }
+  if (!info.isDirectory() || realpathSync(directory) !== directory) {
+    throw new Error('metadata directory is invalid')
+  }
   const target = path.join(directory, `${name}.json`)
-  writeTextAtomic(target, `${JSON.stringify(sidecar, null, 2)}\n`)
+  let mode = 0o600
+  try {
+    const existing = lstatSync(target)
+    if (!existing.isFile()) throw new Error('metadata target is invalid')
+    mode = existing.mode & 0o777
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+  writeTextAtomic(target, `${JSON.stringify(sidecar, null, 2)}\n`, mode)
+}
+
+function scanNoteText(text) {
+  const match = /^\uFEFF?---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/.exec(text)
+  if (match === null) return scanMemoryText(text)
+  const block = match[0]
+  const protectedValues = []
+  const masked = block.replace(
+    /^([ \t]*(?:supersedes|supersededBy)[ \t]*:[ \t]*)([^\r\n]+)(?=[ \t]*\r?$)/gm,
+    (_, prefix, value) => {
+      const key = `__rb_link_${protectedValues.length}__`
+      protectedValues.push({ key, value })
+      return `${prefix}${key}`
+    },
+  )
+  const scan = scanMemoryText(masked + text.slice(block.length))
+  let redacted = scan.redacted
+  for (const item of protectedValues) redacted = redacted.replace(item.key, () => item.value)
+  return { flagged: scan.flagged, kinds: scan.kinds, redacted }
+}
+
+/** Build notice data that fits the local 1 KiB per-notice routine limit. */
+export function buildRetainedNoticeData({ files = [], redacted = [], redactionFailed = [] } = {}) {
+  const data = {}
+  const add = (key, value) => {
+    const next = { ...data, [key]: [...(data[key] ?? []), value] }
+    if (Buffer.byteLength(JSON.stringify(next), 'utf8') <= MAX_NOTICE_DATA_BYTES) data[key] = next[key]
+  }
+  if (files.length > 0) add('files', files[0])
+  const paired = Math.min(MAX_NOTICE_FILES, Math.max(redactionFailed.length, redacted.length))
+  for (let index = 0; index < paired; index += 1) {
+    if (index < redactionFailed.length) add('redactionFailed', redactionFailed[index])
+    if (index < redacted.length) add('redacted', redacted[index])
+  }
+  for (const file of files.slice(1, MAX_NOTICE_FILES)) add('files', file)
+  return data
 }
 
 function changedFilePath(memoryDir, entry) {
@@ -189,12 +295,12 @@ function changedFilePath(memoryDir, entry) {
   const relative = entry.slice('memory/'.length)
   if (!relative.includes('/')) {
     const name = memoryFileName(relative)
-    return name === null ? null : { name, file: path.join(memoryDir, name) }
+    return name === null ? null : { name, page: false, file: path.join(memoryDir, name) }
   }
   const parts = relative.split('/')
   if (parts.length !== 2 || parts[0] !== 'pages') return null
   const name = memoryFileName(parts[1])
-  return name === null ? null : { name, file: path.join(memoryDir, 'pages', name) }
+  return name === null ? null : { name, page: true, file: path.join(memoryDir, 'pages', name) }
 }
 
 /**
@@ -206,22 +312,40 @@ export function redactChangedMemory({ memoryDir, changed = [] } = {}) {
   if (typeof memoryDir !== 'string' || memoryDir === '' || !Array.isArray(changed)) {
     return { redacted: [], failed: [] }
   }
+  const root = canonicalMemoryRoot(memoryDir)
   const redacted = []
   const failed = []
   const seen = new Set()
   for (const entry of changed) {
-    const resolved = changedFilePath(memoryDir, entry)
+    const resolved = changedFilePath(root ?? memoryDir, entry)
     if (resolved === null || seen.has(resolved.file)) continue
     seen.add(resolved.file)
-    const read = readRegularText(resolved.file, NOTE_MAX_BYTES)
-    if (read.missing || read.invalid) {
-      failed.push({ file: entry, reason: 'file is missing or invalid' })
+    if (root === null) {
+      failed.push({ file: entry, reason: 'memory directory is invalid' })
       continue
     }
-    const scan = scanMemoryText(read.text)
+    const parent = path.dirname(resolved.file)
+    if (!isCanonicalSubdirectory(root, parent)) {
+      failed.push({ file: entry, reason: 'parent directory is invalid' })
+      continue
+    }
+    const read = readRegularText(resolved.file, NOTE_MAX_BYTES)
+    if (read.missing) continue
+    if (read.invalid) {
+      failed.push({
+        file: entry,
+        reason: read.invalidUtf8 ? 'file is not valid UTF-8' : 'file is invalid',
+      })
+      continue
+    }
+    const scan = resolved.page ? scanMemoryText(read.text) : scanNoteText(read.text)
     if (!scan.flagged || scan.redacted === read.text) continue
+    if (!isCanonicalSubdirectory(root, parent)) {
+      failed.push({ file: entry, reason: 'parent directory is invalid' })
+      continue
+    }
     try {
-      writeTextAtomic(resolved.file, scan.redacted)
+      writeTextAtomic(resolved.file, scan.redacted, read.mode ?? 0o600)
     } catch {
       failed.push({ file: entry, reason: 'redaction write failed' })
       continue
@@ -245,6 +369,7 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
     return { superseded: [], failed: [] }
   }
   const clock = now instanceof Date ? now.getTime() : Number(now)
+  const root = canonicalMemoryRoot(memoryDir)
   const superseded = []
   const failed = []
   const seen = new Set()
@@ -255,7 +380,11 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
     const noteName = memoryFileName(relative)
     if (noteName === null || seen.has(noteName)) continue
     seen.add(noteName)
-    const noteRead = readRegularText(path.join(memoryDir, noteName), NOTE_MAX_BYTES)
+    if (root === null) {
+      failed.push({ file: noteName, reason: 'memory directory is invalid' })
+      continue
+    }
+    const noteRead = readRegularText(path.join(root, noteName), NOTE_MAX_BYTES)
     if (noteRead.missing || noteRead.invalid) {
       failed.push({ file: noteName, reason: 'note is missing or invalid' })
       continue
@@ -268,7 +397,7 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
       failed.push({ file: noteName, target: targetValue, reason: 'supersedes target is invalid' })
       continue
     }
-    const noteSidecar = readSidecar(memoryDir, noteName)
+    const noteSidecar = readSidecar(root, noteName)
     if (noteSidecar.invalid) {
       failed.push({ file: noteName, reason: 'replacement metadata is invalid' })
       continue
@@ -278,17 +407,22 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
       failed.push({ file: noteName, target, reason: 'replacement note is not active' })
       continue
     }
-    if (!isRegularFile(path.join(memoryDir, target))) {
+    if (!isRegularFile(path.join(root, target))) {
       failed.push({ file: noteName, target, reason: 'supersedes target does not exist' })
       continue
     }
-    const targetSidecar = readSidecar(memoryDir, target)
+    const targetSidecar = readSidecar(root, target)
     if (targetSidecar.invalid) {
       failed.push({ file: noteName, target, reason: 'target metadata is invalid' })
       continue
     }
+    const existingSupersededBy = targetSidecar.sidecar.supersededBy
+    if (typeof existingSupersededBy === 'string' && existingSupersededBy !== noteName) {
+      failed.push({ file: noteName, target, reason: 'target is already superseded' })
+      continue
+    }
     try {
-      writeSidecarAtomic(memoryDir, target, { ...targetSidecar.sidecar, supersededBy: noteName })
+      writeSidecarAtomic(root, target, { ...targetSidecar.sidecar, supersededBy: noteName })
     } catch {
       failed.push({ file: noteName, target, reason: 'metadata write failed' })
       continue

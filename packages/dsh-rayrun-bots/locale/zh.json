@@ -356,6 +356,8 @@
     "delegationMirrorFailed": "给 {name} 的任务已完成，但聊天镜像保存失败：{message}",
     "memoryRetained": "记忆已更新：{files}",
     "memoryRetainedNone": "已检查记忆，没有变更。",
+    "memoryRetainedRedacted": "已脱敏敏感内容的文件：{files}",
+    "memoryRetainedRedactionFailed": "无法脱敏敏感内容的文件：{files}",
     "memoryRetainFailed": "自动记忆失败：{message}"
   },
   "composer": {
