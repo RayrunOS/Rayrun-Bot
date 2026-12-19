@@ -46,7 +46,7 @@
 - `apps/rayrun-bot-desktop/` — 第二种交付物：ADR-024 普通人版原生壳（Electron；当前为便携 spike + `installer/` 下的 NSIS/签名/打包原型 + `update/` 消费者与只读检查原型，签名安装器与真实更新源待做）。不属于插件 npm 包，不改变插件的零依赖。
 - `tools/update-poc/` — 更新内核原型（签名 manifest、校验、暂存、原子切换、回滚）与 `release.mjs` 单文件发行 manifest CLI；不进入插件运行时，也不进 npm 包。
 - `tools/ui-smoke/` — 零依赖 CDP UI smoke（attach 到现有 Electron/Chromium 调试端口）与 CI launcher 契约测试；`run.mjs` 不进 `npm test`、npm 包，也不启动浏览器。
-- `tools/bot-eval/` — fake-layer bot eval runner（suite 校验、artifact 检查、report 形状）；不调用真实模型/云，不是能力声明。
+- `tools/bot-eval/` — fake-layer bot eval runner（suite 校验、artifact 检查、report 形状）与手动实时记忆评测脚本 `live-memory.mjs`（真实模型 + 专用 Rayrun 机，`--confirm-live`，不进 CI）；不进入插件运行时或 npm 包，不是能力声明。
 - `evals/suites/` — fake-layer bot eval suites；不进入插件运行时或 npm 包。
 - `tools/rayrun-deploy/` — CI 部署 helper（`fetch-url.mjs`）与部署契约测试；不进入插件运行时，也不进 npm 包。
 - `tools/npm-publish/` — `publish.yml` 用的 dist-tag helper；不进入插件运行时，也不进 npm 包。
@@ -278,6 +278,7 @@ node tools/ui-smoke/test/workflow.mjs
 | `node tools/check-docs/test/links.mjs` | 所有 Markdown 相对链接可解析（不联网） |
 | `node tools/bot-eval/test/runner.mjs` | fake-layer bot eval runner 自测：suite 校验、artifact 检查、路径逃逸拒绝 |
 | `node tools/bot-eval/run.mjs --suite file-ops-v1` | fake suite 运行（不调用模型/云，不是能力声明） |
+| `node tools/bot-eval/live-memory.mjs --confirm-live --machine <name> --token-file <path> --runs 3` | 实时记忆评测（真实模型 + 已 Running 的 `dsh-bot@1` Rayrun 机；手动、不进 CI） |
 | `node tools/ui-smoke/run.mjs --cdp <url>` | 对现有 Electron/Chromium 调试端口跑 Bots UI smoke（非 `npm test`，不起浏览器） |
 | `node tools/ui-smoke/test/workflow.mjs` | UI smoke CI launcher 契约：真实 dsh web + headless Chrome、无 secret、token 脱敏、失败证据上传 |
 | `dsh plugin --profile web add <绝对路径>` | 从 checkout 载入 DSH profile；改 client half 后需重启 DSH |
