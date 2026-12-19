@@ -206,6 +206,7 @@ check('retention supersedes token-like filenames and reports redaction failures'
     files: ['memory/bad.md', 'memory/new.md'],
     redactionFailed: [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }],
     redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
+    supersedeFailed: [{ file: 'bad.md', reason: 'note is not valid UTF-8' }],
   })
 })
 
@@ -263,6 +264,9 @@ check('symlinked pages or metadata do not block redaction of normal notes', asyn
   const pagesOutbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm8.json'))
   assert.equal(pagesOutbox.notices[0].code, 'memory-retained')
   assert.deepEqual(pagesOutbox.notices[0].data.redacted, [{ file: 'memory/new.md', kinds: ['token'] }])
+  assert.deepEqual(pagesOutbox.notices[0].data.redactionFailed, [
+    { file: 'memory/pages/', reason: 'directory is invalid' },
+  ])
 
   let metaCalls = 0
   const { host: metaHost, root: metaRoot } = makeHost({
@@ -270,22 +274,29 @@ check('symlinked pages or metadata do not block redaction of normal notes', asyn
       metaCalls += 1
       if (metaCalls === 1) return 'meta main reply'
       const metaMemory = path.join(metaHost.pathsFor('bot-a').root, 'memory')
-      writeFileSync(path.join(metaMemory, 'note.md'), 'token sk-abcdefgh12345678')
+      writeFileSync(path.join(metaMemory, 'new.md'), [
+        '---', 'type: fact', 'supersedes: old.md', '---',
+        'token sk-abcdefgh12345678',
+      ].join('\n'))
       return 'No memory changes.'
     },
   })
   const metaMemory = path.join(metaHost.pathsFor('bot-a').root, 'memory')
   mkdirSync(metaMemory, { recursive: true })
+  writeFileSync(path.join(metaMemory, 'old.md'), 'old')
   const outsideMeta = path.join(metaRoot, 'outside-meta')
   mkdirSync(outsideMeta, { recursive: true })
   symlinkSync(outsideMeta, path.join(metaMemory, '.meta'))
   inbox(metaHost, 'bot-a', '0001.json', { id: 'm9', text: 'hello', retain: true })
   await metaHost.processNext()
   assert.equal(metaCalls, 2)
-  assert.equal(readFileSync(path.join(metaMemory, 'note.md'), 'utf8').includes('sk-abcdefgh12345678'), false)
+  assert.equal(readFileSync(path.join(metaMemory, 'new.md'), 'utf8').includes('sk-abcdefgh12345678'), false)
   const metaOutbox = readJson(path.join(metaHost.pathsFor('bot-a').outbox, 'm9.json'))
   assert.equal(metaOutbox.notices[0].code, 'memory-retained')
-  assert.deepEqual(metaOutbox.notices[0].data.redacted, [{ file: 'memory/note.md', kinds: ['token'] }])
+  assert.deepEqual(metaOutbox.notices[0].data.redacted, [{ file: 'memory/new.md', kinds: ['token'] }])
+  assert.deepEqual(metaOutbox.notices[0].data.supersedeFailed, [
+    { file: 'new.md', reason: 'replacement metadata is invalid' },
+  ])
   assert.deepEqual(readdirSync(outsideMeta), [])
 })
 

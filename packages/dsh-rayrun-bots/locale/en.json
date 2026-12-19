@@ -358,6 +358,7 @@
     "memoryRetainedNone": "Memory reviewed; no changes.",
     "memoryRetainedRedacted": "Sensitive content redacted in: {files}",
     "memoryRetainedRedactionFailed": "Could not redact sensitive content in: {files}",
+    "memoryRetainedSupersedeFailed": "Could not mark notes as superseded: {files}",
     "memoryRetainedMore": "{count} more not shown",
     "memoryRetainFailed": "Auto memory failed: {message}"
   },

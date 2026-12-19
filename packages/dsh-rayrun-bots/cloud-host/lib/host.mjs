@@ -1250,12 +1250,13 @@ export function createCloudHost(options = {}) {
             files: changed,
             redacted: redaction.redacted,
             redactionFailed: redaction.failed,
+            supersedeFailed: supersedes.failed,
           })
           notices.push({ code: 'memory-retained', data })
           log('memory-retained', {
             botId,
             taskId: task.id,
-            files: files.length,
+            files: changed.length,
             redacted: redaction.redacted.length,
             redactionFailed: redaction.failed.length,
           })

@@ -1231,7 +1231,8 @@
   结束后的开关复查；第三轮修正包括非法文件名/`supersedes` 记录、notice 截断计数、
   `memory/` 符号链接失败关闭、远端镜像校验修复与悬空符号链接删除；第四轮修正了
   `pages/`/`.meta/` 符号链接误阻断笔记脱敏的回归，并只在替代成功时豁免 `supersedes`
-  值脱敏、允许 POSIX 反斜杠文件名参与脱敏；未重新跑 live。
+  值脱敏、允许 POSIX 反斜杠文件名参与脱敏；第五轮补充替代失败/页面目录告警到
+  notice 与 UI、支持带注释的 `supersedes` 链接；未重新跑 live。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组

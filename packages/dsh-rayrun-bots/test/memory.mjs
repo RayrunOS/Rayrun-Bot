@@ -1126,6 +1126,25 @@ check('retention records invalid names, invalid supersedes and unverified links'
     assert.match(readFileSync(path.join(memoryDir, 'back\\slash.md'), 'utf8'), /\[redacted:token\]/)
   }
 
+  writeFileSync(path.join(memoryDir, 'sk-commenttarget123456.md'), 'comment target')
+  writeFileSync(path.join(memoryDir, 'commented.md'), [
+    '---', 'type: fact', 'supersedes: sk-commenttarget123456.md # keep',
+    '---', 'body sk-abcdefgh12345678',
+  ].join('\n'))
+  const commented = applyRetainSupersedes({ memoryDir, changed: ['memory/commented.md'] })
+  assert.deepEqual(commented.superseded, [
+    { name: 'sk-commenttarget123456.md', supersededBy: 'commented.md' },
+  ])
+  const commentedRedact = redactChangedMemory({
+    memoryDir,
+    changed: ['memory/commented.md'],
+    superseded: commented.superseded,
+  })
+  assert.deepEqual(commentedRedact.redacted, [{ file: 'memory/commented.md', kinds: ['token'] }])
+  const commentedText = readFileSync(path.join(memoryDir, 'commented.md'), 'utf8')
+  assert.match(commentedText, /supersedes: sk-commenttarget123456\.md # keep/)
+  assert.equal(commentedText.includes('sk-abcdefgh12345678'), false)
+
   writeFileSync(path.join(memoryDir, 'bad-utf8.md'), Buffer.from([0xff, 0xfe]))
   assert.equal(
     applyRetainSupersedes({ memoryDir, changed: ['memory/bad-utf8.md'] }).failed[0].reason,

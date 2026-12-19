@@ -358,6 +358,7 @@
     "memoryRetainedNone": "已检查记忆，没有变更。",
     "memoryRetainedRedacted": "已脱敏敏感内容的文件：{files}",
     "memoryRetainedRedactionFailed": "无法脱敏敏感内容的文件：{files}",
+    "memoryRetainedSupersedeFailed": "无法完成替代标记的笔记：{files}",
     "memoryRetainedMore": "另有 {count} 项未显示",
     "memoryRetainFailed": "自动记忆失败：{message}"
   },

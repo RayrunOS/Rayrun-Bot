@@ -396,6 +396,7 @@ window.__ModuleLoader__.load({
     "memoryRetainedNone": "Memory reviewed; no changes.",
     "memoryRetainedRedacted": "Sensitive content redacted in: {files}",
     "memoryRetainedRedactionFailed": "Could not redact sensitive content in: {files}",
+    "memoryRetainedSupersedeFailed": "Could not mark notes as superseded: {files}",
     "memoryRetainedMore": "{count} more not shown",
     "memoryRetainFailed": "Auto memory failed: {message}"
   },
@@ -1086,6 +1087,7 @@ window.__ModuleLoader__.load({
     "memoryRetainedNone": "已检查记忆，没有变更。",
     "memoryRetainedRedacted": "已脱敏敏感内容的文件：{files}",
     "memoryRetainedRedactionFailed": "无法脱敏敏感内容的文件：{files}",
+    "memoryRetainedSupersedeFailed": "无法完成替代标记的笔记：{files}",
     "memoryRetainedMore": "另有 {count} 项未显示",
     "memoryRetainFailed": "自动记忆失败：{message}"
   },
@@ -2239,6 +2241,7 @@ window.__ModuleLoader__.load({
           : [])
         const redacted = namesOf(data.redacted)
         const redactionFailed = namesOf(data.redactionFailed)
+        const supersedeFailed = namesOf(data.supersedeFailed)
         const moreSuffix = (list, extra) => {
           const omitted = Math.max(0, list.length - 5) + (Number.isSafeInteger(extra) && extra > 0 ? extra : 0)
           return omitted > 0 ? ` (${t('notice.memoryRetainedMore', { count: omitted })})` : ''
@@ -2251,6 +2254,9 @@ window.__ModuleLoader__.load({
         }
         if (redactionFailed.length > 0) {
           text += ` ${t('notice.memoryRetainedRedactionFailed', { files: redactionFailed.slice(0, 5).join(', ') })}${moreSuffix(redactionFailed, data.redactionFailedMore)}`
+        }
+        if (supersedeFailed.length > 0) {
+          text += ` ${t('notice.memoryRetainedSupersedeFailed', { files: supersedeFailed.slice(0, 5).join(', ') })}${moreSuffix(supersedeFailed, data.supersedeFailedMore)}`
         }
         return text
       }

@@ -261,8 +261,25 @@ function writeSidecarAtomic(memoryDir, name, sidecar) {
   writeTextAtomic(target, `${JSON.stringify(sidecar, null, 2)}\n`, mode)
 }
 
+function stripLinkComment(value) {
+  let quote = ''
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index]
+    if (quote !== '') {
+      if (char === quote) quote = ''
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === '#' && (index === 0 || /\s/.test(value[index - 1]))) return value.slice(0, index)
+  }
+  return value
+}
+
 function unquotedLink(value) {
-  const text = value.trim()
+  const text = stripLinkComment(value).trim()
   if (text.length >= 2 && ((text.startsWith('"') && text.endsWith('"'))
     || (text.startsWith("'") && text.endsWith("'")))) {
     return text.slice(1, -1).trim()
@@ -304,7 +321,7 @@ function hasSupersedesKey(text) {
   return false
 }
 
-/** True when the memory root or a retention subdirectory exists but is not a real directory. */
+/** True when the memory root exists but is not a real directory. */
 export function memoryDirectoryInvalid(memoryDir) {
   if (typeof memoryDir !== 'string' || memoryDir === '') return true
   try {
@@ -315,7 +332,9 @@ export function memoryDirectoryInvalid(memoryDir) {
 }
 
 /** Build notice data that fits the local 1 KiB per-notice routine limit. */
-export function buildRetainedNoticeData({ files = [], redacted = [], redactionFailed = [] } = {}) {
+export function buildRetainedNoticeData({
+  files = [], redacted = [], redactionFailed = [], supersedeFailed = [],
+} = {}) {
   const data = {}
   const budget = MAX_NOTICE_DATA_BYTES - 64
   const add = (key, value) => {
@@ -323,16 +342,21 @@ export function buildRetainedNoticeData({ files = [], redacted = [], redactionFa
     if (Buffer.byteLength(JSON.stringify(next), 'utf8') <= budget) data[key] = next[key]
   }
   if (files.length > 0) add('files', files[0])
-  const paired = Math.min(MAX_NOTICE_FILES, Math.max(redactionFailed.length, redacted.length))
+  const paired = Math.min(
+    MAX_NOTICE_FILES,
+    Math.max(redactionFailed.length, redacted.length, supersedeFailed.length),
+  )
   for (let index = 0; index < paired; index += 1) {
     if (index < redactionFailed.length) add('redactionFailed', redactionFailed[index])
     if (index < redacted.length) add('redacted', redacted[index])
+    if (index < supersedeFailed.length) add('supersedeFailed', supersedeFailed[index])
   }
   for (const file of files.slice(1, MAX_NOTICE_FILES)) add('files', file)
   const omitted = [
     ['filesMore', files.length - (data.files?.length ?? 0)],
     ['redactedMore', redacted.length - (data.redacted?.length ?? 0)],
     ['redactionFailedMore', redactionFailed.length - (data.redactionFailed?.length ?? 0)],
+    ['supersedeFailedMore', supersedeFailed.length - (data.supersedeFailed?.length ?? 0)],
   ]
   for (const [key, count] of omitted) {
     if (count > 0) data[key] = count
@@ -415,6 +439,15 @@ export function redactChangedMemory({ memoryDir, changed = [], superseded = [] }
       continue
     }
     redacted.push({ file: entry, kinds: scan.kinds })
+  }
+  if (root !== null) {
+    try {
+      if (!lstatSync(path.join(root, 'pages')).isDirectory()) {
+        failed.push({ file: 'memory/pages/', reason: 'directory is invalid' })
+      }
+    } catch (error) {
+      if (error?.code !== 'ENOENT') failed.push({ file: 'memory/pages/', reason: 'directory is invalid' })
+    }
   }
   return { redacted, failed }
 }

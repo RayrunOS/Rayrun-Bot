@@ -99,9 +99,8 @@ retain 回合结束后由 host **先**读取变更新笔记 frontmatter 的 `sup
 `memory.supersede` 规则给旧笔记合并写 `supersededBy` sidecar（替换笔记须生效、目标
 须存在且非自身、sidecar 合法；目标已有不同 `supersededBy` 时不覆盖）；再做
 secrets/PII 扫描并原地脱敏变更 note/page，保留原文件权限位，非法 UTF-8 不改写并进入
-`redactionFailed`；note frontmatter 的 `supersedes`/`supersededBy` 文件名引用不参与
-脱敏；`memory-redaction-failed` 日志与 notice/UI 的 `redacted`/`redactionFailed`
-提示脱敏结果。云 host 写 sidecar/脱敏前拒绝符号链接的 memory/pages/.meta 目录和
+`redactionFailed`；`memory-redaction-failed` 日志与 notice/UI 的 `redacted`/
+`redactionFailed` 提示脱敏结果（`supersedes` 豁免的后续口径见第三轮及以后记录）。云 host 写 sidecar/脱敏前拒绝符号链接的 memory/pages/.meta 目录和
 符号链接文件。`memory-retained` notice data 由 host 限制在 1 KiB（1024 UTF-8 字节），
 避免长文件名列表让本地 routine 结果校验失败。云端 routine 在入队、执行前及主 routine
 回合结束后都重新校验严格镜像设置（只允许 `schema`/`botId`/`autoRetain`，额外字段
@@ -121,7 +120,7 @@ expire/supersede 同样只在客户端 UI 二次确认；主回复等待隐藏 r
 review 修正后未重新跑真实云电脑 E2E，原始输出与截图留在 `/tmp`（临时文件，不入库）。
 验证：`memory` 37/37、`cloud-host` 20/20、`cloud-host-routines` 14/14、
 `cloud-routine-bridge` 10/10、`routine-results` 7/7、`host-projection` 6/6、
-`rpc-contract` 55/55、`locale-audit` 606 keys、`client-contract`。
+`rpc-contract` 55/55、`locale-audit` 607 keys、`client-contract`。
 
 2026-12-19 Memory 阶段 3 第三轮评审修正（仅 Node 单测/集成，未重新跑 live）：
 文件名超过 200 字符的变更文件记入 `redactionFailed`/`supersedes` 失败日志，不再静默
@@ -134,7 +133,7 @@ review 修正后未重新跑真实云电脑 E2E，原始输出与截图留在 `/
 tombstone 仍做 canonical 校验）。第三轮把 `pages/`/`.meta/` 符号链接也当成整体
 失败，该回归在第四轮修正。验证：`memory` 37/37、`cloud-host` 20/20、
 `cloud-host-routines` 14/14、`cloud-routine-bridge` 10/10、`routine-results` 7/7、
-`host-projection` 6/6、`rpc-contract` 55/55、`locale-audit` 606 keys、
+`host-projection` 6/6、`rpc-contract` 55/55、`locale-audit` 607 keys、
 `client-contract`、全量 `npm test` 58/58。
 
 2026-12-19 Memory 阶段 3 第四轮评审修正（仅 Node 单测/集成）：修正 `memory/` 目录
@@ -145,9 +144,20 @@ sidecar 按笔记失败关闭）；`supersedes` 值的脱敏豁免改为只来�
 POSIX 上参与脱敏；错误文案改为 `retention output was not processed`。验证：
 `memory` 37/37、`cloud-host` 20/20、`cloud-host-routines` 14/14、
 `cloud-routine-bridge` 10/10、`routine-results` 7/7、`host-projection` 6/6、
-`rpc-contract` 55/55、`locale-audit` 606 keys、`client-contract`、全量 `npm test`
+`rpc-contract` 55/55、`locale-audit` 607 keys、`client-contract`、全量 `npm test`
 58/58。仍保留：脱敏对邮箱有损、关闭后镜像同步可滞后、`realpath`/文件操作存在
 TOCTOU、线上证据不入库。
+
+2026-12-19 Memory 阶段 3 第五轮评审修正（仅 Node 单测/集成）：`.meta/` 符号链接
+导致的替代失败现在进入 `memory-retained` notice 的 `supersedeFailed` 并在 UI 显示，
+不再只有日志；`pages/` 符号链接在 `redactionFailed` 中提示 `memory/pages/`；成功
+替代的 `supersedes` 行尾 `#` 注释按解析器规则剥离后仍免于脱敏；`memory-retained`
+日志的 `files` 计数改为全部变更文件数。验证：`memory` 37/37、`cloud-host` 20/20、
+`cloud-host-routines` 14/14、`cloud-routine-bridge` 10/10、`routine-results` 7/7、
+`host-projection` 6/6、`rpc-contract` 55/55、`locale-audit` 607 keys、
+`client-contract`、全量 `npm test` 58/58。仍保留：缓存命中的例行同步多一次下载、
+关闭后镜像同步可滞后、`realpath`/叶节点删除依赖 GNU `rm` 并存在 TOCTOU、带引号的
+`supersedes` 键不识别、线上证据不入库。
 
 2026-11-27 首次运行分段计时约 **1m55s–3m03s**（插件安装 61–128s 是主要变量）；
 2026-11-28 零机器账号 + 页面建机的单一连续计时为 **30.8s**，npm 产物
@@ -248,7 +258,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
     验证：`cloud-routine-bridge` 10/10、`cloud-host-routines` 14/14、
     `routine-results` 7/7、`memory` 37/37、`cloud-host` 20/20、`cloud-host-runtime`
     34/34、`session-runtime` 32/32、`rpc-contract` 55/55、`client-contract`、
-    `locale-audit` 606 keys、`host-projection` 6/6、全量 `npm test` 58/58。
+    `locale-audit` 607 keys、`host-projection` 6/6、全量 `npm test` 58/58。
   - 限制：自动 retain 支持 cloudHost 的 chat 与 routine 回合（routine 通过镜像的
     `memory-settings.json` 在 `enqueueDueRoutines` 与执行前重新读取开关）；关闭开关后
     云端镜像同步是异步尽力而为，机器停止或页面关闭时可能保留旧值直到下一次成功同步；
@@ -271,7 +281,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   - 验证：`memory` 37/37、`cloud-host` 20/20、`cloud-host-routines` 14/14、
     `cloud-routine-bridge` 10/10、`routine-results` 7/7、`cloud-host-runtime` 34/34、
     `session-runtime` 32/32、`rpc-contract` 55/55、`rpc-actions` 42 actions、
-    `library` 7/7、`host-projection` 6/6、`client-contract`、`locale-audit` 606 keys、
+    `library` 7/7、`host-projection` 6/6、`client-contract`、`locale-audit` 607 keys、
     `package-contents` 55 files、全量 `npm test` 58/58。
 - 记忆召回真实云电脑 E2E 与可重复实时评测（2026-12-19，本机 DSH `0.2.2-rc.5` +
   临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 召回修复，Rayrun hosted
