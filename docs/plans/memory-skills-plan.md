@@ -8,8 +8,8 @@
 > 结构化导出与 fake-layer 记忆评测基线；2026-12-19 补齐 detached/rayrun_agent
 > 真实云电脑召回 E2E、首轮召回超时修复与可重复实时评测（5 场景 × 3 次，15/15）。
 > 阶段 3 非条件项已实现（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、
-> 每 bot opt-in 自动 retain/整合（默认关闭，仅 cloudHost chat 回合，额外模型回合
-> 计入 usage 并在聊天显示 notice）、pages 随 retain 或手动 `memory.refreshPages`
+> 每 bot opt-in 自动 retain/整合（默认关闭，支持 cloudHost chat 与 routine 回合，
+> 额外模型回合计入 usage 并在聊天显示 notice）、pages 随 retain 或手动 `memory.refreshPages`
 > 生成/更新；Hindsight 评估计划已写但未启动（文件方案尚未证明不足）；可选
 > backend adapter、向量/图检索、LongMemEval 类任务、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
@@ -50,8 +50,8 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 
 - 数据模型：已有 Memory Contract v0、frontmatter/sidecar、时效与 supersede。
 - 写入：已有显式 Remember this 与每 bot opt-in 自动 retain/整合（默认关闭，
-  cloudHost chat 回合结束时运行一次额外模型回合并合并 usage；当前不支持 routine、
-  detached 或 rayrun_agent 回合的自动 retain）。
+  cloudHost chat 与 routine 回合结束时运行一次额外模型回合并合并 usage；
+  detached/rayrun_agent 回合不支持自动 retain）。
 - 召回：已有 cloudHost 与 detached/rayrun_agent 的关键词/预算/超时降级轻量召回；
   向量/图检索仍需评测证明后才考虑。
 - 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出与彻底删除（笔记和 pages
@@ -187,7 +187,7 @@ Memory 与 Library 的边界：
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
 | 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 真实云电脑召回 E2E、首轮召回超时修复与 `tools/bot-eval/live-memory.mjs` 实时评测，5 场景 × 3 次 15/15）：只读契约、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、显式 Remember this（阶段 2 无自动 retain，阶段 3 见下）、读取/展示/召回 secrets/PII 扫描脱敏、结构化导出、5 个 fake-layer 记忆评测与基线指标；向量/图检索（待评测证明）未实现 |
-| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、每 bot opt-in 自动 retain（默认关闭，cloudHost chat turns，合并 usage 并附 chat notice）、pages 随 retain 或手动 `memory.refreshPages` 生成/更新；可选 backend adapter 未实现（Hindsight 评估计划已写于 §6.1，未启动：文件方案 15/15 未证明不足） |
+| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、每 bot opt-in 自动 retain（默认关闭，cloudHost chat/routine turns，合并 usage 并附 chat notice）、pages 随 retain 或手动 `memory.refreshPages` 生成/更新；可选 backend adapter 未实现（Hindsight 评估计划已写于 §6.1，未启动：文件方案 15/15 未证明不足） |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后；当前未触发，仅 §6.1 计划 |
 
 阶段 2 不做彻底删除 UI；阶段 3 已补上：用户二次确认后，host 通过 `rayrun_exec`
@@ -282,9 +282,11 @@ tags: [project, preference]
   - retain 回合设置 `approvalDisabled`（不生成审批卡），失败不影响主回复；回合与
     主回合 usage 合并（`combineUsage`），在 bot 消息上附 `memory-retained`
     （变化文件列表）或 `memory-retain-failed` notice；
-  - 仅支持 cloudHost 运行时的 chat 回合：routine、detached、rayrun_agent 回合不自动
-    retain，`memory.settings.update` 在非 cloudHost 下开启会以
-    `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
+  - 支持 cloudHost 运行时的 chat 与 routine 回合：`cloud-routine-bridge` 将
+    `memory-settings.json` 镜像到云端，云端 `enqueueDueRoutines` 读取开关并在
+    routine 任务中带 `retain: true`；routine 结果的 `notices` 经本地导入合并到
+    history；detached/rayrun_agent 回合不自动 retain，`memory.settings.update`
+    在非 cloudHost 下开启会以 `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
   - 自动 retain 不自动写 `supersededBy`/`expiredAt` sidecar，也不自动删除记忆；
     替换仍由用户 Supersede 或彻底删除。
 
@@ -535,7 +537,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
 | 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 召回 E2E、首轮超时修复与 5×3 实时评测）：只读契约、expire/supersede、pages 只读、两路召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain 见阶段 3，向量/图检索待评测 |
-| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：opt-in 自动 retain、pages 更新、彻底删除/tombstone；可选 backend adapter 未实现，Hindsight 计划见 §6.1 |
+| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：opt-in 自动 retain（cloudHost chat/routine）、pages 更新、彻底删除/tombstone；可选 backend adapter 未实现，Hindsight 计划见 §6.1 |
 | 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后；当前未触发，仅 §6.1 计划 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
 | 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |
@@ -553,7 +555,7 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 是否整体引入 Hindsight？ | 核心依赖 / 可选自托管 backend | 可选 backend；默认关闭，不打包 server |
 | Hindsight bank 如何映射？ | workspace / per-bot | per-bot；做不到就不接 |
 | Hindsight spike 何时启动？ | 阶段 2 后 / 文件方案不够 | 见 §6 触发条件；2026-12-19 仅写 §6.1 评估计划，未启动 |
-| 是否默认自动 retain？ | 默认开 / opt-in | 已按 opt-in 实现（2026-12-19）：每 bot 默认关闭、可见 notice、可关闭、合并模型 usage；仅 cloudHost chat 回合 |
+| 是否默认自动 retain？ | 默认开 / opt-in | 已按 opt-in 实现（2026-12-19）：每 bot 默认关闭、可见 notice、可关闭、合并模型 usage；支持 cloudHost chat 与 routine 回合 |
 | Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 契约与只读展示；阶段 3 已实现随 retain 或手动 `memory.refreshPages` 生成/更新（2026-12-19） |
 
 ## 10. 相关文档
