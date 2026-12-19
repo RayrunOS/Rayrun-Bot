@@ -1088,7 +1088,11 @@ export function apply(ctx, options = {}) {
                 try {
                   const service = sessions()
                   const bot = service.bots.get(payload.botId)
-                  sendJson(res, 200, await memoryAction(payload.action, payload, memory(), bot))
+                  const reply = await memoryAction(payload.action, payload, memory(), bot)
+                  if (payload.action === 'memory.settings.update') {
+                    syncRoutineDefinitions(routines(), bot.id)
+                  }
+                  sendJson(res, 200, reply)
                 } catch (error) {
                   sendActionError(res, error)
                 }

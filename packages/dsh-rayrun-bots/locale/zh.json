@@ -261,7 +261,7 @@
     "deleting": "正在删除…",
     "deletedDone": "记忆文件已彻底删除。",
     "autoRetain": "自动记忆",
-    "autoRetainHint": "每轮对话结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面。",
+    "autoRetainHint": "每轮对话或例行任务结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面。",
     "autoRetainUnsupported": "自动记忆需要 cloudHost 运行时（依赖 dsh-rayrun-computer 1.2.2+ 且启用 cloudHost）。",
     "autoRetainFailed": "无法修改自动记忆：{message}",
     "refreshPages": "更新页面",

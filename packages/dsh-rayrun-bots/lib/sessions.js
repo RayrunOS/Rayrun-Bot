@@ -401,6 +401,9 @@ function routineMessages(stateRoot, botId) {
           at: result.at,
           role: 'bot',
           text: result.reply,
+          ...(Array.isArray(result.notices) && result.notices.length > 0
+            ? { notices: result.notices }
+            : {}),
         }
     return [user, reply]
   })

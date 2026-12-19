@@ -261,7 +261,7 @@
     "deleting": "Deleting…",
     "deletedDone": "Memory file deleted.",
     "autoRetain": "Auto memory",
-    "autoRetainHint": "After each chat turn, the bot reviews it and updates its memory notes and pages in one extra model turn.",
+    "autoRetainHint": "After each chat or routine turn, the bot reviews it and updates its memory notes and pages in one extra model turn.",
     "autoRetainUnsupported": "Auto memory needs the cloud host runtime (dsh-rayrun-computer 1.2.2+ with cloudHost enabled).",
     "autoRetainFailed": "Could not change auto memory: {message}",
     "refreshPages": "Update pages",

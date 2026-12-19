@@ -89,6 +89,21 @@ check('a failed result becomes a visible system error in history', () => {
   }, { botId: bot.id }), ERROR_CODES.routineInvalid)
 })
 
+check('routine results carry validated notices into history', () => {
+  const { root, bot } = setup()
+  const notices = [{ code: 'memory-retained', data: { files: ['memory/prefs.md'] } }]
+  const written = writeRoutineResult(root, result({ notices }), { botId: bot.id })
+  assert.deepEqual(written.notices, notices)
+  assert.deepEqual(readRoutineResults(root, bot.id)[0].notices, notices)
+  const history = openSessionStore(root).history(bot.id, { tail: true })
+  assert.deepEqual(history.messages.at(-1).notices, notices)
+  expectCode(() => writeRoutineResult(root, result({ notices: [{ code: 'Bad Code', data: {} }] }), { botId: bot.id }), ERROR_CODES.routineInvalid)
+  expectCode(() => writeRoutineResult(root, result({ notices: Array.from({ length: 5 }, () => notices[0]) }), { botId: bot.id }), ERROR_CODES.routineInvalid)
+  expectCode(() => writeRoutineResult(root, result({
+    state: 'failed', error: 'failed', reply: undefined, notices,
+  }), { botId: bot.id }), ERROR_CODES.routineInvalid)
+})
+
 check('history merges local transcript and routine results chronologically', () => {
   const { root, bot } = setup()
   const store = openSessionStore(root)

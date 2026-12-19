@@ -366,6 +366,7 @@ export function createCloudHost(options = {}) {
   let lastTask = null
   let lastBot = null
   const routineErrors = new Map()
+  const memorySettingsErrors = new Map()
 
   const ensure = (dir) => mkdirSync(dir, { recursive: true, mode: 0o700 })
 
@@ -733,6 +734,7 @@ export function createCloudHost(options = {}) {
         reply,
         at: now(),
         ...(task.routineId === undefined ? {} : { routineId: task.routineId }),
+        ...noticed,
       })
       pruneRoutineResults(paths)
     }
@@ -1267,6 +1269,45 @@ export function createCloudHost(options = {}) {
   }
 
   /**
+   * Read the local-host mirrored memory setting. Missing means off; a corrupt
+   * mirror is logged once and treated as off so routines keep running.
+   */
+  function readMirroredAutoRetain(botId) {
+    const file = path.join(pathsFor(botId).root, 'memory-settings.json')
+    let text
+    try {
+      text = readFileSync(file, 'utf8')
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        memorySettingsErrors.delete(botId)
+        return false
+      }
+      const message = 'memory-settings.json could not be read'
+      if (memorySettingsErrors.get(botId) !== message) {
+        memorySettingsErrors.set(botId, message)
+        log('memory-settings-invalid', { botId, message })
+      }
+      return false
+    }
+    try {
+      const value = JSON.parse(text)
+      if (value === null || typeof value !== 'object' || Array.isArray(value)
+        || value.schema !== 1 || value.botId !== botId || typeof value.autoRetain !== 'boolean') {
+        throw new Error('invalid shape')
+      }
+      memorySettingsErrors.delete(botId)
+      return value.autoRetain === true
+    } catch {
+      const message = 'memory-settings.json is invalid'
+      if (memorySettingsErrors.get(botId) !== message) {
+        memorySettingsErrors.set(botId, message)
+        log('memory-settings-invalid', { botId, message })
+      }
+      return false
+    }
+  }
+
+  /**
    * Enqueue at most one due routine per idle bot. The schedule state is written
    * before the inbox task, so a crash cannot replay the same interval. A bot
    * with queued or in-flight work is left for a later tick.
@@ -1312,6 +1353,7 @@ export function createCloudHost(options = {}) {
       }
       const routine = due.routine
       const taskId = `routine-${randomUUID()}`
+      const autoRetain = readMirroredAutoRetain(botId)
       try {
         writeRoutineState(root, botId, advanceRoutineState(state, routine, nowMs))
       } catch (error) {
@@ -1326,6 +1368,7 @@ export function createCloudHost(options = {}) {
           at,
           origin: 'routine',
           routineId: routine.id,
+          ...(autoRetain ? { retain: true } : {}),
         })
       } catch (error) {
         // The run is claimed already; do not replay it this interval.

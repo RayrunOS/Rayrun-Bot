@@ -10,6 +10,7 @@ import path from 'node:path'
 import { createCloudRoutineBridge } from '../lib/cloud-routine-bridge.js'
 import { openBotStore } from '../lib/bots.js'
 import { ERROR_CODES } from '../lib/errors.js'
+import { openMemorySettingsStore } from '../lib/memory-settings.js'
 import { openRoutineStore } from '../lib/routines.js'
 import { readRoutineResults } from '../lib/routine-results.js'
 
@@ -97,13 +98,15 @@ check('uploads definitions, imports one result and deduplicates the next sync', 
   assert.equal(first.imported, 1)
   assert.equal(first.duplicates, 0)
   assert.equal(first.rejected, 0)
-  assert.equal(uploads.length, 2)
+  assert.equal(uploads.length, 3)
   assert.equal(uploads[0].path, `.rayrun/bots/${bot.id}/bot.json`)
-  assert.equal(uploads[1].path, `.rayrun/bots/${bot.id}/routines.json`)
+  assert.equal(uploads[1].path, `.rayrun/bots/${bot.id}/memory-settings.json`)
+  assert.equal(uploads[2].path, `.rayrun/bots/${bot.id}/routines.json`)
   const mirroredBot = JSON.parse(uploads[0].text)
   assert.equal(mirroredBot.id, bot.id)
   assert.equal(mirroredBot.label, 'Runs routines.')
-  const definitions = JSON.parse(uploads[1].text)
+  assert.deepEqual(JSON.parse(uploads[1].text), { schema: 1, botId: bot.id, autoRetain: false })
+  const definitions = JSON.parse(uploads[2].text)
   assert.equal(definitions.schema, 1)
   assert.equal(definitions.botId, bot.id)
   assert.equal(definitions.routines.length, 1)
@@ -123,12 +126,24 @@ check('uploads definitions, imports one result and deduplicates the next sync', 
 check('re-uploads after a local definition change', async () => {
   const { bot, routines, bridge, uploads } = setup()
   await bridge.sync(bot.id)
-  assert.equal(uploads.length, 2)
+  assert.equal(uploads.length, 3)
   const current = routines.list(bot.id)[0]
   routines.update(bot.id, current.id, { everyMinutes: 30 }, { now: T0 + 60_000 })
   const again = await bridge.sync(bot.id)
   assert.equal(again.uploaded, true)
-  assert.equal(uploads.length, 4)
+  assert.equal(uploads.length, 6)
+})
+
+check('mirrors memory settings and re-uploads when auto retain changes', async () => {
+  const { root, bot, bridge, uploads, files } = setup()
+  await bridge.sync(bot.id)
+  const mirrored = JSON.parse(files.get(`.rayrun/bots/${bot.id}/memory-settings.json`))
+  assert.deepEqual(mirrored, { schema: 1, botId: bot.id, autoRetain: false })
+  openMemorySettingsStore(root).update(bot.id, { autoRetain: true })
+  const again = await bridge.sync(bot.id)
+  assert.equal(again.uploaded, true)
+  const latest = JSON.parse(uploads.filter((item) => item.path.endsWith('/memory-settings.json')).at(-1).text)
+  assert.equal(latest.autoRetain, true)
 })
 
 check('serializes concurrent definition syncs so the latest upload wins', async () => {

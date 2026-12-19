@@ -23,7 +23,10 @@ const ROUTINE_RESULT_DEFAULT_LIMIT = 200
 const TASK_ID = /^[A-Za-z0-9._-]{1,80}$/
 const ROUTINE_ID = /^routine-[a-z0-9-]{1,60}$/
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
-const FIELDS = new Set(['schema', 'botId', 'taskId', 'text', 'reply', 'error', 'state', 'at', 'routineId'])
+const FIELDS = new Set(['schema', 'botId', 'taskId', 'text', 'reply', 'error', 'state', 'at', 'routineId', 'notices'])
+const NOTICE_CODE = /^[a-z][a-z0-9-]{0,63}$/
+const NOTICES_MAX = 4
+const NOTICES_MAX_BYTES = 4 * 1024
 const STATES = new Set(['done', 'failed'])
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -78,6 +81,32 @@ export function validateRoutineResult(value, { botId, filename } = {}) {
   } else {
     if (value.error !== undefined) fail('A completed routine result must not carry an error.')
     result.reply = textOf(value.reply, 'reply')
+  }
+  if (value.notices !== undefined) {
+    if (state === 'failed') fail('A failed routine result must not carry notices.')
+    if (!Array.isArray(value.notices) || value.notices.length > NOTICES_MAX) {
+      fail('routine result notices are invalid.')
+    }
+    const notices = value.notices.map((notice) => {
+      if (!isObject(notice) || typeof notice.code !== 'string' || !NOTICE_CODE.test(notice.code)
+        || !isObject(notice.data)) {
+        fail('routine result notices are invalid.')
+      }
+      let serialized
+      try {
+        serialized = JSON.stringify(notice.data)
+      } catch {
+        fail('routine result notice data must be JSON-serializable.')
+      }
+      if (serialized === undefined || Buffer.byteLength(serialized, 'utf8') > 1024) {
+        fail('routine result notice data is too large.')
+      }
+      return { code: notice.code, data: JSON.parse(serialized) }
+    })
+    if (Buffer.byteLength(JSON.stringify(notices), 'utf8') > NOTICES_MAX_BYTES) {
+      fail('routine result notices are too large.')
+    }
+    result.notices = notices
   }
   if (Buffer.byteLength(JSON.stringify(result), 'utf8') > ROUTINE_RESULT_MAX_BYTES) {
     fail('routine result is too large.')

@@ -13,6 +13,7 @@ import { assertBotId } from './bot-schema.js'
 import { openBotStore } from './bots.js'
 import { ERROR_CODES } from './errors.js'
 import { missingFile, parseListing } from './cloud-approval-bridge.js'
+import { openMemorySettingsStore } from './memory-settings.js'
 import { openRoutineStore } from './routines.js'
 import { routineResultExists, validateRoutineResult, writeRoutineResult } from './routine-results.js'
 import { rayrunFailure } from './rayrun-rpc.js'
@@ -35,6 +36,7 @@ export function createCloudRoutineBridge({ stateRoot, getTools, getMachine } = {
   const root = stateRoot
   const bots = openBotStore(root)
   const store = openRoutineStore(root)
+  const memorySettings = openMemorySettingsStore(root)
   const mirrored = new Map()
   const syncs = new Map()
 
@@ -76,33 +78,42 @@ export function createCloudRoutineBridge({ stateRoot, getTools, getMachine } = {
   function definitions(botId) {
     let bot
     let routines
+    let memory
     try {
       bot = bots.get(botId)
       routines = store.list(botId)
+      memory = memorySettings.get(botId)
     } catch (error) {
       if (error?.code === ERROR_CODES.botUnknown) return null
       throw error
     }
-    return { bot, routines: { schema: 1, botId, routines } }
+    return { bot, routines: { schema: 1, botId, routines }, memorySettings: memory }
   }
 
   async function uploadDefinitions(botId, machine) {
     const value = definitions(botId)
     if (value === null) return false
     const botText = `${JSON.stringify(value.bot, null, 2)}\n`
+    const memoryText = `${JSON.stringify(value.memorySettings, null, 2)}\n`
     const routinesText = `${JSON.stringify(value.routines, null, 2)}\n`
-    const signature = `${botText}\u0000${routinesText}`
+    const signature = `${botText}\u0000${memoryText}\u0000${routinesText}`
     const cached = mirrored.get(botId)
     if (cached?.machineId === String(machine.id) && cached.signature === signature) return false
     const tool = filesTool()
     const sandbox = machine.name || machine.id
-    // Upload the bot first: once the routine file is visible, a cloud scheduler
-    // tick may enqueue immediately, and its prompt builder needs this mirror.
+    // Upload the bot and memory settings first: once the routine file is
+    // visible, a cloud scheduler tick may enqueue immediately and needs both.
     await tool.execute({
       action: 'upload',
       sandbox,
       path: `.rayrun/bots/${botId}/bot.json`,
       text: botText,
+    }, { signal: AbortSignal.timeout(60_000) })
+    await tool.execute({
+      action: 'upload',
+      sandbox,
+      path: `.rayrun/bots/${botId}/memory-settings.json`,
+      text: memoryText,
     }, { signal: AbortSignal.timeout(60_000) })
     await tool.execute({
       action: 'upload',
