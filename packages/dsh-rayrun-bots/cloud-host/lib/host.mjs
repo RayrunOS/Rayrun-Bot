@@ -19,7 +19,8 @@ import path from 'node:path'
 import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
 import { appendMemoryRecall, RECALL_UNAVAILABLE, recallMemory } from './memory-recall.mjs'
 import {
-  buildRetainPrompt, combineUsage, diffMemorySnapshots, snapshotMemory,
+  applyRetainSupersedes, buildRetainPrompt, combineUsage, diffMemorySnapshots, MAX_NOTICE_FILES,
+  redactChangedMemory, snapshotMemory,
 } from './memory-retain.mjs'
 import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
@@ -1191,7 +1192,9 @@ export function createCloudHost(options = {}) {
       }
       const delegationDisabled = Number.isInteger(task.delegation?.overLimit)
         && task.delegation.overLimit > DELEGATION_MAX_WORKERS
-      const memoryDir = task.retain === true ? path.join(pathsFor(botId).root, 'memory') : null
+      const retain = task.retain === true
+        && (task.origin !== 'routine' || readMirroredAutoRetain(botId) === true)
+      const memoryDir = retain ? path.join(pathsFor(botId).root, 'memory') : null
       const memoryBefore = memoryDir === null ? null : snapshotMemory(memoryDir)
       const result = task.delegation === undefined || delegationDisabled
         ? await runTurn(botId, task, {
@@ -1213,8 +1216,32 @@ export function createCloudHost(options = {}) {
             suppressApproval: true,
           })
           usage = combineUsage(usage, retained.usage)
-          const files = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
-          notices.push({ code: 'memory-retained', data: { files } })
+          const changed = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
+          const files = changed.slice(0, MAX_NOTICE_FILES)
+          const redaction = redactChangedMemory({ memoryDir, changed })
+          for (const item of redaction.redacted) {
+            log('memory-redacted', { botId, taskId: task.id, file: item.file, kinds: item.kinds })
+          }
+          const supersedes = applyRetainSupersedes({ memoryDir, changed })
+          for (const item of supersedes.superseded) {
+            log('memory-superseded', { botId, taskId: task.id, name: item.name, supersededBy: item.supersededBy })
+          }
+          for (const failure of supersedes.failed) {
+            log('memory-supersede-failed', {
+              botId,
+              taskId: task.id,
+              file: failure.file,
+              message: String(failure.reason ?? 'invalid').slice(0, 200),
+            })
+          }
+          const redacted = redaction.redacted.slice(0, MAX_NOTICE_FILES)
+          notices.push({
+            code: 'memory-retained',
+            data: {
+              files,
+              ...(redacted.length === 0 ? {} : { redacted }),
+            },
+          })
           log('memory-retained', { botId, taskId: task.id, files: files.length })
         } catch (error) {
           const message = redact(error?.message ?? 'memory retention failed').slice(0, 300)
@@ -1291,7 +1318,10 @@ export function createCloudHost(options = {}) {
     }
     try {
       const value = JSON.parse(text)
-      if (value === null || typeof value !== 'object' || Array.isArray(value)
+      const keys = value !== null && typeof value === 'object' && !Array.isArray(value)
+        ? Object.keys(value).sort()
+        : []
+      if (keys.join('\0') !== ['autoRetain', 'botId', 'schema'].join('\0')
         || value.schema !== 1 || value.botId !== botId || typeof value.autoRetain !== 'boolean') {
         throw new Error('invalid shape')
       }

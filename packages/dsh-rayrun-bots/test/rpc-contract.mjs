@@ -1561,6 +1561,9 @@ check('memory lists, reads, expires, supersedes files and lists pages', () => wi
   const removed = []
   const memoryExec = {
     async execute(args) {
+      if (args.argv[0] === '/usr/bin/realpath') {
+        return { exit_code: 0, stdout: args.argv.slice(3).join('\n'), stderr: '' }
+      }
       for (const target of args.argv.slice(3)) {
         removed.push(target)
         const relative = target.startsWith(`/workspace/.rayrun/bots/${botId}/memory/`)

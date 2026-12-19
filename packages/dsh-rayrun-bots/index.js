@@ -893,6 +893,7 @@ export function apply(ctx, options = {}) {
           stateRoot,
           getTools: () => ctx.get?.('tools'),
           getMachine: () => cloudHostRuntime.ensureMachine({ start: false }),
+          logger: ctx.logger,
         }),
         logger: ctx.logger,
       }

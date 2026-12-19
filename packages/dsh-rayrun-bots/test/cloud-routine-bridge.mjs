@@ -4,7 +4,7 @@
  *   node test/cloud-routine-bridge.mjs
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createCloudRoutineBridge } from '../lib/cloud-routine-bridge.js'
@@ -144,6 +144,18 @@ check('mirrors memory settings and re-uploads when auto retain changes', async (
   assert.equal(again.uploaded, true)
   const latest = JSON.parse(uploads.filter((item) => item.path.endsWith('/memory-settings.json')).at(-1).text)
   assert.equal(latest.autoRetain, true)
+})
+
+check('corrupt local memory settings mirror autoRetain false without blocking sync or import', async () => {
+  const { root, bot, bridge, uploads, cloudResult, result } = setup()
+  writeFileSync(path.join(root, 'bots', bot.id, 'memory-settings.json'), '{broken')
+  cloudResult()
+  const synced = await bridge.sync(bot.id)
+  assert.equal(synced.uploaded, true)
+  assert.equal(synced.imported, 1)
+  const memoryUpload = uploads.find((item) => item.path.endsWith('/memory-settings.json'))
+  assert.deepEqual(JSON.parse(memoryUpload.text), { schema: 1, botId: bot.id, autoRetain: false })
+  assert.equal(readRoutineResults(root, bot.id)[0].taskId, result().taskId)
 })
 
 check('serializes concurrent definition syncs so the latest upload wins', async () => {

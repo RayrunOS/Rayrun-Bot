@@ -1202,9 +1202,13 @@
   memory/pages/dashboard-project.md”、Auto memory 开关、Update pages 按钮与 UI
   二次确认删除（删除后云端 404）；截图 `/tmp/bot/phase3-memory-ui.png`（临时文件，
   不入库）。限制：自动 retain 覆盖 cloudHost chat 与 routine 回合；非 cloudHost 下开启返回
-  `E_MEMORY_UNAVAILABLE`；自动 retain 不自动 supersede/删除笔记；彻底删除依赖
-  `rayrun_exec`，tombstone 不进入列表/召回/导出/UI。清理：测试 bot 删除（200）、
-  临时 DSH/Chromium 停止、临时目录删除；机器 destroy（204），live machines=0。
+  `E_MEMORY_UNAVAILABLE`；retain 新笔记声明 `supersedes` 时由 host 按
+  `memory.supersede` 规则写 `supersededBy` sidecar，不自动删除笔记或写 expire
+  sidecar；彻底删除依赖 `rayrun_exec`，tombstone 不进入列表/召回/导出/UI。该次 live
+  E2E 运行于评审修正前；修正后的 supersededBy/脱敏/symlink 守卫等只经 Node 单测与
+  集成验证，未重新跑真实云电脑 E2E（2026-12-19 评审修正）。清理：测试 bot 删除
+  （200）、临时 DSH/Chromium 停止、临时目录删除；机器 destroy（204），live
+  machines=0。
 
 - Memory routine 自动 retain E2E（2026-12-19，本机 DSH `0.2.2-rc.5` + 临时
   `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + routine retain，依赖 `1.3.2`，
@@ -1213,10 +1217,15 @@
   一轮 chat 启动 `bot-host`；bot `routine-retain-e2e2` 开启 autoRetain 后创建 1 分钟
   routine，`routines.sync` 导入 1 个结果：`ROUTINE_RETAIN_OK` 的 bot 消息 notices
   为 `memory-retained:['memory/pages/staging-project.md',
-  'memory/staging-project-theme.md']`，history usage `totalTokens:12208`；云端 note
-  （144 B）与 page（114 B，`type: page`）均包含 `coral-blue`；关闭 autoRetain 后
+  'memory/staging-project-theme.md']`；云端 note（144 B）与 page（114 B，
+  `type: page`）均包含 `coral-blue`；关闭 autoRetain 后
   云端镜像 `.rayrun/bots/<id>/memory-settings.json` 变为 `autoRetain:false`；
-  routine 删除、测试 bot 删除、机器 destroy（204），live machines=0。
+  routine 删除、测试 bot 删除、机器 destroy（204），live machines=0。说明：先前的
+  chat 启动回合在 history 中留下 `totalTokens:12208`，该数字不属于 routine 结果；
+  routine 结果不携带 usage，因此 routine retain 的额外 token 不计入本地 history。
+  该次 live E2E 运行于评审修正前；修正后的镜像严格校验、执行前重读开关与损坏
+  settings 回退只经 Node 单测/集成验证（`memory` 32/32、`cloud-host` 17/17、
+  `cloud-host-routines` 12/12、`cloud-routine-bridge` 9/9、`routine-results` 7/7）。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组

@@ -39,6 +39,8 @@ const REMEMBER_MAX_CHARS = 2000
 const REMEMBER_MAX_BYTES = 8 * 1024
 const DELETE_TIMEOUT_SECONDS = 30
 const DELETE_EXEC = '/bin/rm'
+const REALPATH_EXEC = '/usr/bin/realpath'
+const WORKSPACE_ROOT = '/workspace'
 const CONTROL_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 
 function fail(code, message) {
@@ -143,6 +145,36 @@ export function createMemoryService(options = {}) {
     return tool
   }
 
+  async function assertCanonicalPaths(sandbox, paths) {
+    const unique = [...new Set([WORKSPACE_ROOT, ...paths])]
+    let result
+    try {
+      result = await execTool().execute({
+        sandbox,
+        argv: [REALPATH_EXEC, '-m', '--', ...unique],
+        timeout_seconds: DELETE_TIMEOUT_SECONDS,
+      }, { signal: AbortSignal.timeout(60_000) })
+    } catch (error) {
+      fail(MEMORY_CODES.unavailable, `Could not verify memory paths: ${String(error?.message ?? error).slice(0, 200)}`)
+    }
+    if (result?.exit_code !== 0) {
+      fail(MEMORY_CODES.unavailable, `Could not verify memory paths (exit ${String(result?.exit_code)}).`)
+    }
+    const resolved = String(result?.stdout ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+    if (resolved.length !== unique.length) {
+      fail(MEMORY_CODES.invalid, 'Memory path could not be verified; nothing was changed.')
+    }
+    const base = resolved[0]
+    const prefix = `${base}/`
+    for (let index = 1; index < unique.length; index += 1) {
+      const relative = unique[index].slice(`${WORKSPACE_ROOT}/`.length)
+      const expected = `${prefix}${relative}`
+      if (!unique[index].startsWith(`${WORKSPACE_ROOT}/`) || resolved[index] !== expected) {
+        fail(MEMORY_CODES.invalid, 'Memory path is a symbolic link or outside the bot memory directory; nothing was changed.')
+      }
+    }
+  }
+
   async function runDelete(sandbox, paths) {
     let result
     try {
@@ -178,6 +210,7 @@ export function createMemoryService(options = {}) {
           fail(MEMORY_CODES.notFound, `Unknown memory file: ${file}.`)
         }
         const sandbox = await machineFor(botId)
+        await assertCanonicalPaths(sandbox, [`${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}/${file}.json`])
         const download = (relativePath, maxBytes) => downloadPath(sandbox, `${base}/${relativePath}`, maxBytes)
         const sidecar = await loadSidecar(file, download)
         if (typeof sidecar.expiredAt !== 'string') sidecar.expiredAt = new Date(now()).toISOString()
@@ -204,6 +237,7 @@ export function createMemoryService(options = {}) {
           fail(MEMORY_CODES.notFound, `Unknown memory file: ${target}.`)
         }
         const sandbox = await machineFor(botId)
+        await assertCanonicalPaths(sandbox, [`${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}/${target}.json`])
         const download = (relativePath, maxBytes) => downloadPath(sandbox, `${base}/${relativePath}`, maxBytes)
         const sidecar = await loadSidecar(target, download)
         sidecar.supersededBy = file
@@ -221,6 +255,13 @@ export function createMemoryService(options = {}) {
         const deletedAt = new Date(now()).toISOString()
         const tombstonePath = `${base}/${TOMBSTONE_DIRECTORY}/${tombstoneName(file)}`
         execTool()
+        await assertCanonicalPaths(sandbox, [
+          `${WORKSPACE_ROOT}/${base}`,
+          `${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}`,
+          `${WORKSPACE_ROOT}/${base}/${file}`,
+          `${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}/${file}.json`,
+          `${WORKSPACE_ROOT}/${tombstonePath}`,
+        ])
         await uploadText(sandbox, tombstonePath, tombstoneText('note', file, entry.size, deletedAt))
         try {
           await runDelete(sandbox, [
@@ -228,7 +269,17 @@ export function createMemoryService(options = {}) {
             `/workspace/${base}/${META_DIRECTORY}/${file}.json`,
           ])
         } catch (error) {
-          try { await runDelete(sandbox, [`/workspace/${tombstonePath}`]) } catch { /* best effort */ }
+          let cleaned = true
+          try {
+            await runDelete(sandbox, [`/workspace/${tombstonePath}`])
+          } catch {
+            cleaned = false
+          }
+          if (!cleaned) {
+            const next = new Error(`${String(error?.message ?? 'Could not delete the memory file.')} A deletion record may remain.`)
+            next.code = error?.code ?? MEMORY_CODES.unavailable
+            throw next
+          }
           throw error
         }
         return { name: file, deletedAt }
@@ -245,11 +296,28 @@ export function createMemoryService(options = {}) {
         const deletedAt = new Date(now()).toISOString()
         const tombstonePath = `${memoryBase}/${TOMBSTONE_DIRECTORY}/pages/${tombstoneName(file)}`
         execTool()
+        await assertCanonicalPaths(sandbox, [
+          `${WORKSPACE_ROOT}/${memoryBase}`,
+          `${WORKSPACE_ROOT}/${pageBase}`,
+          `${WORKSPACE_ROOT}/${pageBase}/${file}`,
+          `${WORKSPACE_ROOT}/${memoryBase}/${META_DIRECTORY}`,
+          `${WORKSPACE_ROOT}/${tombstonePath}`,
+        ])
         await uploadText(sandbox, tombstonePath, tombstoneText('page', file, entry.size, deletedAt))
         try {
           await runDelete(sandbox, [`/workspace/${pageBase}/${file}`])
         } catch (error) {
-          try { await runDelete(sandbox, [`/workspace/${tombstonePath}`]) } catch { /* best effort */ }
+          let cleaned = true
+          try {
+            await runDelete(sandbox, [`/workspace/${tombstonePath}`])
+          } catch {
+            cleaned = false
+          }
+          if (!cleaned) {
+            const next = new Error(`${String(error?.message ?? 'Could not delete the memory file.')} A deletion record may remain.`)
+            next.code = error?.code ?? MEMORY_CODES.unavailable
+            throw next
+          }
           throw error
         }
         return { name: file, deletedAt }
@@ -405,6 +473,17 @@ export function createMemoryService(options = {}) {
     },
     async refreshPages(botId) {
       const id = assertBotId(botId)
+      if (settingsStore !== null) {
+        let autoRetain = false
+        try {
+          autoRetain = settingsStore.get(id).autoRetain === true
+        } catch {
+          autoRetain = false
+        }
+        if (autoRetain) {
+          fail(MEMORY_CODES.invalid, 'Auto memory is on; pages update after each chat or routine turn. Turn it off before manually updating pages.')
+        }
+      }
       if (typeof sendTurn !== 'function') {
         fail(MEMORY_CODES.unavailable, 'Memory pages refresh requires a wired session runner.')
       }

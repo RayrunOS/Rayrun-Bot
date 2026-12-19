@@ -119,11 +119,21 @@ check('a mirrored auto-retain setting adds a retention turn and notices to routi
       }
       const botRoot = host.pathsFor('bot-a').root
       mkdirSync(path.join(botRoot, 'memory'), { recursive: true })
-      writeFileSync(path.join(botRoot, 'memory', 'notes.md'), 'routine note')
+      writeFileSync(path.join(botRoot, 'memory', 'new.md'), [
+        '---',
+        'type: fact',
+        'source: bot',
+        'supersedes: old.md',
+        '---',
+        'Routine theme coral-blue with token sk-abcdefgh12345678.',
+        '',
+      ].join('\n'))
       return { text: 'No memory changes.', usage: { inputTokens: 3, outputTokens: 1, totalTokens: 4 } }
     },
   })
   const paths = writeRoutines(host, 'bot-a', [routine()])
+  mkdirSync(path.join(paths.root, 'memory'), { recursive: true })
+  writeFileSync(path.join(paths.root, 'memory', 'old.md'), 'old routine note')
   writeFileSync(path.join(paths.root, 'memory-settings.json'), JSON.stringify({
     schema: 1, botId: 'bot-a', autoRetain: true,
   }))
@@ -138,10 +148,45 @@ check('a mirrored auto-retain setting adds a retention turn and notices to routi
   const stored = JSON.parse(readFileSync(path.join(paths.routineResults, `${enqueued[0].taskId}.json`), 'utf8'))
   assert.deepEqual(stored.notices, [{
     code: 'memory-retained',
-    data: { files: ['memory/notes.md'] },
+    data: {
+      files: ['memory/new.md'],
+      redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
+    },
   }])
+  assert.deepEqual(JSON.parse(readFileSync(path.join(paths.root, 'memory', '.meta', 'old.md.json'), 'utf8')), {
+    supersededBy: 'new.md',
+  })
+  assert.equal(readFileSync(path.join(paths.root, 'memory', 'new.md'), 'utf8').includes('sk-abcdefgh12345678'), false)
   const transcript = readFileSync(paths.transcript, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
   assert.deepEqual(transcript.at(-1).notices, stored.notices)
+})
+
+check('a queued routine rechecks the mirror and extra mirror fields are rejected', async () => {
+  const calls = []
+  const { host } = setup({ agent: async (input) => { calls.push(input); return 'ok' } })
+  const paths = writeRoutines(host, 'bot-a', [routine()])
+  writeFileSync(path.join(paths.root, 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: true,
+  }))
+  const enqueued = host.enqueueDueRoutines()
+  assert.equal(JSON.parse(readFileSync(path.join(paths.inbox, `${enqueued[0].taskId}.json`), 'utf8')).retain, true)
+  writeFileSync(path.join(paths.root, 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: false,
+  }))
+  await host.processNext()
+  assert.equal(calls.length, 1)
+
+  const extraCalls = []
+  const { host: extraHost } = setup({ agent: async (input) => { extraCalls.push(input); return 'ok' } })
+  const extraPaths = writeRoutines(extraHost, 'bot-b', [routine()])
+  writeFileSync(path.join(extraPaths.root, 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-b', autoRetain: true, extra: true,
+  }))
+  const extra = extraHost.enqueueDueRoutines()
+  const extraTask = JSON.parse(readFileSync(path.join(extraPaths.inbox, `${extra[0].taskId}.json`), 'utf8'))
+  assert.equal(Object.hasOwn(extraTask, 'retain'), false)
+  await extraHost.processNext()
+  assert.equal(extraCalls.length, 1)
 })
 
 check('a corrupt or absent mirrored memory setting leaves routines without retain', async () => {

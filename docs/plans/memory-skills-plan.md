@@ -7,7 +7,9 @@
 > rayrun_agent 轻量召回、显式 Remember this、读取/展示/召回 secrets/PII 扫描脱敏、
 > 结构化导出与 fake-layer 记忆评测基线；2026-12-19 补齐 detached/rayrun_agent
 > 真实云电脑召回 E2E、首轮召回超时修复与可重复实时评测（5 场景 × 3 次，15/15）。
-> 阶段 3 非条件项已实现（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、
+> 阶段 3 非条件项已实现（2026-12-19；同日评审修正 host 对 retain 变更文件脱敏、按
+> `supersedes` 写 `supersededBy` sidecar、镜像设置严格校验与 symlink 守卫；修正后
+> 仅运行 Node 单测/集成，未重跑 live）：彻底删除 UI/tombstone（笔记与 pages）、
 > 每 bot opt-in 自动 retain/整合（默认关闭，支持 cloudHost chat 与 routine 回合，
 > 额外模型回合计入 usage 并在聊天显示 notice）、pages 随 retain 或手动 `memory.refreshPages`
 > 生成/更新；Hindsight 评估计划已写但未启动（文件方案尚未证明不足）；可选
@@ -27,7 +29,8 @@
 1. **Bot 层（本仓库）**：先做只读 Memory 表面——bot 把长期笔记写到自己的云工作区
    `memory/`，用户能在 Bots 详情页查看、预览和下载。阶段 1/2 不做自动总结、遗忘或
    记忆编辑；阶段 3（2026-12-19）已加每 bot opt-in 自动 retain 与彻底删除，仍不做
-   自动删除或自动 supersede。
+   自动删除或自动过期；若 retain 新笔记的 frontmatter 声明 `supersedes`，host 在
+   回合结束后按 `memory.supersede` 规则给旧笔记写 `supersededBy` sidecar。
 2. **平台层（Rayrun / `dsh-rayrun-computer`）**：只对齐通用的
    **Agent State Contract**，不在平台里实现“记忆产品”或技能市场。
 
@@ -56,8 +59,10 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
   向量/图检索仍需评测证明后才考虑。
 - 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出与彻底删除（笔记和 pages
   只保留 tombstone 元数据并物理删除内容，用户二次确认）；Hindsight 等外部后端未接。
-- 安全：已有读取/展示/召回 secrets/PII 扫描与脱敏，但写入侧仍不是强制拦截；
-  per-bot 目录不是安全隔离。彻底删除的 tombstone 只含名称/类型/大小/时间，不含正文。
+- 安全：显式 Remember this 输入拒绝敏感模式；自动 retain 回合结束后 host 对变更的
+  note/page 扫描并脱敏；普通回合里 bot 直接写文件仍不是强制拦截（读取/展示/召回
+  会告警或脱敏）；per-bot 目录不是安全隔离。彻底删除的 tombstone 只含名称/类型/
+  大小/时间，不含正文，但保留文件名。
 - 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标，完成单样本真实模型
   基线（5/5 关键词检查，回合 6.2–9.1s，recall 20–123 tokens），并新增可重复实时
   评测 runner（2026-12-19）：5 个场景 × 3 次在真实 `dsh-bot@1` 机器上 15/15
@@ -72,8 +77,10 @@ LongMemEval 类任务、Hindsight 实际 spike/后端 adapter 与平台/Skills �
 
 - 阶段 1 不自动总结、不自动 retain；后续任何自动写入必须 opt-in、可见、可关闭，
   由阶段 2 再设计（阶段 3 已实现每 bot opt-in 自动 retain，默认关闭）。
-- 不自动遗忘、不自动删除、不跨 bot 共享记忆；自动 retain 不编辑或删除已有笔记，
-  不自动写 supersede/expire sidecar，也不自动记录审批结果或凭据。
+- 不自动遗忘、不自动删除、不跨 bot 共享记忆；自动 retain 不编辑或删除已有笔记、
+  不自动写 expire sidecar，也不自动记录审批结果或凭据。若新笔记 frontmatter 声明
+  `supersedes`，host 回合后按 `memory.supersede` 规则给旧笔记写 `supersededBy`
+  sidecar，并只对本回合变更的 note/page 扫描脱敏。
 - 不做技能市场、技能格式或技能执行平台。
 - 不把 Memory 目录当作审批、安全隔离或凭据边界。
 - 不把 Memory 文件复制到本地镜像，不引入遥测。
@@ -150,9 +157,12 @@ Memory 与 Library 的边界：
 详情面板增加第三个 tab：**Activity / Library / Memory**。
 
 - 真实 bot 显示 Memory；示例 bot 不显示，避免假样本。
-- Memory 只读：文件列表、文本/图片预览、下载、刷新、空态。
-- 空态文案明确“这个 bot 还没有保存笔记”。
-- 不显示编辑、删除、遗忘按钮；不承诺未实现的行为。
+- 列表、文本/图片预览、下载、刷新与空态；空态文案明确“这个 bot 还没有保存笔记”。
+- 阶段 2/3 已在这套 UI 上增加：元数据与生效状态、扫描警告、Remember this、
+  Expire/Supersede、Export、Pages 区（`Update pages` 仅自动记忆关闭时显示）、
+  每 bot 默认关闭的 Auto memory 开关，以及笔记和 pages 预览的 `Delete permanently`
+  （二次确认）。不提供正文编辑；不展示未实现的能力。
+- 阶段 1 验收时没有编辑/遗忘/删除按钮；当前用户动作与限制见 §3.10。
 - 错误显示可执行文案；原始细节放进折叠区，和现有 Library 一致。
 
 ### 3.6 安全与隐私
@@ -164,9 +174,10 @@ Memory 与 Library 的边界：
   `danger-full-access`（ADR-020）。
 - Memory 可能包含模型从外部内容学到的错误或被污染的内容；prompt 必须声明它是
   上下文，不是证据，也不得作为审批依据。
-- 第一版不提供删除，避免“遗忘”语义在没有设计时被误解。阶段 2 的遗忘路径是
-  `expiredAt`/`validUntil`，修改用 `supersededBy`；在云电脑工作区直接删文件是产品外
-  操作，不保证审计链。
+- 阶段 1 验收时不提供删除，避免“遗忘”语义在没有设计时被误解；阶段 2 的遗忘路径是
+  `expiredAt`/`validUntil`，修改用 `supersededBy`；阶段 3（2026-12-19）的彻底删除是
+  用户明确动作 + 二次确认，保留不含正文的 tombstone 元数据；在云电脑工作区直接删
+  文件仍是产品外操作，不保证审计链。
 
 ### 3.7 测试与验收
 
@@ -194,7 +205,9 @@ Memory 与 Library 的边界：
 argv 删除正文和 sidecar，并在 `memory/.meta/tombstones/` 保留不含正文的 tombstone
 （`schema`/`kind`/`name`/`size`/`deletedAt`）。在云电脑工作区手工删除文件仍属于产品外
 操作，不保证审计链。受支持的遗忘路径仍是 `expiredAt`/`validUntil`；修改用
-`supersededBy`；自动 retain 不会自动删除或自动 supersede 已有笔记。
+`supersededBy`；自动 retain 不会自动删除笔记或写 `expiredAt`/`validUntil`，只在
+新笔记 frontmatter 声明 `supersedes` 时按 `memory.supersede` 规则写
+`supersededBy` sidecar（2026-12-19 评审修正）。
 
 ### 3.9 Memory Contract v0（阶段 2）
 
@@ -273,30 +286,51 @@ tags: [project, preference]
   向 bot 发送一条用户可见的回合（计入模型成本）；host 校验文本长度/控制字符并拒绝
   含敏感模式的输入，prompt 要求 bot 读取现有笔记去重、写新笔记与 frontmatter、不编辑
   或删除旧笔记。没有自动 retain 或 turn-end 摘要（默认关闭即不自动写入）。
-- 自动 retain 实现（2026-12-19）：每 bot 一个默认关闭的 `memory-settings.json`
-  （`schema`/`botId`/`autoRetain`，损坏失败关闭），Memory tab 提供开关，经同源 RPC
-  `memory.settings.get/update` 读写；开启后 `cloudHost` chat 任务携带 `retain: true`，
-  云 host 在主回复后运行一次隐藏的 retain 回合：
-  - prompt 要求只追加/更新脱敏后的持久笔记与 `memory/pages/` 综合页，不编辑或删除
-    已有笔记，不写 `.meta/`，不写 secrets/审批结果，无变化时不做修改；
-  - retain 回合设置 `approvalDisabled`（不生成审批卡），失败不影响主回复；回合与
-    主回合 usage 合并（`combineUsage`），在 bot 消息上附 `memory-retained`
-    （变化文件列表）或 `memory-retain-failed` notice；
+- 自动 retain 实现（2026-12-19，含同日评审修正）：每 bot 一个默认关闭的
+  `memory-settings.json`（`schema`/`botId`/`autoRetain`，损坏失败关闭），Memory tab
+  提供开关，经同源 RPC `memory.settings.get/update` 读写；开启后 `cloudHost` chat
+  任务携带 `retain: true`，云 host 在主回复后运行一次隐藏的 retain 回合：
+  - prompt 要求只追加/更新持久笔记与 `memory/pages/` 综合页，不编辑或删除已有笔记，
+    不写 `.meta/`，不保存 secrets/审批结果，无变化时不做修改；如新笔记替换旧笔记，
+    在 frontmatter 写 `supersedes: <旧文件名>`；
+  - retain 回合设置 `approvalDisabled`（不生成审批卡）；回合与主回合 usage 合并
+    （`combineUsage`）；主回复要等隐藏 retain 回合结束才写出（会变慢）；
+  - 回合结束后 host 对本回合变更的 `memory/` note/page 先做 secrets/PII 扫描并把
+    敏感文本原地脱敏（`redactChangedMemory`，错误日志只记类别；`memory-retained`
+    notice data 附 `redacted` 前 10 项），再读取变更新笔记 frontmatter 的
+    `supersedes`，按 `memory.supersede` 规则校验目标存在且不同、替换笔记生效、目标
+    sidecar 合法后合并写入 `supersededBy` sidecar（`applyRetainSupersedes`）；失败记
+    日志但不阻塞主回复，notice 列变化文件（最多 10 项）或
+    `memory-retain-failed`；
   - 支持 cloudHost 运行时的 chat 与 routine 回合：`cloud-routine-bridge` 将
-    `memory-settings.json` 镜像到云端，云端 `enqueueDueRoutines` 读取开关并在
-    routine 任务中带 `retain: true`；routine 结果的 `notices` 经本地导入合并到
-    history；detached/rayrun_agent 回合不自动 retain，`memory.settings.update`
-    在非 cloudHost 下开启会以 `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
-  - 自动 retain 不自动写 `supersededBy`/`expiredAt` sidecar，也不自动删除记忆；
-    替换仍由用户 Supersede 或彻底删除。
+    `memory-settings.json` 镜像到云端，云端严格校验镜像（只允许 `schema`/`botId`/
+    `autoRetain`，额外字段拒绝），`enqueueDueRoutines` 与 routine 执行前都重新读取
+    开关，任务入队后关闭开关则不 retain；routine 结果的 `notices` 经本地导入合并到
+    history；本地 bridge 读到损坏 settings 时记日志并回退 `autoRetain:false`，不阻塞
+    routine sync/import；detached/rayrun_agent 回合不自动 retain，
+    `memory.settings.update` 在非 cloudHost 下开启会以 `E_MEMORY_UNAVAILABLE`
+    失败关闭，UI 显示该限制；
+  - 自动 retain 不自动删除记忆，也不自动写 `expiredAt`/`validUntil` sidecar；
+    supersede 只来自新笔记 frontmatter 的 `supersedes`，与用户 Supersede 同一规则。
+  - 已知限制：开关关闭后的云端镜像同步是异步/尽力而为，机器停止或页面关闭时云端
+    可能保留旧的 `autoRetain:true` 直到下一次成功同步；容器内 bot 可直接改写云端
+    镜像（与 bot/routine 镜像同一信任边界，不是安全隔离）；routine 结果不携带
+    usage，routine retain 的额外 token 成本不会进入本地 history；云 host 的
+    `memory-retained` notice data 在本地只校验结构与大小（伪造的 routine/cloud 结果
+    可带任意字符串，但 UI 只渲染文件名/类别且不读笔记正文）；snapshot、notice 与
+    脱敏/替代只处理 `memory/` 与 `memory/pages/` 的扁平文件，嵌套路径和其他目录
+    不在此保证内。
 
 **Pages 更新**
 
 - 阶段 2：`memory/pages/` 只读展示，不合并 sidecar，不提供 expire/supersede。
-- 阶段 3 实现（2026-12-19）：开启自动 retain 时同一 retain 回合维护 pages；关闭时
-  Memory tab 的 `Update pages` 动作调用 `memory.refreshPages`，向 bot 发送一条用户
-  可见回合（计入模型成本）要求从当前笔记综合/刷新 `memory/pages/`。页面仍不进入
-  召回；`memory.pages.delete` 支持用户二次确认后彻底删除页面并保留 tombstone。
+- 阶段 3 实现（2026-12-19；含评审修正）：开启自动 retain 时同一 retain 回合维护
+  pages，Memory tab 不显示 `Update pages`，`memory.refreshPages` 也会在自动记忆开启
+  时以 `E_MEMORY_INVALID` 失败关闭（避免隐藏 retain 回合之外再产生第二次保留）；
+  关闭时 `Update pages` 调用 `memory.refreshPages`，向 bot 发送一条用户可见回合
+  （计入模型成本）要求从当前笔记综合/刷新 `memory/pages/`；确认文案明确说明可能
+  覆盖用户对现有页面的手动修改。页面仍不进入召回；`memory.pages.delete` 支持用户
+  二次确认后彻底删除页面并保留 tombstone。
 
 **召回**
 
@@ -340,10 +374,18 @@ tags: [project, preference]
   `tombstones/pages/`）上传只含 `schema`/`kind`/`name`/`size`/`deletedAt` 的
   tombstone，然后用 `rayrun_exec` 的 `argv` 直接调用 `/bin/rm -f --`（不经 shell）
   删除正文与 `.meta/<name>.json` sidecar（页面只删正文）；`rayrun_exec` 缺失或
-  `rm` 失败关闭并尽力清理新 tombstone。tombstone 不进入列表/召回/导出/页面展示，
-  不保存正文；自动 retain 和 bot 不能调用该 RPC。
+  `rm` 失败关闭并尽力清理新 tombstone；清理也失败时错误信息追加
+  `A deletion record may remain.`。删除/expire/supersede 写入前用依赖的
+  `/usr/bin/realpath -m -- /workspace <目标…>` 校验所有目标与 `/workspace` 解析后
+  仍位于本 bot 的 memory 目录内（`.meta/`/tombstone 路径同样校验），符号链接或越界
+  目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`。tombstone 不进入列表/
+  召回/导出/页面展示，不保存正文，但保留原文件名（文件名本身可能敏感）且删除失败
+  时会留下 tombstone；彻底删除与 expire/supersede 一样只在客户端 UI 二次确认，
+  同源 host RPC 本身不携带确认令牌；自动 retain 和 bot 不能调用删除 RPC。
 - 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。阶段 3 的自动 retain
-  只追加/更新笔记与 pages，不自动 supersede 或删除已有记忆。
+  只追加/更新笔记与 pages，不编辑或删除已有笔记；新笔记 frontmatter 声明
+  `supersedes` 时由 host 按 `memory.supersede` 规则写 `supersededBy` sidecar，不写
+  expire sidecar。
 
 ### 3.11 安全、隐私与评测
 
@@ -360,10 +402,13 @@ tags: [project, preference]
   只返回 `scan.kinds`（不返回匹配值），Memory tab 显示警告；召回在注入 prompt 前把
   匹配文本脱敏为 `[redacted:<kind>]`；`memory.remember` 拒绝含敏感模式文本。原始
   note、Download 与 export 仍是用户自己的原始数据。
-- 阶段 3 安全补充（2026-12-19）：自动 retain 回合同样禁止写 secrets/审批结果，且
-  使用 `approvalDisabled` 防止隐藏回合产生审批卡；失败只附 `memory-retain-failed`
-  notice；彻底删除 tombstone 不含正文，`rm` 参数由校验后的 botId/plain basename
-  构造并通过 `argv` 直接执行。
+- 阶段 3 安全补充（2026-12-19，含评审修正）：自动 retain 回合同样禁止写
+  secrets/审批结果，且使用 `approvalDisabled` 防止隐藏回合产生审批卡；回合结束后
+  host 扫描本回合变更的 note/page 并把 secrets/PII 原地脱敏（不会回写匹配值到日志或
+  notice），prompt 本身并不保证模型未写入，因此不能把写入侧说成强制拦截；失败只附
+  `memory-retain-failed` notice；彻底删除 tombstone 不含正文，`rm` 参数由校验后的
+  botId/plain basename 构造并通过 `argv` 直接执行；删除/expire/supersede 用
+  `/usr/bin/realpath` 拒绝符号链接和越界路径。
 - **失败降级（阶段 2 要求）。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示
   可执行错误。cloudHost 与 detached/rayrun_agent 召回失败/超时都返回不可用提示块且
   不阻塞 turn。

@@ -26,8 +26,9 @@ Settings 的语言行把选择写回 DSH。相关：[client-plan.md](../plans/cl
    不是卡片 dashboard。日期变化时出现时间戳分隔。
 4. **右面板属于 bot。** Activity（Upcoming routines、Computer、Usage）、Library 和
    Memory。Library 已在 2026-12-02 接通真实 bot：列出云工作区 `library/` 里的产物，
-   文本/图片预览、文件下载；Memory 于 2026-12-13 以只读方式接通 `memory/` 笔记；
-   Recent 于 2026-12-13 接通真实 bot：从本地 transcript 派生最近 3 条回复/失败。
+   文本/图片预览、文件下载；Memory 于 2026-12-13 接通 `memory/` 笔记，后续阶段增加
+   元数据、审阅动作、Pages、Auto memory 与彻底删除；Recent 于 2026-12-13 接通真实
+   bot：从本地 transcript 派生最近 3 条回复/失败。
    不放假按钮。
 5. **审批是内联卡。** 外部动作停在对话里，带警告行和 `Deny` / `Allow once`；聊天列表
    给需要关注的 bot 显示一个点。v0.1 没有专用 inbox。
@@ -170,10 +171,12 @@ letter/hue，旧数据或名字变化时以名字首字母兜底。编辑面板�
 没有产物时显示空态，刷新按钮重新拉取。示例 bot 的 Library 仍把样本产物分组为
 Today / This week / Older。
 
-**Memory** 对真实 bot 通过 host `memory.list/read` 只读列出
+**Memory** 对真实 bot 通过 host `memory.list/read` 列出
 `.rayrun/bots/<id>/memory/` 里的笔记：显示文件名和大小，文本/图片可预览，文件可下载；
-没有笔记时显示空态。不提供编辑、删除或遗忘按钮；Memory 是上下文，不是证据，也不是
-安全边界。
+没有笔记时显示空态。阶段 2/3 增加合并元数据与生效状态、扫描警告、Remember this、
+Expire/Supersede、导出、Pages 区（自动记忆关闭时显示 `Update pages`）、Auto memory
+开关与二次确认彻底删除；不提供正文编辑。Memory 是上下文，不是证据，也不是安全边界。
+详见 [`../plans/memory-skills-plan.md`](../plans/memory-skills-plan.md) §3.5/§3.10。
 
 有内容的分区在标题旁显示条目数。库内样本的 Recent/Upcoming/Library 为空时渲染虚线块；
 真实 bot 的 Recent、Library 和 Memory 显示真实空态，不放无效按钮。

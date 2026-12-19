@@ -43,14 +43,14 @@
 | --- | --- | --- | --- |
 | 聊天列表 | 左栏 | 搜索、`+`、当前 bot、最近消息、时间、attention 点 | P0 |
 | 对话 | 中栏 | markdown 消息、日期分隔、内联审批/收据卡、composer | P0 |
-| Bot 详情 | 右栏 | 名字/职责、Activity（routines、电脑、用量）、Library（真实 bot 从云工作区列出产物）、Memory（只读笔记） | P0 |
+| Bot 详情 | 右栏 | 名字/职责、Activity（routines、电脑、用量）、Library（真实 bot 从云工作区列出产物）、Memory（笔记与 pages、元数据/审阅动作、自动记忆开关与彻底删除） | P0 |
 | 内联审批卡 | 对话内 | 动作、风险、来源、TTL；Deny / Allow once；列表 attention 点 | P0 |
 | 首次设置向导 | 独立页 | 依赖检查 → Rayrun 登录（账号密码/微信，API token 回退）→ 云电脑（可选 DeepSeek key）+ 第一个 bot | P0 |
 | 用量块 | 详情 + 列表底部 | 余额、机器小时、本周花费、低余额提示 | P0 |
 | 设置 | 独立页 | Rayrun 账号、用量、更新提示、低余额、语言 | P1 |
 | 电脑视图 | 深链 | 打开独立云电脑插件的 desktop 页面；不重建 noVNC | P0（路径见 ADR-008） |
 | Library | 详情 tab | bot 云工作区 `library/` 里的产物；host 拉取；文本/图片预览与下载；无编辑器 | P1（2026-12-02 实现） |
-| Memory | 详情 tab | bot 云工作区 `memory/` 里的笔记；host `memory.list/read` 只读；预览与下载；无编辑/删除 | P1（2026-12-13 实现） |
+| Memory | 详情 tab | bot 云工作区 `memory/` 里的笔记与 `pages/`；host `memory.list/read` 与 `memory.pages.list/read`；预览/下载、Remember this、Expire/Supersede、Export、Auto memory 开关、Update pages（自动记忆关闭时）与二次确认彻底删除；无正文编辑 | P1（2026-12-13 实现；阶段 2/3 扩展见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)） |
 
 依赖已经渲染的页面（Rayrun 登录、token 处理、机器创建、noVNC）**只链接，不重建**；
 深链路由契约在 C-S5 确认。
@@ -218,8 +218,11 @@ sleeping），用量块显示真实余额与机时；未连接时显示 `—` / 
 可创建、启停和删除，轮询时 `routines.sync` 会把云端结果导入并在对话中显示。真实 bot
 的 Library 已接通：详情页 Library 标签通过 host `library.list/read` 列出 bot 云工作区
 `.rayrun/bots/<botId>/library/` 里的产物，文本/图片可预览，文件可下载；真实 bot 的
-Memory tab 通过 host `memory.list/read` 只读列出 `.rayrun/bots/<botId>/memory/` 里的
-笔记，可预览和下载（2026-12-13）。Recent 也从本地 transcript 派生最近 3 条回复/失败
+Memory tab 通过 host `memory.list/read` 列出 `.rayrun/bots/<botId>/memory/` 里的
+笔记，可预览和下载（2026-12-13）；阶段 2/3 增加元数据/扫描警告/生效状态、
+Remember this、Expire/Supersede、Export、Pages 区（`memory.pages.list/read`）、
+Auto memory 开关、`Update pages`（自动记忆关闭时显示）与二次确认彻底删除
+（2026-12-16/19，见 [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)）。Recent 也从本地 transcript 派生最近 3 条回复/失败
 （2026-12-13）。设置页仍隐藏尚未持久化的 idle stop；桌面通知是 opt-in 开关
 （2026-12-13），只在用户启用、页面隐藏且浏览器权限为 granted 时提示。
 

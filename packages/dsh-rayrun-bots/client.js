@@ -299,11 +299,11 @@ window.__ModuleLoader__.load({
     "deleting": "Deleting…",
     "deletedDone": "Memory file deleted.",
     "autoRetain": "Auto memory",
-    "autoRetainHint": "After each chat or routine turn, the bot reviews it and updates its memory notes and pages in one extra model turn.",
+    "autoRetainHint": "After each chat or routine turn, the bot reviews it and updates its memory notes and pages in one extra model turn; updates may overwrite manual edits to pages.",
     "autoRetainUnsupported": "Auto memory needs the cloud host runtime (dsh-rayrun-computer 1.2.2+ with cloudHost enabled).",
     "autoRetainFailed": "Could not change auto memory: {message}",
     "refreshPages": "Update pages",
-    "refreshPagesConfirm": "Ask the bot to update memory pages from the current notes? This sends one visible model turn.",
+    "refreshPagesConfirm": "Ask the bot to update memory pages from the current notes? This sends one visible model turn and may overwrite manual edits to existing pages.",
     "refreshPagesDone": "Page update requested. Refresh Pages after the turn finishes.",
     "refreshPagesFailed": "Could not request a page update: {message}",
     "pages": {
@@ -986,11 +986,11 @@ window.__ModuleLoader__.load({
     "deleting": "正在删除…",
     "deletedDone": "记忆文件已彻底删除。",
     "autoRetain": "自动记忆",
-    "autoRetainHint": "每轮对话或例行任务结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面。",
+    "autoRetainHint": "每轮对话或例行任务结束后，Bot 会用一个额外模型回合回顾该轮并更新记忆笔记与页面；更新可能覆盖你对页面的手动修改。",
     "autoRetainUnsupported": "自动记忆需要 cloudHost 运行时（依赖 dsh-rayrun-computer 1.2.2+ 且启用 cloudHost）。",
     "autoRetainFailed": "无法修改自动记忆：{message}",
     "refreshPages": "更新页面",
-    "refreshPagesConfirm": "让 Bot 根据当前笔记更新记忆页面？这会发送一条可见的模型回合。",
+    "refreshPagesConfirm": "让 Bot 根据当前笔记更新记忆页面？这会发送一条可见的模型回合，并可能覆盖你对现有页面的手动修改。",
     "refreshPagesDone": "已请求更新页面；回合结束后刷新页面列表查看。",
     "refreshPagesFailed": "无法请求更新页面：{message}",
     "pages": {
@@ -5303,7 +5303,7 @@ window.__ModuleLoader__.load({
       return rows
     }
 
-    function RealFiles({ t, bot, kind = 'library' }) {
+    function RealFiles({ t, bot, kind = 'library', autoRetain = false }) {
       const labels = kind === 'memory'
         ? {
           files: 'memory.files',
@@ -5502,7 +5502,7 @@ window.__ModuleLoader__.load({
                 disabled: state.loading || actionState.busy !== '',
                 onClick: () => { void exportMemory() },
               }, t(actionState.busy === 'export' ? 'memory.exporting' : 'memory.export')) : null,
-              kind === 'pages' ? h('button', {
+              kind === 'pages' && !autoRetain ? h('button', {
                 type: 'button',
                 className: 'rb-textbtn',
                 disabled: state.loading || actionState.busy !== '',
@@ -5744,7 +5744,7 @@ window.__ModuleLoader__.load({
           status.done ? h('div', { className: 'rb-s', role: 'status' }, status.done) : null,
         ),
         h(RealFiles, { t, bot, kind: 'memory' }),
-        h(RealFiles, { t, bot, kind: 'pages' }),
+        h(RealFiles, { t, bot, kind: 'pages', autoRetain: memorySettings.supported && memorySettings.autoRetain }),
       )
     }
 

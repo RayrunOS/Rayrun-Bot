@@ -4,15 +4,17 @@
  *   node test/memory.mjs
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { LIBRARY_MAX_READ_BYTES, workspaceFilesPath } from '../lib/library.js'
 import { createMemoryService, memoryPath } from '../lib/memory.js'
 import { openMemorySettingsStore } from '../lib/memory-settings.js'
 import {
-  buildRefreshPagesPrompt, buildRetainPrompt, combineUsage, diffMemorySnapshots, snapshotMemory,
+  applyRetainSupersedes, buildRefreshPagesPrompt, buildRetainPrompt, combineUsage, diffMemorySnapshots,
+  redactChangedMemory, snapshotMemory,
 } from '../cloud-host/lib/memory-retain.mjs'
+import { recallMemory } from '../cloud-host/lib/memory-recall.mjs'
 
 const checks = []
 const check = (name, fn) => checks.push({ name, fn })
@@ -82,6 +84,9 @@ function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes, 
     async execute(args) {
       execCalls.push(args)
       if (exec !== undefined) return exec(args)
+      if (args.argv?.[0] === '/usr/bin/realpath') {
+        return { exit_code: 0, stdout: args.argv.slice(3).join('\n'), stderr: '' }
+      }
       return { exit_code: 0, stdout: '', stderr: '' }
     },
   }
@@ -581,6 +586,7 @@ check('delete removes note content and sidecar and keeps a content-free tombston
   const base = memoryPath('bot-a')
   const removed = []
   const exec = async ({ argv }) => {
+    if (argv[0] === '/usr/bin/realpath') return { exit_code: 0, stdout: argv.slice(3).join('\n'), stderr: '' }
     for (const target of argv.slice(3)) removed.push(target)
     return { exit_code: 0, stdout: '', stderr: '' }
   }
@@ -606,19 +612,18 @@ check('delete removes note content and sidecar and keeps a content-free tombston
     deletedAt: '2026-12-19T12:00:00.000Z',
   })
   assert.equal(tombstonePath.includes('secret body'), false)
-  assert.equal(execCalls.length, 1)
-  assert.equal(execCalls[0].sandbox, 'box')
-  assert.equal(execCalls[0].argv[0], '/bin/rm')
-  assert.equal(execCalls[0].argv.includes('command'), false)
+  const rmCall = execCalls.find((call) => call.argv?.[0] === '/bin/rm')
+  assert.equal(rmCall.sandbox, 'box')
+  assert.equal(rmCall.argv.includes('command'), false)
   assert.deepEqual(removed, [
     `/workspace/${base}/prefs.md`,
     `/workspace/${base}/.meta/prefs.md.json`,
   ])
-  assert.equal(Object.hasOwn(execCalls[0], 'command'), false)
+  assert.equal(Object.hasOwn(rmCall, 'command'), false)
   assert.equal(store.has('prefs.md'), true) // fake exec does not mutate the store
   await assert.rejects(service.delete('bot-a', 'missing.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
   await assert.rejects(service.delete('bot-a', '../escape.md'), (error) => error?.code === 'E_MEMORY_INVALID')
-  assert.equal(execCalls.length, 1)
+  assert.equal(execCalls.filter((call) => call.argv?.[0] === '/bin/rm').length, 1)
 })
 
 check('delete fails closed without the exec tool or on rm failure', async () => {
@@ -632,6 +637,7 @@ check('delete fails closed without the exec tool or on rm failure', async () => 
   const failing = setup({
     files,
     exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') return { exit_code: 0, stdout: argv.slice(3).join('\n'), stderr: '' }
       attempts.push(argv)
       return attempts.length === 1
         ? { exit_code: 1, stdout: '', stderr: 'permission denied' }
@@ -644,6 +650,20 @@ check('delete fails closed without the exec tool or on rm failure', async () => 
   )
   assert.equal(attempts.length, 2)
   assert.match(attempts[1][3], /\/\.meta\/tombstones\//)
+
+  const cleanupFails = setup({
+    files,
+    exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') return { exit_code: 0, stdout: argv.slice(3).join('\n'), stderr: '' }
+      return { exit_code: 1, stdout: '', stderr: 'still denied' }
+    },
+  })
+  await assert.rejects(
+    cleanupFails.service.delete('bot-a', 'prefs.md'),
+    (error) => error?.code === 'E_MEMORY_UNAVAILABLE'
+      && /still denied/.test(error.message)
+      && /A deletion record may remain\./.test(error.message),
+  )
 })
 
 check('deletePage removes only the page file and records a page tombstone', async () => {
@@ -655,6 +675,7 @@ check('deletePage removes only the page file and records a page tombstone', asyn
       'keep.md': 'note stays',
     },
     exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') return { exit_code: 0, stdout: argv.slice(3).join('\n'), stderr: '' }
       for (const target of argv.slice(3)) removed.push(target)
       return { exit_code: 0, stdout: '', stderr: '' }
     },
@@ -667,8 +688,53 @@ check('deletePage removes only the page file and records a page tombstone', asyn
   assert.equal(JSON.parse(tombstoneUpload.text).kind, 'page')
   assert.equal(JSON.parse(tombstoneUpload.text).name, 'guide.md')
   assert.deepEqual(removed, [`/workspace/${base}/guide.md`])
-  assert.equal(execCalls.length, 1)
+  assert.equal(execCalls.filter((call) => call.argv?.[0] === '/bin/rm').length, 1)
   await assert.rejects(service.deletePage('bot-a', 'missing.md'), (error) => error?.code === 'E_MEMORY_NOT_FOUND')
+
+  const cleanupFails = setup({
+    files: { 'pages/guide.md': 'page' },
+    exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') return { exit_code: 0, stdout: argv.slice(3).join('\n'), stderr: '' }
+      return { exit_code: 1, stdout: '', stderr: 'still denied' }
+    },
+  })
+  await assert.rejects(
+    cleanupFails.service.deletePage('bot-a', 'guide.md'),
+    (error) => error?.code === 'E_MEMORY_UNAVAILABLE'
+      && /still denied/.test(error.message)
+      && /A deletion record may remain\./.test(error.message),
+  )
+})
+
+check('delete and metadata writes refuse symlinked memory paths', async () => {
+  const files = { 'prefs.md': 'secret body', '.meta/prefs.md.json': JSON.stringify({ tags: ['x'] }) }
+  const symlinked = setup({
+    files,
+    exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') {
+        const lines = argv.slice(3).map((line) => line.replace('/bot-a/', '/bot-b/'))
+        return { exit_code: 0, stdout: lines.join('\n'), stderr: '' }
+      }
+      throw new Error('rm must not run when a path is a symlink')
+    },
+  })
+  await assert.rejects(symlinked.service.delete('bot-a', 'prefs.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+  await assert.rejects(symlinked.service.expire('bot-a', 'prefs.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.equal(symlinked.uploads.length, 0)
+  assert.equal(symlinked.execCalls.some((call) => call.argv?.[0] === '/bin/rm'), false)
+
+  const pageSymlink = setup({
+    files: { 'pages/guide.md': 'page' },
+    exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') {
+        const lines = argv.slice(3).map((line) => line.replace('/bot-a/', '/bot-b/'))
+        return { exit_code: 0, stdout: lines.join('\n'), stderr: '' }
+      }
+      throw new Error('rm must not run when a path is a symlink')
+    },
+  })
+  await assert.rejects(pageSymlink.service.deletePage('bot-a', 'guide.md'), (error) => error?.code === 'E_MEMORY_INVALID')
+  assert.equal(pageSymlink.uploads.length, 0)
 })
 
 check('recall uses a supplied machine without a second overview lookup', async () => {
@@ -680,6 +746,73 @@ check('recall uses a supplied machine without a second overview lookup', async (
   assert.match(recalled.block, /source: memory\/prefs\.md/)
   assert.equal(calls.length > 0, true)
   assert.equal(calls.every((call) => call.sandbox === 'known-box'), true)
+})
+
+check('retention supersedes old notes with host-written sidecar and redacts changed secrets', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-retain-apply-'))
+  roots.push(root)
+  const memoryDir = path.join(root, 'memory')
+  mkdirSync(path.join(memoryDir, '.meta'), { recursive: true })
+  const NOW = Date.parse('2026-12-19T12:00:00Z')
+  writeFileSync(path.join(memoryDir, 'old.md'), '---\ntype: fact\nsource: bot\n---\nThe project theme is old-sunrise.\n')
+  writeFileSync(path.join(memoryDir, '.meta', 'old.md.json'), JSON.stringify({ confidence: 0.4, tags: ['theme'] }))
+  writeFileSync(path.join(memoryDir, 'new.md'), [
+    '---',
+    'type: fact',
+    'source: bot',
+    'supersedes: old.md',
+    '---',
+    'The project theme is new-aurora.',
+    '',
+  ].join('\n'))
+  assert.deepEqual(applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'], now: NOW }), {
+    superseded: [{ name: 'old.md', supersededBy: 'new.md' }],
+    failed: [],
+  })
+  assert.deepEqual(JSON.parse(readFileSync(path.join(memoryDir, '.meta', 'old.md.json'), 'utf8')), {
+    confidence: 0.4, tags: ['theme'], supersededBy: 'new.md',
+  })
+  const recalled = recallMemory({ memoryDir, query: 'project theme', now: () => NOW })
+  assert.match(recalled.block, /source: memory\/new\.md/)
+  assert.equal(recalled.block.includes('old.md'), false)
+  assert.equal(recalled.block.includes('old-sunrise'), false)
+  // Only changed notes are inspected.
+  writeFileSync(path.join(memoryDir, 'other.md'), '---\ntype: fact\nsource: bot\nsupersedes: old.md\n---\nOther.')
+  assert.deepEqual(applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'], now: NOW }).superseded.length, 1)
+  assert.deepEqual(applyRetainSupersedes({ memoryDir, changed: ['memory/pages/old.md'], now: NOW }).superseded, [])
+
+  writeFileSync(path.join(memoryDir, 'bad-target.md'), '---\nsupersedes: missing.md\n---\nBad.')
+  assert.equal(applyRetainSupersedes({ memoryDir, changed: ['memory/bad-target.md'], now: NOW }).failed[0].reason, 'supersedes target does not exist')
+  writeFileSync(path.join(memoryDir, 'self.md'), '---\nsupersedes: self.md\n---\nSelf.')
+  assert.equal(applyRetainSupersedes({ memoryDir, changed: ['memory/self.md'], now: NOW }).failed[0].reason, 'supersedes target is invalid')
+  writeFileSync(path.join(memoryDir, 'meta-target.md'), '---\nsupersedes: .meta\n---\nMeta.')
+  assert.equal(applyRetainSupersedes({ memoryDir, changed: ['memory/meta-target.md'], now: NOW }).failed[0].reason, 'supersedes target is invalid')
+  writeFileSync(path.join(memoryDir, 'stale.md'), '---\nsupersedes: old.md\nexpiredAt: 2020-01-01T00:00:00Z\n---\nStale.')
+  assert.equal(applyRetainSupersedes({ memoryDir, changed: ['memory/stale.md'], now: NOW }).failed[0].reason, 'replacement note is not active')
+  writeFileSync(path.join(memoryDir, 'old2.md'), 'old2')
+  writeFileSync(path.join(memoryDir, '.meta', 'old2.md.json'), '{broken')
+  writeFileSync(path.join(memoryDir, 'corrupt-target.md'), '---\nsupersedes: old2.md\n---\nCorrupt.')
+  assert.equal(applyRetainSupersedes({ memoryDir, changed: ['memory/corrupt-target.md'], now: NOW }).failed[0].reason, 'target metadata is invalid')
+  assert.equal(readFileSync(path.join(memoryDir, '.meta', 'old2.md.json'), 'utf8'), '{broken')
+
+  writeFileSync(path.join(memoryDir, 'secret.md'), 'The API key is sk-abcdefgh12345678 and email user@example.com.\n')
+  mkdirSync(path.join(memoryDir, 'pages'), { recursive: true })
+  writeFileSync(path.join(memoryDir, 'pages', 'profile.md'), '---\ntype: page\n---\nBearer abcdefghijk\n')
+  const redacted = redactChangedMemory({
+    memoryDir,
+    changed: ['memory/secret.md', 'memory/pages/profile.md', 'memory/missing.md'],
+  })
+  assert.deepEqual(redacted.redacted.map((item) => item.file), ['memory/secret.md', 'memory/pages/profile.md'])
+  assert.deepEqual(redacted.redacted[0].kinds, ['pii-email', 'token'])
+  assert.deepEqual(redacted.redacted[1].kinds, ['bearer'])
+  const secretText = readFileSync(path.join(memoryDir, 'secret.md'), 'utf8')
+  assert.equal(secretText.includes('sk-abcdefgh12345678'), false)
+  assert.equal(secretText.includes('user@example.com'), false)
+  assert.match(secretText, /\[redacted:token\]/)
+  assert.match(secretText, /\[redacted:pii-email\]/)
+  const pageText = readFileSync(path.join(memoryDir, 'pages', 'profile.md'), 'utf8')
+  assert.match(pageText, /\[redacted:bearer\]/)
+  assert.match(pageText, /type: page/)
 })
 
 check('memory settings default off, persist per bot and fail closed on bad input', async () => {
@@ -736,9 +869,27 @@ check('refreshPages queues one visible turn and requires a wired runner', async 
   assert.match(prompts[0].text, /never store secrets/)
   assert.equal(buildRefreshPagesPrompt('bot-a'), prompts[0].text)
   await assert.rejects(setup().service.refreshPages('bot-a'), (error) => error?.code === 'E_MEMORY_UNAVAILABLE')
+
+  const enabledPrompts = []
+  const enabled = setup({
+    sendTurn: (botId, text) => {
+      enabledPrompts.push({ botId, text })
+      return { queued: true }
+    },
+  })
+  mkdirSync(path.join(enabled.root, 'bots', 'bot-a'), { recursive: true })
+  writeFileSync(path.join(enabled.root, 'bots', 'bot-a', 'bot.json'), '{}')
+  writeFileSync(path.join(enabled.root, 'bots', 'bot-a', 'memory-settings.json'), JSON.stringify({
+    schema: 1, botId: 'bot-a', autoRetain: true,
+  }))
+  await assert.rejects(
+    enabled.service.refreshPages('bot-a'),
+    (error) => error?.code === 'E_MEMORY_INVALID' && /Auto memory is on/.test(error.message),
+  )
+  assert.equal(enabledPrompts.length, 0)
 })
 
-check('retention prompts and snapshots stay bounded and content-free', async () => {
+check('retention prompts and snapshots stay content-free and list all changes', async () => {
   const prompt = buildRetainPrompt('bot-a')
   assert.match(prompt, /\/workspace\/\.rayrun\/bots\/bot-a\/memory\//)
   assert.match(prompt, /Do not edit or delete existing notes/)
@@ -765,6 +916,10 @@ check('retention prompts and snapshots stay bounded and content-free', async () 
   assert.deepEqual(diffMemorySnapshots(before, snapshotMemory(memoryDir)), [
     'memory/new.md', 'memory/pages/profile.md', 'memory/prefs.md',
   ])
+  for (let index = 0; index < 12; index += 1) writeFileSync(path.join(memoryDir, `extra-${index}.md`), 'x')
+  const allChanged = diffMemorySnapshots(before, snapshotMemory(memoryDir))
+  assert.equal(allChanged.length, 15)
+  assert.equal(allChanged.slice(0, 10).length, 10)
 
   assert.deepEqual(
     combineUsage(

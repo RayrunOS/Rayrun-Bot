@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createCloudHost } from '../cloud-host/lib/host.mjs'
+import { recallMemory } from '../cloud-host/lib/memory-recall.mjs'
 
 const checks = []
 const roots = []
@@ -118,6 +119,51 @@ check('runs an opt-in retention turn, sums usage and emits a chat notice', async
   const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm1.json'))
   assert.deepEqual(outbox.usage, { inputTokens: 8, outputTokens: 6, totalTokens: 16 })
   assert.deepEqual(outbox.notices, transcript[1].notices)
+})
+
+check('retention supersedes old notes and redacts secrets in changed files', async () => {
+  let calls = 0
+  const { host } = makeHost({
+    agent: async () => {
+      calls += 1
+      if (calls === 1) return 'main reply'
+      const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+      mkdirSync(memoryDir, { recursive: true })
+      writeFileSync(path.join(memoryDir, 'new.md'), [
+        '---',
+        'type: fact',
+        'source: bot',
+        'supersedes: old.md',
+        '---',
+        'The project theme is new-aurora with token sk-abcdefgh12345678.',
+        '',
+      ].join('\n'))
+      return 'No memory changes.'
+    },
+  })
+  const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+  mkdirSync(memoryDir, { recursive: true })
+  writeFileSync(path.join(memoryDir, 'old.md'), '---\ntype: fact\nsource: bot\n---\nThe project theme is old-sunrise.\n')
+  inbox(host, 'bot-a', '0001.json', { id: 'm5', text: 'hello', retain: true })
+  await host.processNext()
+  assert.deepEqual(JSON.parse(readFileSync(path.join(memoryDir, '.meta', 'old.md.json'), 'utf8')), {
+    supersededBy: 'new.md',
+  })
+  const newText = readFileSync(path.join(memoryDir, 'new.md'), 'utf8')
+  assert.equal(newText.includes('sk-abcdefgh12345678'), false)
+  assert.match(newText, /\[redacted:token\]/)
+  const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm5.json'))
+  assert.deepEqual(outbox.notices[0], {
+    code: 'memory-retained',
+    data: {
+      files: ['memory/new.md'],
+      redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
+    },
+  })
+  const recalled = recallMemory({ memoryDir, query: 'project theme', now: () => Date.now() })
+  assert.match(recalled.block, /new-aurora/)
+  assert.equal(recalled.block.includes('old-sunrise'), false)
+  assert.equal(recalled.block.includes('old.md'), false)
 })
 
 check('a failed retention turn keeps the main reply and emits a failure notice', async () => {

@@ -26,9 +26,10 @@ const MAX_RESULT_FILE_BYTES = 128 * 1024
  *   stateRoot: string,
  *   getTools?: () => object,
  *   getMachine?: () => Promise<{ id: string, name?: string, status?: string }>,
+ *   logger?: { warn?: Function },
  * }} options
  */
-export function createCloudRoutineBridge({ stateRoot, getTools, getMachine } = {}) {
+export function createCloudRoutineBridge({ stateRoot, getTools, getMachine, logger = null } = {}) {
   if (typeof stateRoot !== 'string' || stateRoot.trim() === '') {
     throw new TypeError('cloud routine bridge needs a stateRoot.')
   }
@@ -78,14 +79,23 @@ export function createCloudRoutineBridge({ stateRoot, getTools, getMachine } = {
   function definitions(botId) {
     let bot
     let routines
-    let memory
     try {
       bot = bots.get(botId)
       routines = store.list(botId)
-      memory = memorySettings.get(botId)
     } catch (error) {
       if (error?.code === ERROR_CODES.botUnknown) return null
       throw error
+    }
+    let memory
+    try {
+      memory = memorySettings.get(botId)
+    } catch (error) {
+      try {
+        logger?.warn?.(`dsh-rayrun-bots: memory settings unavailable for routine mirror; using autoRetain=false (${String(error?.code ?? error?.message ?? error).slice(0, 120)})`)
+      } catch {
+        // Logging must not block routine sync.
+      }
+      memory = { schema: 1, botId, autoRetain: false }
     }
     return { bot, routines: { schema: 1, botId, routines }, memorySettings: memory }
   }
