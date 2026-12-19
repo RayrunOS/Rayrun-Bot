@@ -20,7 +20,7 @@ import { buildRoutinePrompt, readBotFile } from './prompt.mjs'
 import { appendMemoryRecall, RECALL_UNAVAILABLE, recallMemory } from './memory-recall.mjs'
 import {
   applyRetainSupersedes, buildRetainedNoticeData, buildRetainPrompt, combineUsage, diffMemorySnapshots,
-  MAX_NOTICE_FILES, redactChangedMemory, snapshotMemory,
+  MAX_NOTICE_FILES, memoryDirectoryInvalid, redactChangedMemory, snapshotMemory,
 } from './memory-retain.mjs'
 import {
   advanceRoutineState, buildRoutinePrompt as buildRoutinePromptForTask, dueRoutine, pruneRoutineState,
@@ -1217,6 +1217,9 @@ export function createCloudHost(options = {}) {
             suppressApproval: true,
           })
           usage = combineUsage(usage, retained.usage)
+          if (memoryDirectoryInvalid(memoryDir)) {
+            throw new Error('memory directory is invalid; retention changes were not applied.')
+          }
           const changed = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
           const files = changed.slice(0, MAX_NOTICE_FILES)
           const supersedes = applyRetainSupersedes({ memoryDir, changed })
@@ -1244,7 +1247,7 @@ export function createCloudHost(options = {}) {
             })
           }
           const data = buildRetainedNoticeData({
-            files,
+            files: changed,
             redacted: redaction.redacted,
             redactionFailed: redaction.failed,
           })

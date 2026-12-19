@@ -753,6 +753,31 @@ check('delete and metadata writes refuse symlinked memory paths', async () => {
   assert.equal(pageSymlink.uploads.length, 0)
 })
 
+check('delete removes a leaf symlink without resolving its dangling target', async () => {
+  const removed = []
+  const { service, uploads } = setup({
+    files: { 'link.md': 'leaf body' },
+    exec: async ({ argv }) => {
+      if (argv[0] === '/usr/bin/realpath') {
+        const paths = argv.slice(3)
+        if (paths.some((item) => item.endsWith('/link.md') || item.endsWith('/link.md.json'))) {
+          return { exit_code: 1, stdout: '', stderr: 'dangling target' }
+        }
+        return { exit_code: 0, stdout: paths.join('\n'), stderr: '' }
+      }
+      for (const target of argv.slice(3)) removed.push(target)
+      return { exit_code: 0, stdout: '', stderr: '' }
+    },
+  })
+  const deleted = await service.delete('bot-a', 'link.md')
+  assert.equal(deleted.name, 'link.md')
+  assert.ok(uploads.some((item) => item.path.includes('/.meta/tombstones/')))
+  assert.deepEqual(removed, [
+    `/workspace/${memoryPath('bot-a')}/link.md`,
+    `/workspace/${memoryPath('bot-a')}/.meta/link.md.json`,
+  ])
+})
+
 check('recall uses a supplied machine without a second overview lookup', async () => {
   const files = { 'prefs.md': 'The user prefers dark mode for projects.' }
   const { service, calls } = setup({ files, computer: null })
@@ -1039,6 +1064,49 @@ check('retained notice data stays within the 1 KiB routine limit', () => {
   assert.ok(data.redactionFailed.length > 0)
   assert.ok(data.redacted.length > 0)
   assert.ok(data.redacted.every((item) => files.includes(item.file)))
+  assert.equal(data.files.length + data.filesMore, files.length)
+  assert.equal(data.redacted.length + data.redactedMore, redacted.length)
+  assert.equal(data.redactionFailed.length + data.redactionFailedMore, redactionFailed.length)
+})
+
+check('retention records invalid names, invalid supersedes and unverified links', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-retain-invalid-'))
+  roots.push(root)
+  const memoryDir = path.join(root, 'memory')
+  mkdirSync(memoryDir, { recursive: true })
+  const longName = `${'l'.repeat(201)}.md`
+  writeFileSync(path.join(memoryDir, longName), 'token sk-longfilename123456')
+  const longResult = redactChangedMemory({ memoryDir, changed: [`memory/${longName}`] })
+  assert.deepEqual(longResult.failed, [{ file: `memory/${longName}`, reason: 'file name is invalid' }])
+
+  writeFileSync(path.join(memoryDir, 'bad-supersede.md'), [
+    '---', 'type: fact', 'supersedes: ../escape.md', '---', 'body',
+  ].join('\n'))
+  const invalidSupersede = applyRetainSupersedes({ memoryDir, changed: ['memory/bad-supersede.md'] })
+  assert.deepEqual(invalidSupersede.failed, [{ file: 'bad-supersede.md', reason: 'supersedes metadata is invalid' }])
+
+  writeFileSync(path.join(memoryDir, 'missing-link.md'), [
+    '---', 'type: fact', 'supersedes: sk-missingtoken123456.md', '---', 'body',
+  ].join('\n'))
+  assert.equal(
+    applyRetainSupersedes({ memoryDir, changed: ['memory/missing-link.md'] }).failed[0].reason,
+    'supersedes target does not exist',
+  )
+  const missingRedact = redactChangedMemory({ memoryDir, changed: ['memory/missing-link.md'] })
+  assert.deepEqual(missingRedact.redacted, [{ file: 'memory/missing-link.md', kinds: ['token'] }])
+  assert.match(readFileSync(path.join(memoryDir, 'missing-link.md'), 'utf8'), /\[redacted:token\]\.md/)
+
+  writeFileSync(path.join(memoryDir, 'quoted.md'), [
+    '---', 'type: fact', '"supersedes": sk-quotedtoken123456.md', '---', 'body',
+  ].join('\n'))
+  const quotedRedact = redactChangedMemory({ memoryDir, changed: ['memory/quoted.md'] })
+  assert.deepEqual(quotedRedact.redacted, [{ file: 'memory/quoted.md', kinds: ['token'] }])
+
+  writeFileSync(path.join(memoryDir, 'bad-utf8.md'), Buffer.from([0xff, 0xfe]))
+  assert.equal(
+    applyRetainSupersedes({ memoryDir, changed: ['memory/bad-utf8.md'] }).failed[0].reason,
+    'note is not valid UTF-8',
+  )
 })
 
 let failed = 0

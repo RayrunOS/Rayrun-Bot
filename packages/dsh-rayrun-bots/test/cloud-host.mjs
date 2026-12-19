@@ -5,7 +5,8 @@
  */
 import assert from 'node:assert/strict'
 import {
-  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -206,6 +207,31 @@ check('retention supersedes token-like filenames and reports redaction failures'
     redactionFailed: [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }],
     redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
   })
+})
+
+check('retention fails closed when the memory directory is a symlink', async () => {
+  let calls = 0
+  const { host, root } = makeHost({
+    agent: async () => {
+      calls += 1
+      if (calls === 1) return 'main reply'
+      writeFileSync(path.join(host.pathsFor('bot-a').root, 'memory', 'new.md'), 'token sk-abcdefgh12345678')
+      return 'No memory changes.'
+    },
+  })
+  const botRoot = host.pathsFor('bot-a').root
+  mkdirSync(botRoot, { recursive: true })
+  const outside = path.join(root, 'outside-memory')
+  mkdirSync(outside, { recursive: true })
+  symlinkSync(outside, path.join(botRoot, 'memory'))
+  inbox(host, 'bot-a', '0001.json', { id: 'm7', text: 'hello', retain: true })
+  const result = await host.processNext()
+  assert.equal(result.reply, 'main reply')
+  assert.equal(calls, 2)
+  const outbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm7.json'))
+  assert.equal(outbox.notices[0].code, 'memory-retain-failed')
+  assert.match(outbox.notices[0].data.message, /memory directory is invalid/)
+  assert.match(readFileSync(path.join(outside, 'new.md'), 'utf8'), /sk-abcdefgh12345678/)
 })
 
 check('a failed retention turn keeps the main reply and emits a failure notice', async () => {

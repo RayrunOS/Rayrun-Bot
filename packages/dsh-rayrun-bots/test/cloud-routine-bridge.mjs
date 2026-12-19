@@ -146,6 +146,21 @@ check('mirrors memory settings and re-uploads when auto retain changes', async (
   assert.equal(latest.autoRetain, true)
 })
 
+check('repairs a cloud memory mirror rewritten by the bot on the next sync', async () => {
+  const { root, bot, bridge, uploads, files } = setup()
+  await bridge.sync(bot.id)
+  assert.equal(uploads.length, 3)
+  files.set(`.rayrun/bots/${bot.id}/memory-settings.json`, JSON.stringify({
+    schema: 1, botId: bot.id, autoRetain: true,
+  }))
+  const again = await bridge.sync(bot.id)
+  assert.equal(again.uploaded, true)
+  assert.equal(uploads.length, 6)
+  assert.deepEqual(JSON.parse(files.get(`.rayrun/bots/${bot.id}/memory-settings.json`)), {
+    schema: 1, botId: bot.id, autoRetain: false,
+  })
+})
+
 check('corrupt local memory settings mirror autoRetain false without blocking sync or import', async () => {
   const { root, bot, bridge, uploads, cloudResult, result } = setup()
   writeFileSync(path.join(root, 'bots', bot.id, 'memory-settings.json'), '{broken')

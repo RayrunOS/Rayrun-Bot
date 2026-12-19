@@ -396,6 +396,7 @@ window.__ModuleLoader__.load({
     "memoryRetainedNone": "Memory reviewed; no changes.",
     "memoryRetainedRedacted": "Sensitive content redacted in: {files}",
     "memoryRetainedRedactionFailed": "Could not redact sensitive content in: {files}",
+    "memoryRetainedMore": "{count} more not shown",
     "memoryRetainFailed": "Auto memory failed: {message}"
   },
   "composer": {
@@ -1085,6 +1086,7 @@ window.__ModuleLoader__.load({
     "memoryRetainedNone": "已检查记忆，没有变更。",
     "memoryRetainedRedacted": "已脱敏敏感内容的文件：{files}",
     "memoryRetainedRedactionFailed": "无法脱敏敏感内容的文件：{files}",
+    "memoryRetainedMore": "另有 {count} 项未显示",
     "memoryRetainFailed": "自动记忆失败：{message}"
   },
   "composer": {
@@ -2237,14 +2239,18 @@ window.__ModuleLoader__.load({
           : [])
         const redacted = namesOf(data.redacted)
         const redactionFailed = namesOf(data.redactionFailed)
+        const moreSuffix = (list, extra) => {
+          const omitted = Math.max(0, list.length - 5) + (Number.isSafeInteger(extra) && extra > 0 ? extra : 0)
+          return omitted > 0 ? ` (${t('notice.memoryRetainedMore', { count: omitted })})` : ''
+        }
         let text = files.length === 0
           ? t('notice.memoryRetainedNone')
-          : t('notice.memoryRetained', { files: files.slice(0, 5).join(', ') })
+          : `${t('notice.memoryRetained', { files: files.slice(0, 5).join(', ') })}${moreSuffix(files, data.filesMore)}`
         if (redacted.length > 0) {
-          text += ` ${t('notice.memoryRetainedRedacted', { files: redacted.slice(0, 5).join(', ') })}`
+          text += ` ${t('notice.memoryRetainedRedacted', { files: redacted.slice(0, 5).join(', ') })}${moreSuffix(redacted, data.redactedMore)}`
         }
         if (redactionFailed.length > 0) {
-          text += ` ${t('notice.memoryRetainedRedactionFailed', { files: redactionFailed.slice(0, 5).join(', ') })}`
+          text += ` ${t('notice.memoryRetainedRedactionFailed', { files: redactionFailed.slice(0, 5).join(', ') })}${moreSuffix(redactionFailed, data.redactionFailedMore)}`
         }
         return text
       }

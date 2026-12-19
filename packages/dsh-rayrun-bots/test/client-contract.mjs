@@ -153,6 +153,7 @@ const required = [
   'notice.memoryRetainedNone',
   'notice.memoryRetainedRedacted',
   'notice.memoryRetainedRedactionFailed',
+  'notice.memoryRetainedMore',
   'notice.memoryRetainFailed',
   'chat.simulatedReply',
   'chat.simulatedSnippet',
@@ -553,10 +554,12 @@ const retainedNotice = noticeText(translate, {
     files: ['memory/new.md'],
     redacted: [{ file: 'memory/new.md', kinds: ['token'] }],
     redactionFailed: [{ file: 'memory/bad.md', reason: 'file is not valid UTF-8' }],
+    filesMore: 9,
   },
 })
 assert.match(retainedNotice, /Sensitive content redacted in: memory\/new\.md/)
 assert.match(retainedNotice, /Could not redact sensitive content in: memory\/bad\.md/)
+assert.match(retainedNotice, /\(9 more not shown\)/)
 assert.match(client, /notice\.memoryRetainedRedacted/)
 assert.match(client, /notice\.memoryRetainedRedactionFailed/)
 assert.match(client, /memory\.deleteConfirm/)

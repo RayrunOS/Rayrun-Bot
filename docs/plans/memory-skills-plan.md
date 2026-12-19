@@ -260,8 +260,9 @@ tags: [project, preference]
   字段非法、超限或读取失败分别以 `E_MEMORY_INVALID` / `E_MEMORY_UNAVAILABLE` 失败
   关闭。`memory.list` 不列 `.meta/` 和嵌套路径，并把 200 条上限应用在过滤之后。
   `memory.expire` 写/合并 `.meta/<name>.json` 的 `expiredAt`（重复调用保持原时间）；
-  `memory.supersede` 读取新条目的 frontmatter `supersedes`，校验新条目生效、目标存在且
-  不是自身后给旧条目写 `supersededBy`；两者不修改正文、不删除文件。`memory.pages.list`
+  `memory.supersede` 读取新条目的合并元数据（frontmatter 与 `.meta/<name>.json`
+  sidecar，sidecar 优先）中的 `supersedes`，校验新条目生效、目标存在且不是自身后给旧
+  条目写 `supersededBy`；两者不修改正文、不删除文件。`memory.pages.list`
   / `memory.pages.read` 只读列出/读取 `memory/pages/` 扁平页面并解析 frontmatter
   （不合并 sidecar）；Memory tab 显示只读 Pages 区。frontmatter、sidecar 合并、
   `effective` 读取及这两项操作已在真实云电脑上通过 E2E（2026-12-16）。`memory.read`
@@ -298,27 +299,37 @@ tags: [project, preference]
   - 回合结束后 host **先**处理 `supersedes`（`applyRetainSupersedes`）：读取变更新
     笔记 frontmatter 的 `supersedes`，按 `memory.supersede` 规则校验目标存在且不同、
     替换笔记生效、sidecar 合法后合并写入 `supersededBy` sidecar；目标已有不同
-    `supersededBy` 时保持原值并失败记录，不覆盖。`supersedes` 写在脱敏之前，且笔记
-    frontmatter 的 `supersedes`/`supersededBy` 文件名引用不参与脱敏，避免文件名长得像
-    token 时破坏替代关系。
+    `supersededBy` 时保持原值并失败记录，不覆盖。`supersedes` 写在脱敏之前；笔记
+    frontmatter 中未加引号的 `supersedes`/`supersededBy` 值只有在其本身是合法文件名
+    且指向 `memory/` 内真实存在的普通文件时才跳过脱敏，其他值（包括不存在文件的
+    密钥样式值、带引号的键）照常扫描脱敏，避免把真实密钥藏在链接字段里。非法
+    `supersedes` 值（解析器拒绝）记录 `supersedes metadata is invalid` 失败日志；
+    文件名超过 200 字符的变更文件记录 `file name is invalid`/`note name is invalid`
+    并进入 notice 的 `redactionFailed`，不再静默跳过；非法 UTF-8 新笔记不参与替代并
+    以 `note is not valid UTF-8` 失败，旧笔记保持生效，同时出现在脱敏失败提示里。
   - 随后 host 对变更 note/page 做 secrets/PII 扫描并原地脱敏（`redactChangedMemory`）：
     保留原文件权限位；UTF-8 非法或写入失败的文件不改写并记入 `failed`，随
     `memory-redaction-failed` 日志与 notice 的 `redactionFailed` 提示；脱敏仍是有意
     有损的（邮箱等 PII 会替换为 `[redacted:<kind>]`）。`memory-retained` notice 列
     变化文件、`redacted` 与 `redactionFailed`，UI 在聊天 notice 中显示脱敏/失败文件名；
     notice data 由 `buildRetainedNoticeData` 限制在 1 KiB（1024 UTF-8 字节，满足本地
-    routine 结果每 notice 上限），超出时截断列表而不丢整条结果；失败只记日志/提示，
-    不阻塞主回复；
+    routine 结果每 notice 上限），被截断时附 `filesMore`/`redactedMore`/
+    `redactionFailedMore` 计数，UI 显示 `+N more not shown`（中文本地化）以便看出有
+    未列出项；失败只记日志/提示，不阻塞主回复；
   - 写入/脱敏前在云 host 内校验 canonical memory root，拒绝符号链接的 `memory/`、
-    `memory/pages/`、`memory/.meta/` 目录以及符号链接文件/sidecar；写 sidecar 时
-    先校验或创建真实的 `.meta` 目录并保留已有 sidecar 权限位。由于校验与实际文件
-    API/写操作分离，仍存在并发替换路径的 TOCTOU 窗口（容器内 root 可并发修改文件）。
+    `memory/pages/`、`memory/.meta/` 目录以及符号链接文件/sidecar；`memory/` 或其
+    保留子目录本身不是普通目录时，retain 以 `memory-retain-failed` notice 失败关闭，
+    不读取/脱敏链接目标；写 sidecar 时先校验或创建真实的 `.meta` 目录并保留已有
+    sidecar 权限位。由于校验与实际文件 API/写操作分离，仍存在并发替换路径的 TOCTOU
+    窗口（容器内 root 可并发修改文件）。
   - 支持 cloudHost 运行时的 chat 与 routine 回合：`cloud-routine-bridge` 将
     `memory-settings.json` 镜像到云端，云端严格校验镜像（只允许 `schema`/`botId`/
     `autoRetain`，额外字段拒绝），`enqueueDueRoutines` 与 routine 执行前都重新读取
     开关，任务入队后关闭或主 routine 回合执行期间关闭开关都不 retain；routine
     结果的 `notices` 经本地导入合并到 history；本地 bridge 读到损坏 settings 时记日志
-    并回退 `autoRetain:false`，不阻塞 routine sync/import；detached/rayrun_agent
+    并回退 `autoRetain:false`，不阻塞 routine sync/import；本地缓存认为定义未变时也会
+    下载远端 `memory-settings.json` 校验，若被容器内 bot 改写则在本次 Running 机器
+    同步中重新上传修复；detached/rayrun_agent
     回合不自动 retain，`memory.settings.update` 在非 cloudHost 下开启会以
     `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
   - 自动 retain 不自动删除记忆，也不自动写 `expiredAt`/`validUntil` sidecar；
@@ -388,10 +399,12 @@ tags: [project, preference]
   删除正文与 `.meta/<name>.json` sidecar（页面只删正文）；`rayrun_exec` 缺失或
   `rm` 失败关闭并尽力清理新 tombstone；清理也失败时错误信息追加
   `A deletion record may remain.`。删除/expire/supersede 写入前用依赖的
-  `/usr/bin/realpath -m -- /workspace <目标…>` 校验所有目标与 `/workspace` 解析后
-  仍位于本 bot 的 memory 目录内（`.meta/`/tombstone 路径同样校验），符号链接或越界
-  目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`；该检查与后续文件/
-  `rayrun_exec` 调用是分开的 RPC，仍存在 TOCTOU 竞态窗口。`memory.supersede`
+  `/usr/bin/realpath -m -- /workspace <目标…>` 校验 memory 目录、pages、`.meta`、
+  sidecar 写入路径与 tombstone 路径解析后仍位于本 bot 的 memory 目录内，符号链接
+  目录或越界目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`；彻底删除的
+  `rm` 叶路径（笔记/sidecar/页面）不再单独要求 canonical，因为 `rm` 不跟随最终符号
+  链接，只删除链接本身，因此指向不存在目标的悬空符号链接笔记可以删除。该检查与
+  后续文件/`rayrun_exec` 调用是分开的 RPC，仍存在 TOCTOU 竞态窗口。`memory.supersede`
   与 retain 的 `applyRetainSupersedes` 都不覆盖目标已有且不同的 `supersededBy`。
   tombstone 不进入列表/
   召回/导出/页面展示，不保存正文，但保留原文件名（文件名本身可能敏感）且删除失败

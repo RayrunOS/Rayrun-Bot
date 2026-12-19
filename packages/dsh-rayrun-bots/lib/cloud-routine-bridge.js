@@ -108,9 +108,23 @@ export function createCloudRoutineBridge({ stateRoot, getTools, getMachine, logg
     const routinesText = `${JSON.stringify(value.routines, null, 2)}\n`
     const signature = `${botText}\u0000${memoryText}\u0000${routinesText}`
     const cached = mirrored.get(botId)
-    if (cached?.machineId === String(machine.id) && cached.signature === signature) return false
     const tool = filesTool()
     const sandbox = machine.name || machine.id
+    if (cached?.machineId === String(machine.id) && cached.signature === signature) {
+      // The agent can rewrite the cloud workspace; verify the mirror before
+      // trusting the cache so a tampered setting is repaired on the next sync.
+      let remote
+      try {
+        remote = await tool.execute({
+          action: 'download',
+          sandbox,
+          path: `.rayrun/bots/${botId}/memory-settings.json`,
+        }, { signal: AbortSignal.timeout(60_000) })
+      } catch {
+        remote = null
+      }
+      if (remote === memoryText) return false
+    }
     // Upload the bot and memory settings first: once the routine file is
     // visible, a cloud scheduler tick may enqueue immediately and needs both.
     await tool.execute({

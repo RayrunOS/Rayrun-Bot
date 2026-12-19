@@ -254,7 +254,16 @@ function writeSidecarAtomic(memoryDir, name, sidecar) {
   writeTextAtomic(target, `${JSON.stringify(sidecar, null, 2)}\n`, mode)
 }
 
-function scanNoteText(text) {
+function unquotedLink(value) {
+  const text = value.trim()
+  if (text.length >= 2 && ((text.startsWith('"') && text.endsWith('"'))
+    || (text.startsWith("'") && text.endsWith("'")))) {
+    return text.slice(1, -1).trim()
+  }
+  return text
+}
+
+function scanNoteText(text, root) {
   const match = /^\uFEFF?---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/.exec(text)
   if (match === null) return scanMemoryText(text)
   const block = match[0]
@@ -262,6 +271,8 @@ function scanNoteText(text) {
   const masked = block.replace(
     /^([ \t]*(?:supersedes|supersededBy)[ \t]*:[ \t]*)([^\r\n]+)(?=[ \t]*\r?$)/gm,
     (_, prefix, value) => {
+      const candidate = memoryFileName(unquotedLink(value))
+      if (candidate === null || !isRegularFile(path.join(root, candidate))) return `${prefix}${value}`
       const key = `__rb_link_${protectedValues.length}__`
       protectedValues.push({ key, value })
       return `${prefix}${key}`
@@ -273,12 +284,39 @@ function scanNoteText(text) {
   return { flagged: scan.flagged, kinds: scan.kinds, redacted }
 }
 
+function hasSupersedesKey(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/)
+  if (lines[0] !== '---') return false
+  for (let index = 1; index < lines.length; index += 1) {
+    const line = lines[index]
+    if (line === '---') return false
+    if (/^[ \t]/.test(line)) continue
+    if (/^supersedes\s*:/.test(line)) return true
+  }
+  return false
+}
+
+/** True when the memory root or a retention subdirectory exists but is not a real directory. */
+export function memoryDirectoryInvalid(memoryDir) {
+  if (typeof memoryDir !== 'string' || memoryDir === '') return true
+  const root = path.resolve(memoryDir)
+  for (const directory of [root, path.join(root, 'pages'), path.join(root, META_DIRECTORY)]) {
+    try {
+      if (!lstatSync(directory).isDirectory()) return true
+    } catch (error) {
+      if (error?.code !== 'ENOENT') return true
+    }
+  }
+  return false
+}
+
 /** Build notice data that fits the local 1 KiB per-notice routine limit. */
 export function buildRetainedNoticeData({ files = [], redacted = [], redactionFailed = [] } = {}) {
   const data = {}
+  const budget = MAX_NOTICE_DATA_BYTES - 64
   const add = (key, value) => {
     const next = { ...data, [key]: [...(data[key] ?? []), value] }
-    if (Buffer.byteLength(JSON.stringify(next), 'utf8') <= MAX_NOTICE_DATA_BYTES) data[key] = next[key]
+    if (Buffer.byteLength(JSON.stringify(next), 'utf8') <= budget) data[key] = next[key]
   }
   if (files.length > 0) add('files', files[0])
   const paired = Math.min(MAX_NOTICE_FILES, Math.max(redactionFailed.length, redacted.length))
@@ -287,6 +325,14 @@ export function buildRetainedNoticeData({ files = [], redacted = [], redactionFa
     if (index < redacted.length) add('redacted', redacted[index])
   }
   for (const file of files.slice(1, MAX_NOTICE_FILES)) add('files', file)
+  const omitted = [
+    ['filesMore', files.length - (data.files?.length ?? 0)],
+    ['redactedMore', redacted.length - (data.redacted?.length ?? 0)],
+    ['redactionFailedMore', redactionFailed.length - (data.redactionFailed?.length ?? 0)],
+  ]
+  for (const [key, count] of omitted) {
+    if (count > 0) data[key] = count
+  }
   return data
 }
 
@@ -318,7 +364,13 @@ export function redactChangedMemory({ memoryDir, changed = [] } = {}) {
   const seen = new Set()
   for (const entry of changed) {
     const resolved = changedFilePath(root ?? memoryDir, entry)
-    if (resolved === null || seen.has(resolved.file)) continue
+    if (resolved === null) {
+      if (typeof entry === 'string' && entry.startsWith('memory/')) {
+        failed.push({ file: entry, reason: 'file name is invalid' })
+      }
+      continue
+    }
+    if (seen.has(resolved.file)) continue
     seen.add(resolved.file)
     if (root === null) {
       failed.push({ file: entry, reason: 'memory directory is invalid' })
@@ -338,7 +390,7 @@ export function redactChangedMemory({ memoryDir, changed = [] } = {}) {
       })
       continue
     }
-    const scan = resolved.page ? scanMemoryText(read.text) : scanNoteText(read.text)
+    const scan = resolved.page ? scanMemoryText(read.text) : scanNoteText(read.text, root)
     if (!scan.flagged || scan.redacted === read.text) continue
     if (!isCanonicalSubdirectory(root, parent)) {
       failed.push({ file: entry, reason: 'parent directory is invalid' })
@@ -378,7 +430,11 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
     const relative = entry.slice('memory/'.length)
     if (relative.includes('/')) continue
     const noteName = memoryFileName(relative)
-    if (noteName === null || seen.has(noteName)) continue
+    if (noteName === null) {
+      failed.push({ file: relative.slice(0, 240), reason: 'note name is invalid' })
+      continue
+    }
+    if (seen.has(noteName)) continue
     seen.add(noteName)
     if (root === null) {
       failed.push({ file: noteName, reason: 'memory directory is invalid' })
@@ -386,12 +442,20 @@ export function applyRetainSupersedes({ memoryDir, changed = [], now = Date.now(
     }
     const noteRead = readRegularText(path.join(root, noteName), NOTE_MAX_BYTES)
     if (noteRead.missing || noteRead.invalid) {
-      failed.push({ file: noteName, reason: 'note is missing or invalid' })
+      failed.push({
+        file: noteName,
+        reason: noteRead.invalidUtf8 ? 'note is not valid UTF-8' : 'note is missing or invalid',
+      })
       continue
     }
     const frontmatter = parseMemoryFrontmatter(noteRead.text)
     const targetValue = frontmatter.supersedes
-    if (targetValue === undefined) continue
+    if (targetValue === undefined) {
+      if (hasSupersedesKey(noteRead.text)) {
+        failed.push({ file: noteName, reason: 'supersedes metadata is invalid' })
+      }
+      continue
+    }
     const target = memoryFileName(targetValue)
     if (target === null || target === noteName) {
       failed.push({ file: noteName, target: targetValue, reason: 'supersedes target is invalid' })

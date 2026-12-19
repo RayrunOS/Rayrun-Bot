@@ -258,11 +258,12 @@ export function createMemoryService(options = {}) {
         const deletedAt = new Date(now()).toISOString()
         const tombstonePath = `${base}/${TOMBSTONE_DIRECTORY}/${tombstoneName(file)}`
         execTool()
+        // Check parent directories and the tombstone; rm removes the final
+        // note/sidecar entries without following a leaf symlink, so a dangling
+        // symlink note can still be deleted.
         await assertCanonicalPaths(sandbox, [
           `${WORKSPACE_ROOT}/${base}`,
           `${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}`,
-          `${WORKSPACE_ROOT}/${base}/${file}`,
-          `${WORKSPACE_ROOT}/${base}/${META_DIRECTORY}/${file}.json`,
           `${WORKSPACE_ROOT}/${tombstonePath}`,
         ])
         await uploadText(sandbox, tombstonePath, tombstoneText('note', file, entry.size, deletedAt))
@@ -299,10 +300,11 @@ export function createMemoryService(options = {}) {
         const deletedAt = new Date(now()).toISOString()
         const tombstonePath = `${memoryBase}/${TOMBSTONE_DIRECTORY}/pages/${tombstoneName(file)}`
         execTool()
+        // Leaf symlinks are removed as links by rm; verify the containers and
+        // tombstone path instead.
         await assertCanonicalPaths(sandbox, [
           `${WORKSPACE_ROOT}/${memoryBase}`,
           `${WORKSPACE_ROOT}/${pageBase}`,
-          `${WORKSPACE_ROOT}/${pageBase}/${file}`,
           `${WORKSPACE_ROOT}/${memoryBase}/${META_DIRECTORY}`,
           `${WORKSPACE_ROOT}/${tombstonePath}`,
         ])

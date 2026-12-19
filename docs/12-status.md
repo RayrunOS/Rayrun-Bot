@@ -119,9 +119,25 @@ data 在本地只校验结构与大小（仅渲染文件名/类别，不含笔�
 `realpath` 检查与文件工具调用之间仍有 TOCTOU 窗口；tombstone 保留文件名；删除与
 expire/supersede 同样只在客户端 UI 二次确认；主回复等待隐藏 retain 回合结束才写出；
 review 修正后未重新跑真实云电脑 E2E，原始输出与截图留在 `/tmp`（临时文件，不入库）。
-验证：`memory` 35/35、`cloud-host` 18/18、`cloud-host-routines` 14/14、
-`cloud-routine-bridge` 9/9、`routine-results` 7/7、`host-projection` 6/6、
-`rpc-contract` 55/55、`locale-audit` 605 keys、`client-contract`。
+验证：`memory` 37/37、`cloud-host` 19/19、`cloud-host-routines` 14/14、
+`cloud-routine-bridge` 10/10、`routine-results` 7/7、`host-projection` 6/6、
+`rpc-contract` 55/55、`locale-audit` 606 keys、`client-contract`。
+
+2026-12-19 Memory 阶段 3 第三轮评审修正（仅 Node 单测/集成，未重新跑 live）：
+`memory/`、`memory/pages/` 或 `memory/.meta/` 不是普通目录（含符号链接）时 retain 以
+`memory-retain-failed` 失败关闭，不读取/脱敏链接目标；文件名超过 200 字符的变更文件
+记入 `redactionFailed`/`supersedes` 失败日志，不再静默跳过；frontmatter 中未加引号的
+`supersedes`/`supersededBy` 仅在值是合法文件名且目标普通文件真实存在时跳过脱敏，
+其他值照常扫描，非法 `supersedes` 记录 `supersedes metadata is invalid`，非法 UTF-8
+新笔记不参与替代（旧笔记保持生效）并显示失败；notice data 截断时附
+`filesMore`/`redactedMore`/`redactionFailedMore` 计数，UI 显示未列出项数量；本地
+routine bridge 在缓存签名一致时仍下载远端 `memory-settings.json` 校验，bot 改写的
+镜像会在下一次 Running 机器同步中重传修复；彻底删除允许移除悬空符号链接叶节点
+（`rm` 只删链接本身，父目录与 tombstone 仍做 canonical 校验）。验证：
+`memory` 37/37、`cloud-host` 19/19、`cloud-host-routines` 14/14、
+`cloud-routine-bridge` 10/10、`routine-results` 7/7、`host-projection` 6/6、
+`rpc-contract` 55/55、`locale-audit` 606 keys、`client-contract`、全量 `npm test`
+58/58。
 
 2026-11-27 首次运行分段计时约 **1m55s–3m03s**（插件安装 61–128s 是主要变量）；
 2026-11-28 零机器账号 + 页面建机的单一连续计时为 **30.8s**，npm 产物
@@ -219,10 +235,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
     `.rayrun/bots/<id>/memory-settings.json` 更新为 `autoRetain:false`。测试 bot
     删除、机器 destroy（204），live machines=0。该次 E2E 在评审修正前运行；修正后
     只跑了 Node 单测/集成，未重新跑 live。
-    验证：`cloud-routine-bridge` 9/9、`cloud-host-routines` 14/14、
-    `routine-results` 7/7、`memory` 35/35、`cloud-host` 18/18、`cloud-host-runtime`
+    验证：`cloud-routine-bridge` 10/10、`cloud-host-routines` 14/14、
+    `routine-results` 7/7、`memory` 37/37、`cloud-host` 19/19、`cloud-host-runtime`
     34/34、`session-runtime` 32/32、`rpc-contract` 55/55、`client-contract`、
-    `locale-audit` 605 keys、`host-projection` 6/6、全量 `npm test` 58/58。
+    `locale-audit` 606 keys、`host-projection` 6/6、全量 `npm test` 58/58。
   - 限制：自动 retain 支持 cloudHost 的 chat 与 routine 回合（routine 通过镜像的
     `memory-settings.json` 在 `enqueueDueRoutines` 与执行前重新读取开关）；关闭开关后
     云端镜像同步是异步尽力而为，机器停止或页面关闭时可能保留旧值直到下一次成功同步；
@@ -242,10 +258,10 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
     拒绝符号链接和越界路径。
   - 清理：测试 bot 删除（200）、临时 DSH/Chromium 停止、临时目录删除；机器
     destroy（204，`Terminated`），live machines=0。临时 token 文件按既有约定保留。
-  - 验证：`memory` 35/35、`cloud-host` 18/18、`cloud-host-routines` 14/14、
-    `cloud-routine-bridge` 9/9、`routine-results` 7/7、`cloud-host-runtime` 34/34、
+  - 验证：`memory` 37/37、`cloud-host` 19/19、`cloud-host-routines` 14/14、
+    `cloud-routine-bridge` 10/10、`routine-results` 7/7、`cloud-host-runtime` 34/34、
     `session-runtime` 32/32、`rpc-contract` 55/55、`rpc-actions` 42 actions、
-    `library` 7/7、`host-projection` 6/6、`client-contract`、`locale-audit` 605 keys、
+    `library` 7/7、`host-projection` 6/6、`client-contract`、`locale-audit` 606 keys、
     `package-contents` 55 files、全量 `npm test` 58/58。
 - 记忆召回真实云电脑 E2E 与可重复实时评测（2026-12-19，本机 DSH `0.2.2-rc.5` +
   临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 召回修复，Rayrun hosted
@@ -390,7 +406,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   `npm test` 57/57；文档链接检查通过。
 - Memory sidecar 写入与审阅 UI（2026-12-16，host + client + 真实云电脑 E2E）：
   新增同源 RPC `memory.expire`（host 写 `.meta/<name>.json` 的 `expiredAt`，保留已有
-  sidecar 字段并幂等）与 `memory.supersede`（读取新条目 frontmatter 的 `supersedes`，
+  sidecar 字段并幂等）与 `memory.supersede`（读取新条目合并元数据（frontmatter + sidecar，sidecar 优先）的 `supersedes`，
   校验新条目生效、目标存在且不是自身后给旧条目写 `supersededBy`）；两者只写 sidecar，
   不修改正文、不删除文件，损坏/超限/不可读 sidecar 失败关闭。Memory tab 预览显示
   合并后的元数据与生效状态（type/source/confidence/时间/supersedes/supersededBy/
