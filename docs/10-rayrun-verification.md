@@ -1224,12 +1224,14 @@
   chat 启动回合在 history 中留下 `totalTokens:12208`，该数字不属于 routine 结果；
   routine 结果不携带 usage，因此 routine retain 的额外 token 不计入本地 history。
   该次 live E2E 运行于评审修正前；修正后的镜像严格校验、执行前重读开关与损坏
-  settings 回退与第二/三轮评审修正只经 Node 单测/集成验证（`memory` 37/37、
-  `cloud-host` 19/19、`cloud-host-routines` 14/14、`cloud-routine-bridge` 10/10、
+  settings 回退与第二至四轮评审修正只经 Node 单测/集成验证（`memory` 37/37、
+  `cloud-host` 20/20、`cloud-host-routines` 14/14、`cloud-routine-bridge` 10/10、
   `routine-results` 7/7）；第二轮修正包括 supersedes 先于脱敏、文件名引用保护、保留
   文件模式/拒绝非法 UTF-8、notice 1 KiB 上限、云 host 符号链接检查与主 routine 回合
   结束后的开关复查；第三轮修正包括非法文件名/`supersedes` 记录、notice 截断计数、
-  `memory/` 符号链接失败关闭、远端镜像校验修复与悬空符号链接删除；未重新跑 live。
+  `memory/` 符号链接失败关闭、远端镜像校验修复与悬空符号链接删除；第四轮修正了
+  `pages/`/`.meta/` 符号链接误阻断笔记脱敏的回归，并只在替代成功时豁免 `supersedes`
+  值脱敏、允许 POSIX 反斜杠文件名参与脱敏；未重新跑 live。
 
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组

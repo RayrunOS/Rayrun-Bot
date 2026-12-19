@@ -299,14 +299,17 @@ tags: [project, preference]
   - 回合结束后 host **先**处理 `supersedes`（`applyRetainSupersedes`）：读取变更新
     笔记 frontmatter 的 `supersedes`，按 `memory.supersede` 规则校验目标存在且不同、
     替换笔记生效、sidecar 合法后合并写入 `supersededBy` sidecar；目标已有不同
-    `supersededBy` 时保持原值并失败记录，不覆盖。`supersedes` 写在脱敏之前；笔记
-    frontmatter 中未加引号的 `supersedes`/`supersededBy` 值只有在其本身是合法文件名
-    且指向 `memory/` 内真实存在的普通文件时才跳过脱敏，其他值（包括不存在文件的
-    密钥样式值、带引号的键）照常扫描脱敏，避免把真实密钥藏在链接字段里。非法
-    `supersedes` 值（解析器拒绝）记录 `supersedes metadata is invalid` 失败日志；
-    文件名超过 200 字符的变更文件记录 `file name is invalid`/`note name is invalid`
-    并进入 notice 的 `redactionFailed`，不再静默跳过；非法 UTF-8 新笔记不参与替代并
-    以 `note is not valid UTF-8` 失败，旧笔记保持生效，同时出现在脱敏失败提示里。
+    `supersededBy` 时保持原值并失败记录，不覆盖。`supersedes` 写在脱敏之前；只有
+    本轮 `applyRetainSupersedes` 成功写入 sidecar 的笔记，其未加引号的 `supersedes`
+    值才跳过脱敏（由 apply 的 `superseded` 结果传给 `redactChangedMemory`），
+    `supersededBy`、带引号的键、以及目标文件存在但替代未生效（替换笔记不生效、
+    目标已替代、sidecar 非法等）的值都照常扫描脱敏，避免把真实密钥藏在未生效的
+    链接字段里。非法 `supersedes` 值（解析器拒绝）记录
+    `supersedes metadata is invalid` 失败日志；文件名超过 200 字符的变更文件记录
+    `file name is invalid`/`note name is invalid` 并进入 notice 的 `redactionFailed`，
+    不再静默跳过；含反斜杠的文件名在 POSIX 上仍按 `changedFileName` 规则参与脱敏
+    （Memory Contract 的列表/supersedes 目标仍拒绝反斜杠）；非法 UTF-8 新笔记不参与
+    替代并以 `note is not valid UTF-8` 失败，旧笔记保持生效，同时出现在脱敏失败提示里。
   - 随后 host 对变更 note/page 做 secrets/PII 扫描并原地脱敏（`redactChangedMemory`）：
     保留原文件权限位；UTF-8 非法或写入失败的文件不改写并记入 `failed`，随
     `memory-redaction-failed` 日志与 notice 的 `redactionFailed` 提示；脱敏仍是有意
@@ -314,14 +317,17 @@ tags: [project, preference]
     变化文件、`redacted` 与 `redactionFailed`，UI 在聊天 notice 中显示脱敏/失败文件名；
     notice data 由 `buildRetainedNoticeData` 限制在 1 KiB（1024 UTF-8 字节，满足本地
     routine 结果每 notice 上限），被截断时附 `filesMore`/`redactedMore`/
-    `redactionFailedMore` 计数，UI 显示 `+N more not shown`（中文本地化）以便看出有
-    未列出项；失败只记日志/提示，不阻塞主回复；
+    `redactionFailedMore` 计数，UI 显示 `N more not shown`（中文“另有 N 项未显示”）
+    以便看出有未列出项；失败只记日志/提示，不阻塞主回复；
   - 写入/脱敏前在云 host 内校验 canonical memory root，拒绝符号链接的 `memory/`、
-    `memory/pages/`、`memory/.meta/` 目录以及符号链接文件/sidecar；`memory/` 或其
-    保留子目录本身不是普通目录时，retain 以 `memory-retain-failed` notice 失败关闭，
-    不读取/脱敏链接目标；写 sidecar 时先校验或创建真实的 `.meta` 目录并保留已有
-    sidecar 权限位。由于校验与实际文件 API/写操作分离，仍存在并发替换路径的 TOCTOU
-    窗口（容器内 root 可并发修改文件）。
+    `memory/pages/`、`memory/.meta/` 目录以及符号链接文件/sidecar；只有 `memory/`
+    根本身不是普通目录时 retain 才以 `memory-retain-failed` notice 失败关闭
+    （`retention output was not processed`），不读取链接目标；`pages/` 为符号链接时
+    从快照跳过但正常 `memory/` 下的笔记仍会脱敏和替代；`.meta/` 为符号链接时正常
+    `memory/` 下的笔记仍会脱敏，sidecar 读写按笔记失败关闭（不写入链接目录）；写
+    sidecar 时先校验或创建真实的 `.meta` 目录并保留已有 sidecar 权限位。由于校验与
+    实际文件 API/写操作分离，仍存在并发替换路径的 TOCTOU 窗口（容器内 root 可并发
+    修改文件）。
   - 支持 cloudHost 运行时的 chat 与 routine 回合：`cloud-routine-bridge` 将
     `memory-settings.json` 镜像到云端，云端严格校验镜像（只允许 `schema`/`botId`/
     `autoRetain`，额外字段拒绝），`enqueueDueRoutines` 与 routine 执行前都重新读取
@@ -402,8 +408,9 @@ tags: [project, preference]
   `/usr/bin/realpath -m -- /workspace <目标…>` 校验 memory 目录、pages、`.meta`、
   sidecar 写入路径与 tombstone 路径解析后仍位于本 bot 的 memory 目录内，符号链接
   目录或越界目标以 `E_MEMORY_INVALID` 失败关闭且不写文件/不执行 `rm`；彻底删除的
-  `rm` 叶路径（笔记/sidecar/页面）不再单独要求 canonical，因为 `rm` 不跟随最终符号
-  链接，只删除链接本身，因此指向不存在目标的悬空符号链接笔记可以删除。该检查与
+  `rm` 叶路径（笔记/sidecar/页面）不再单独要求 canonical，依赖 GNU `rm` 不跟随最终
+  符号链接、只删除链接本身（探测确认），因此指向不存在目标的悬空符号链接笔记可以
+  删除。该检查与
   后续文件/`rayrun_exec` 调用是分开的 RPC，仍存在 TOCTOU 竞态窗口。`memory.supersede`
   与 retain 的 `applyRetainSupersedes` 都不覆盖目标已有且不同的 `supersededBy`。
   tombstone 不进入列表/

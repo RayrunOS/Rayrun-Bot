@@ -234,6 +234,61 @@ check('retention fails closed when the memory directory is a symlink', async () 
   assert.match(readFileSync(path.join(outside, 'new.md'), 'utf8'), /sk-abcdefgh12345678/)
 })
 
+check('symlinked pages or metadata do not block redaction of normal notes', async () => {
+  let calls = 0
+  const { host, root } = makeHost({
+    agent: async () => {
+      calls += 1
+      if (calls === 1) return 'pages main reply'
+      const memoryDir = path.join(host.pathsFor('bot-a').root, 'memory')
+      writeFileSync(path.join(memoryDir, 'new.md'), [
+        '---', 'type: fact', 'supersedes: old.md', '---',
+        'token sk-abcdefgh12345678',
+      ].join('\n'))
+      return 'No memory changes.'
+    },
+  })
+  const botRoot = host.pathsFor('bot-a').root
+  const memoryDir = path.join(botRoot, 'memory')
+  mkdirSync(memoryDir, { recursive: true })
+  writeFileSync(path.join(memoryDir, 'old.md'), 'old')
+  symlinkSync(path.join(root, 'outside-pages'), path.join(memoryDir, 'pages'))
+  inbox(host, 'bot-a', '0001.json', { id: 'm8', text: 'hello', retain: true })
+  await host.processNext()
+  assert.equal(calls, 2)
+  assert.deepEqual(JSON.parse(readFileSync(path.join(memoryDir, '.meta', 'old.md.json'), 'utf8')), {
+    supersededBy: 'new.md',
+  })
+  assert.equal(readFileSync(path.join(memoryDir, 'new.md'), 'utf8').includes('sk-abcdefgh12345678'), false)
+  const pagesOutbox = readJson(path.join(host.pathsFor('bot-a').outbox, 'm8.json'))
+  assert.equal(pagesOutbox.notices[0].code, 'memory-retained')
+  assert.deepEqual(pagesOutbox.notices[0].data.redacted, [{ file: 'memory/new.md', kinds: ['token'] }])
+
+  let metaCalls = 0
+  const { host: metaHost, root: metaRoot } = makeHost({
+    agent: async () => {
+      metaCalls += 1
+      if (metaCalls === 1) return 'meta main reply'
+      const metaMemory = path.join(metaHost.pathsFor('bot-a').root, 'memory')
+      writeFileSync(path.join(metaMemory, 'note.md'), 'token sk-abcdefgh12345678')
+      return 'No memory changes.'
+    },
+  })
+  const metaMemory = path.join(metaHost.pathsFor('bot-a').root, 'memory')
+  mkdirSync(metaMemory, { recursive: true })
+  const outsideMeta = path.join(metaRoot, 'outside-meta')
+  mkdirSync(outsideMeta, { recursive: true })
+  symlinkSync(outsideMeta, path.join(metaMemory, '.meta'))
+  inbox(metaHost, 'bot-a', '0001.json', { id: 'm9', text: 'hello', retain: true })
+  await metaHost.processNext()
+  assert.equal(metaCalls, 2)
+  assert.equal(readFileSync(path.join(metaMemory, 'note.md'), 'utf8').includes('sk-abcdefgh12345678'), false)
+  const metaOutbox = readJson(path.join(metaHost.pathsFor('bot-a').outbox, 'm9.json'))
+  assert.equal(metaOutbox.notices[0].code, 'memory-retained')
+  assert.deepEqual(metaOutbox.notices[0].data.redacted, [{ file: 'memory/note.md', kinds: ['token'] }])
+  assert.deepEqual(readdirSync(outsideMeta), [])
+})
+
 check('a failed retention turn keeps the main reply and emits a failure notice', async () => {
   const calls = []
   const { host } = makeHost({

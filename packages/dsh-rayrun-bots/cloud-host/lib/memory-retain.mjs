@@ -138,6 +138,13 @@ function memoryFileName(value) {
   return name
 }
 
+function changedFileName(value) {
+  if (typeof value !== 'string' || value === '' || value.length > 200) return null
+  if (value === '.' || value === '..' || value === META_DIRECTORY) return null
+  if (/[/\0-\u001f\u007f]/.test(value) || path.basename(value) !== value) return null
+  return value
+}
+
 function isRegularFile(file) {
   try {
     return lstatSync(file).isFile()
@@ -263,16 +270,17 @@ function unquotedLink(value) {
   return text
 }
 
-function scanNoteText(text, root) {
+function scanNoteText(text, protectedTarget) {
   const match = /^\uFEFF?---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/.exec(text)
   if (match === null) return scanMemoryText(text)
   const block = match[0]
   const protectedValues = []
   const masked = block.replace(
-    /^([ \t]*(?:supersedes|supersededBy)[ \t]*:[ \t]*)([^\r\n]+)(?=[ \t]*\r?$)/gm,
+    /^([ \t]*supersedes[ \t]*:[ \t]*)([^\r\n]+)(?=[ \t]*\r?$)/gm,
     (_, prefix, value) => {
-      const candidate = memoryFileName(unquotedLink(value))
-      if (candidate === null || !isRegularFile(path.join(root, candidate))) return `${prefix}${value}`
+      if (protectedTarget === undefined || unquotedLink(value) !== protectedTarget) {
+        return `${prefix}${value}`
+      }
       const key = `__rb_link_${protectedValues.length}__`
       protectedValues.push({ key, value })
       return `${prefix}${key}`
@@ -299,15 +307,11 @@ function hasSupersedesKey(text) {
 /** True when the memory root or a retention subdirectory exists but is not a real directory. */
 export function memoryDirectoryInvalid(memoryDir) {
   if (typeof memoryDir !== 'string' || memoryDir === '') return true
-  const root = path.resolve(memoryDir)
-  for (const directory of [root, path.join(root, 'pages'), path.join(root, META_DIRECTORY)]) {
-    try {
-      if (!lstatSync(directory).isDirectory()) return true
-    } catch (error) {
-      if (error?.code !== 'ENOENT') return true
-    }
+  try {
+    return !lstatSync(path.resolve(memoryDir)).isDirectory()
+  } catch (error) {
+    return error?.code !== 'ENOENT'
   }
-  return false
 }
 
 /** Build notice data that fits the local 1 KiB per-notice routine limit. */
@@ -340,12 +344,12 @@ function changedFilePath(memoryDir, entry) {
   if (typeof entry !== 'string' || !entry.startsWith('memory/')) return null
   const relative = entry.slice('memory/'.length)
   if (!relative.includes('/')) {
-    const name = memoryFileName(relative)
+    const name = changedFileName(relative)
     return name === null ? null : { name, page: false, file: path.join(memoryDir, name) }
   }
   const parts = relative.split('/')
   if (parts.length !== 2 || parts[0] !== 'pages') return null
-  const name = memoryFileName(parts[1])
+  const name = changedFileName(parts[1])
   return name === null ? null : { name, page: true, file: path.join(memoryDir, 'pages', name) }
 }
 
@@ -354,11 +358,19 @@ function changedFilePath(memoryDir, entry) {
  * text in place. Returns the files that were rewritten (names and kinds only,
  * never matched values). Failures are skipped; the turn still succeeds.
  */
-export function redactChangedMemory({ memoryDir, changed = [] } = {}) {
+export function redactChangedMemory({ memoryDir, changed = [], superseded = [] } = {}) {
   if (typeof memoryDir !== 'string' || memoryDir === '' || !Array.isArray(changed)) {
     return { redacted: [], failed: [] }
   }
   const root = canonicalMemoryRoot(memoryDir)
+  const protectedLinks = new Map()
+  if (Array.isArray(superseded)) {
+    for (const item of superseded) {
+      if (typeof item?.supersededBy === 'string' && typeof item?.name === 'string') {
+        protectedLinks.set(item.supersededBy, item.name)
+      }
+    }
+  }
   const redacted = []
   const failed = []
   const seen = new Set()
@@ -390,7 +402,7 @@ export function redactChangedMemory({ memoryDir, changed = [] } = {}) {
       })
       continue
     }
-    const scan = resolved.page ? scanMemoryText(read.text) : scanNoteText(read.text, root)
+    const scan = resolved.page ? scanMemoryText(read.text) : scanNoteText(read.text, protectedLinks.get(resolved.name))
     if (!scan.flagged || scan.redacted === read.text) continue
     if (!isCanonicalSubdirectory(root, parent)) {
       failed.push({ file: entry, reason: 'parent directory is invalid' })

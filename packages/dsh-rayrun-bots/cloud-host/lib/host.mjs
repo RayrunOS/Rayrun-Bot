@@ -1218,7 +1218,7 @@ export function createCloudHost(options = {}) {
           })
           usage = combineUsage(usage, retained.usage)
           if (memoryDirectoryInvalid(memoryDir)) {
-            throw new Error('memory directory is invalid; retention changes were not applied.')
+            throw new Error('memory directory is invalid; retention output was not processed.')
           }
           const changed = diffMemorySnapshots(memoryBefore, snapshotMemory(memoryDir))
           const files = changed.slice(0, MAX_NOTICE_FILES)
@@ -1234,7 +1234,7 @@ export function createCloudHost(options = {}) {
               message: String(failure.reason ?? 'invalid').slice(0, 200),
             })
           }
-          const redaction = redactChangedMemory({ memoryDir, changed })
+          const redaction = redactChangedMemory({ memoryDir, changed, superseded: supersedes.superseded })
           for (const item of redaction.redacted) {
             log('memory-redacted', { botId, taskId: task.id, file: item.file, kinds: item.kinds })
           }

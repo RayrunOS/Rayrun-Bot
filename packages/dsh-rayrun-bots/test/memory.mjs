@@ -998,12 +998,14 @@ check('retention preserves supersedes links, file modes and invalid UTF-8 files'
   const invalidBytes = Buffer.from([0x66, 0xff, 0xfe, 0x0a])
   writeFileSync(path.join(memoryDir, 'bad.md'), invalidBytes)
 
-  assert.deepEqual(applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'] }).superseded, [
+  const applied = applyRetainSupersedes({ memoryDir, changed: ['memory/new.md'] })
+  assert.deepEqual(applied.superseded, [
     { name: 'sk-oldname12345.md', supersededBy: 'new.md' },
   ])
   const result = redactChangedMemory({
     memoryDir,
     changed: ['memory/new.md', 'memory/note.md', 'memory/bad.md'],
+    superseded: applied.superseded,
   })
   assert.deepEqual(result.redacted.map((item) => item.file), ['memory/new.md', 'memory/note.md'])
   assert.deepEqual(result.redacted[0].kinds, ['token'])
@@ -1101,6 +1103,28 @@ check('retention records invalid names, invalid supersedes and unverified links'
   ].join('\n'))
   const quotedRedact = redactChangedMemory({ memoryDir, changed: ['memory/quoted.md'] })
   assert.deepEqual(quotedRedact.redacted, [{ file: 'memory/quoted.md', kinds: ['token'] }])
+
+  writeFileSync(path.join(memoryDir, 'sk-precreated123456.md'), 'target exists')
+  writeFileSync(path.join(memoryDir, 'inactive-link.md'), [
+    '---', 'type: fact', 'supersedes: sk-precreated123456.md',
+    'expiredAt: 2020-01-01T00:00:00Z', '---', 'body',
+  ].join('\n'))
+  const inactiveApplied = applyRetainSupersedes({ memoryDir, changed: ['memory/inactive-link.md'] })
+  assert.equal(inactiveApplied.superseded.length, 0)
+  const inactiveRedact = redactChangedMemory({
+    memoryDir,
+    changed: ['memory/inactive-link.md'],
+    superseded: inactiveApplied.superseded,
+  })
+  assert.deepEqual(inactiveRedact.redacted, [{ file: 'memory/inactive-link.md', kinds: ['token'] }])
+  assert.match(readFileSync(path.join(memoryDir, 'inactive-link.md'), 'utf8'), /supersedes: \[redacted:token\]\.md/)
+
+  if (process.platform !== 'win32') {
+    writeFileSync(path.join(memoryDir, 'back\\slash.md'), 'body sk-backslashtoken123456')
+    const backslash = redactChangedMemory({ memoryDir, changed: ['memory/back\\slash.md'] })
+    assert.deepEqual(backslash.redacted, [{ file: 'memory/back\\slash.md', kinds: ['token'] }])
+    assert.match(readFileSync(path.join(memoryDir, 'back\\slash.md'), 'utf8'), /\[redacted:token\]/)
+  }
 
   writeFileSync(path.join(memoryDir, 'bad-utf8.md'), Buffer.from([0xff, 0xfe]))
   assert.equal(
