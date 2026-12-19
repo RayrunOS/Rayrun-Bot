@@ -151,7 +151,7 @@ export function createMemoryService(options = {}) {
         await uploadText(sandbox, `${base}/${META_DIRECTORY}/${target}.json`, `${JSON.stringify(sidecar, null, 2)}\n`)
         return { name: target, supersededBy: file }
       },
-      async recall(botId, query, { budgetBytes, maxNotes, timeoutMs = 1500 } = {}) {
+      async recall(botId, query, { budgetBytes, maxNotes, timeoutMs = 1500, machine } = {}) {
         if (typeof query !== 'string' || query.trim() === '') {
           return { status: 'empty', block: RECALL_NO_MATCH }
         }
@@ -159,13 +159,14 @@ export function createMemoryService(options = {}) {
           return { status: 'unavailable', block: RECALL_UNAVAILABLE }
         }
         const base = memoryPath(botId)
+        const override = typeof machine === 'string' && machine.trim() !== '' ? machine.trim() : undefined
         const deadline = Date.now() + Number(timeoutMs)
         const remaining = () => Math.max(1, deadline - Date.now())
         try {
-          const entries = await list(botId, { timeoutMs: remaining() })
+          const entries = await list(botId, { timeoutMs: remaining(), ...(override ? { machine: override } : {}) })
           if (Date.now() > deadline) return { status: 'unavailable', block: RECALL_UNAVAILABLE }
           if (entries.length === 0) return { status: 'empty', block: RECALL_NO_MATCH }
-          const sandbox = await machineFor(botId)
+          const sandbox = override ?? await machineFor(botId)
           const raw = []
           for (const entry of entries.slice(0, 20)) {
             if (Date.now() > deadline) return { status: 'unavailable', block: RECALL_UNAVAILABLE }

@@ -14,7 +14,7 @@ const checks = []
 const check = (name, fn) => checks.push({ name, fn })
 const roots = []
 
-function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes } = {}) {
+function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes, computer = 'box' } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'rayrun-bots-memory-'))
   roots.push(root)
   const calls = []
@@ -75,7 +75,7 @@ function setup({ list, download, sidecar, now, files, sendTurn, exportMaxBytes }
   }
   const service = createMemoryService({
     stateRoot: root,
-    getComputer: () => 'box',
+    getComputer: () => computer,
     getTools: () => ({ get: (name) => (name === 'rayrun_files' ? tool : undefined) }),
     ...(now === undefined ? {} : { now }),
     ...(sendTurn === undefined ? {} : { sendTurn }),
@@ -557,6 +557,17 @@ check('recalls notes through the dependency files for legacy runtimes', async ()
   assert.equal(recalled.block.includes('memory/old.md'), false)
   assert.equal((await service.recall('bot-a', 'project', { timeoutMs: 0 })).status, 'unavailable')
   assert.equal((await service.recall('bot-a', 'zzz')).status, 'empty')
+})
+
+check('recall uses a supplied machine without a second overview lookup', async () => {
+  const files = { 'prefs.md': 'The user prefers dark mode for projects.' }
+  const { service, calls } = setup({ files, computer: null })
+  await assert.rejects(service.list('bot-a'))
+  const recalled = await service.recall('bot-a', 'project dark mode', { machine: 'known-box' })
+  assert.equal(recalled.status, 'ok')
+  assert.match(recalled.block, /source: memory\/prefs\.md/)
+  assert.equal(calls.length > 0, true)
+  assert.equal(calls.every((call) => call.sandbox === 'known-box'), true)
 })
 
 let failed = 0

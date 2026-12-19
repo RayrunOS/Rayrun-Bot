@@ -598,12 +598,12 @@ export function apply(ctx, options = {}) {
       ? createRayrunDetachedRuntime({
         getOrigin: () => webServer?.getOrigin?.(),
         getTools: () => ctx.get?.('tools'),
-        recallMemory: (botId, query) => memory().recall(botId, query),
+        recallMemory: (botId, query, recallOptions) => memory().recall(botId, query, recallOptions),
       })
       : createRayrunAgentRuntime({
         getTools: () => ctx.get?.('tools'),
         getOrigin: () => webServer?.getOrigin?.(),
-        recallMemory: (botId, query) => memory().recall(botId, query),
+        recallMemory: (botId, query, recallOptions) => memory().recall(botId, query, recallOptions),
       })),
   )
   const hostHealth = () => health(checkDependency(profileDirectory(ctx)), runtime)

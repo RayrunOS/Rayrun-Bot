@@ -127,7 +127,8 @@ export function createLibraryService({
     return value
   }
 
-  async function machineFor(botId) {
+  async function machineFor(botId, machine) {
+    if (typeof machine === 'string' && machine.trim() !== '') return machine.trim()
     const remembered = getComputer?.(botId)
     if (typeof remembered === 'string' && remembered.trim() !== '') return remembered.trim()
     if (typeof pinnedMachine === 'string' && pinnedMachine.trim() !== '') return pinnedMachine.trim()
@@ -143,9 +144,9 @@ export function createLibraryService({
     }
   }
 
-  async function list(botId, { timeoutMs = TOOL_TIMEOUT_MS } = {}) {
+  async function list(botId, { timeoutMs = TOOL_TIMEOUT_MS, machine } = {}) {
     const id = assertBotId(botId)
-    const sandbox = await machineFor(id)
+    const sandbox = await machineFor(id, machine)
     let text
     try {
       text = await tool().execute({
@@ -217,10 +218,10 @@ export function createLibraryService({
     }
   }
 
-  async function read(botId, name) {
+  async function read(botId, name, { machine } = {}) {
     const id = assertBotId(botId)
     const file = validateLibraryName(name, codes.invalid, label)
-    const sandbox = await machineFor(id)
+    const sandbox = await machineFor(id, machine)
     const base = workspaceFilesPath(id, directory)
     const downloaded = await downloadPath(sandbox, `${base}/${file}`)
     if (downloaded === null || downloaded.size === 0) {

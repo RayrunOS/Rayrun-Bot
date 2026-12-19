@@ -206,7 +206,7 @@ export function createRayrunDetachedRuntime({ getOrigin, getTools, fetchImpl = g
       const objective = [
         await withMemoryRecall(
           buildPrompt({ bot, text, history, messageSeq, attachments: remoteAttachments }),
-          { recallMemory, botId, query: text },
+          { recallMemory, botId, query: text, machine: machine.name || machine.id },
         ),
         '',
         'Write the user-facing reply to `reply.md` in this task\'s result directory (`.dsh/results/<task id>/reply.md`). Do not write the reply anywhere else.',

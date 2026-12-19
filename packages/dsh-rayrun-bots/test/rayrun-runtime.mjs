@@ -215,13 +215,13 @@ check('the adapter appends host recall and fails open when recall fails', async 
     getTools: () => tools,
     getOrigin: () => 'http://127.0.0.1:1234',
     fetchImpl: fetchWith(OVERVIEW),
-    recallMemory: async (botId, query) => {
-      requests.push({ botId, query })
+    recallMemory: async (botId, query, options) => {
+      requests.push({ botId, query, options })
       return { status: 'ok', block: 'Recalled memory: source memory/prefs.md' }
     },
   })
   await runtime.run({ bot: BOT, text: 'current question', history: HISTORY, messageSeq: 3 })
-  assert.deepEqual(requests, [{ botId: 'weekly-watch', query: 'current question' }])
+  assert.deepEqual(requests, [{ botId: 'weekly-watch', query: 'current question', options: { machine: 'rayrun-bot' } }])
   assert.match(tools.calls[0].args.prompt, /Recalled memory: source memory\/prefs\.md/)
 
   const failingTools = toolsWith(async () => ({ finished: true, text: 'still works' }))

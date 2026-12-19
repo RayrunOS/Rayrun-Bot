@@ -153,11 +153,12 @@ export function buildPrompt({
  * Append host-side memory recall for runtimes without the in-cloud host.
  * Recall failures/timeouts must never block the turn.
  */
-export async function withMemoryRecall(prompt, { recallMemory, botId, query } = {}) {
+export async function withMemoryRecall(prompt, { recallMemory, botId, query, machine } = {}) {
   if (typeof recallMemory !== 'function' || typeof botId !== 'string' || botId === ''
     || typeof query !== 'string' || query.trim() === '') return prompt
+  const options = typeof machine === 'string' && machine.trim() !== '' ? { machine: machine.trim() } : undefined
   try {
-    const result = await recallMemory(botId, query)
+    const result = await recallMemory(botId, query, options)
     return appendMemoryRecall(prompt, result?.block)
   } catch {
     return appendMemoryRecall(prompt, RECALL_UNAVAILABLE)
@@ -198,7 +199,7 @@ export function createRayrunAgentRuntime({ getTools, getOrigin, fetchImpl = glob
       const machine = await rpc.resolveMachine()
       const prompt = await withMemoryRecall(
         buildPrompt({ bot, text, history, messageSeq }),
-        { recallMemory, botId: bot?.id, query: text },
+        { recallMemory, botId: bot?.id, query: text, machine: machine.name || machine.id },
       )
 
       // Host-initiated call to the tool's published execute(). There is no agent

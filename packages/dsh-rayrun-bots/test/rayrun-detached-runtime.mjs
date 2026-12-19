@@ -128,8 +128,8 @@ check('start appends host recall and fails open when recall fails', async () => 
   const runtime = createRayrunDetachedRuntime({
     getOrigin: () => 'http://127.0.0.1:1234',
     fetchImpl,
-    recallMemory: async (botId, query) => {
-      requests.push({ botId, query })
+    recallMemory: async (botId, query, options) => {
+      requests.push({ botId, query, options })
       return { status: 'ok', block: 'Recalled memory: source memory/prefs.md' }
     },
   })
@@ -141,7 +141,7 @@ check('start appends host recall and fails open when recall fails', async () => 
     botId: 'echo',
     stateRoot,
   })
-  assert.deepEqual(requests, [{ botId: 'echo', query: 'remember preference' }])
+  assert.deepEqual(requests, [{ botId: 'echo', query: 'remember preference', options: { machine: 'rayrun-bot' } }])
   const startCall = fetchImpl.calls.find((call) => call.body.action === 'dsh.start')
   assert.match(startCall.body.objective, /Recalled memory: source memory\/prefs\.md/)
   assert.match(startCall.body.objective, /reply\.md/)
