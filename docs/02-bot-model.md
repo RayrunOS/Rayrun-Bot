@@ -260,6 +260,6 @@ primary 的单层串行委派见 [ADR-023](adr/architecture-decisions.md#adr-023
 - 客户端创建/编辑：[`03-client-design.md`](03-client-design.md)
 - 云端 session/队列：[`04-cloud-host.md`](04-cloud-host.md)
 - 本地状态与镜像：[`06-local-state.md`](06-local-state.md)
-- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（阶段 1 与阶段 2 实现项已实现：只读契约、expire/supersede、元数据/操作 UI、pages 只读、两路轻量召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain、向量/图检索、阶段 3、Skills 与平台契约未实现）
+- Memory/Skills 计划：[`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)（阶段 1 与阶段 2 实现项已实现：只读契约、expire/supersede、元数据/操作 UI、pages 展示、两路轻量召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；阶段 3 非条件项（2026-12-19）已实现：彻底删除/tombstone、每 bot opt-in 自动 retain、pages 随 retain 或手动刷新更新；向量/图检索、Hindsight 实际 spike/可选 backend adapter、Skills 与平台契约未实现）
 - 工作分解：[`plans/mvp-plan.md`](plans/mvp-plan.md) B1–B6
 - 决策：[`adr/architecture-decisions.md`](adr/architecture-decisions.md)

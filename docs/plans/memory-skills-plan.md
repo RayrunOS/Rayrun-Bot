@@ -7,7 +7,11 @@
 > rayrun_agent 轻量召回、显式 Remember this、读取/展示/召回 secrets/PII 扫描脱敏、
 > 结构化导出与 fake-layer 记忆评测基线；2026-12-19 补齐 detached/rayrun_agent
 > 真实云电脑召回 E2E、首轮召回超时修复与可重复实时评测（5 场景 × 3 次，15/15）。
-> 自动 retain/turn-end 摘要、向量/图检索、阶段 3、Skills 和平台契约未实现。**
+> 阶段 3 非条件项已实现（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、
+> 每 bot opt-in 自动 retain/整合（默认关闭，仅 cloudHost chat 回合，额外模型回合
+> 计入 usage 并在聊天显示 notice）、pages 随 retain 或手动 `memory.refreshPages`
+> 生成/更新；Hindsight 评估计划已写但未启动（文件方案尚未证明不足）；可选
+> backend adapter、向量/图检索、LongMemEval 类任务、Skills 和平台契约未实现。**
 > 本文定义 Memory/Skills 的设计、边界和验收方式；实现状态以
 > [`../12-status.md`](../12-status.md) 为准。
 >
@@ -21,7 +25,9 @@
 计划分两条轨道：
 
 1. **Bot 层（本仓库）**：先做只读 Memory 表面——bot 把长期笔记写到自己的云工作区
-   `memory/`，用户能在 Bots 详情页查看、预览和下载。不做自动总结、遗忘或记忆编辑。
+   `memory/`，用户能在 Bots 详情页查看、预览和下载。阶段 1/2 不做自动总结、遗忘或
+   记忆编辑；阶段 3（2026-12-19）已加每 bot opt-in 自动 retain 与彻底删除，仍不做
+   自动删除或自动 supersede。
 2. **平台层（Rayrun / `dsh-rayrun-computer`）**：只对齐通用的
    **Agent State Contract**，不在平台里实现“记忆产品”或技能市场。
 
@@ -43,26 +49,31 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 扫描与 fake-layer 评测基线；仍非完整的自动记忆系统：
 
 - 数据模型：已有 Memory Contract v0、frontmatter/sidecar、时效与 supersede。
-- 写入：已有显式 Remember this；仍无自动 retain/turn-end 摘要（默认关闭是产品选择）。
+- 写入：已有显式 Remember this 与每 bot opt-in 自动 retain/整合（默认关闭，
+  cloudHost chat 回合结束时运行一次额外模型回合并合并 usage；当前不支持 routine、
+  detached 或 rayrun_agent 回合的自动 retain）。
 - 召回：已有 cloudHost 与 detached/rayrun_agent 的关键词/预算/超时降级轻量召回；
   向量/图检索仍需评测证明后才考虑。
-- 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出；彻底删除在阶段 3 或单独设计。
+- 审阅/遗忘：已有元数据展示、Expire/Supersede、结构化导出与彻底删除（笔记和 pages
+  只保留 tombstone 元数据并物理删除内容，用户二次确认）；Hindsight 等外部后端未接。
 - 安全：已有读取/展示/召回 secrets/PII 扫描与脱敏，但写入侧仍不是强制拦截；
-  per-bot 目录不是安全隔离。
+  per-bot 目录不是安全隔离。彻底删除的 tombstone 只含名称/类型/大小/时间，不含正文。
 - 评测：已有 5 个 fake-layer 基线与 block/token/latency 指标，完成单样本真实模型
   基线（5/5 关键词检查，回合 6.2–9.1s，recall 20–123 tokens），并新增可重复实时
   评测 runner（2026-12-19）：5 个场景 × 3 次在真实 `dsh-bot@1` 机器上 15/15
   （`pass^3=true`），含延迟与 token 分布；仍是单一 suite 的小样本，未建立通用
   百分比与 LongMemEval 类任务。
 
-因此阶段 2 的实现项已落地，自动整合/pages 自动生成（阶段 3）、向量/图检索（待评测）
-和平台/Skills 契约仍按原边界未实现。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
+因此阶段 2 与阶段 3 的三个非条件项已落地（2026-12-19）；向量/图检索（待评测）、
+LongMemEval 类任务、Hindsight 实际 spike/后端 adapter 与平台/Skills 契约仍按原边界
+未实现。外部记忆引擎只作为可选 backend 评估，不整体替换核心。
 
 ## 2. 不做
 
 - 阶段 1 不自动总结、不自动 retain；后续任何自动写入必须 opt-in、可见、可关闭，
-  由阶段 2 再设计。
-- 不自动遗忘、不自动删除、不跨 bot 共享记忆。
+  由阶段 2 再设计（阶段 3 已实现每 bot opt-in 自动 retain，默认关闭）。
+- 不自动遗忘、不自动删除、不跨 bot 共享记忆；自动 retain 不编辑或删除已有笔记，
+  不自动写 supersede/expire sidecar，也不自动记录审批结果或凭据。
 - 不做技能市场、技能格式或技能执行平台。
 - 不把 Memory 目录当作审批、安全隔离或凭据边界。
 - 不把 Memory 文件复制到本地镜像，不引入遥测。
@@ -83,7 +94,7 @@ Skills 暂不作为第一阶段。DSH 的 skill 加载/执行语义未验证前�
 不提供逐条来源/时间元数据。bot 被要求用带日期的文件名或条目，时间由文件内容表达。
 阶段 2 的产品设计（不是阶段 1 的行为）：修改通过新条目 `supersede` 旧条目；遗忘通过
 `expiredAt`（立即）或 `validUntil`（到期）；旧文件保留，用户动作由 host 写
-`memory/.meta/` sidecar，见 §3.9。彻底删除在阶段 3 或单独设计。
+`memory/.meta/` sidecar，见 §3.9。彻底删除已由阶段 3 提供（见 §3.10）。
 
 ### 3.2 数据契约
 
@@ -175,13 +186,15 @@ Memory 与 Library 的边界：
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段 1 | 只读 Memory tab、prompt、host `memory.list/read`、测试 | 已实现（2026-12-13；单测 + 本地页面观察，真实云电脑 E2E 于 2026-12-16 通过） |
-| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 真实云电脑召回 E2E、首轮召回超时修复与 `tools/bot-eval/live-memory.mjs` 实时评测，5 场景 × 3 次 15/15）：只读契约、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、显式 Remember this（无自动 retain）、读取/展示/召回 secrets/PII 扫描脱敏、结构化导出、5 个 fake-layer 记忆评测与基线指标；自动 retain/turn-end 摘要、向量/图检索（待评测证明）未实现 |
-| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 需阶段 2 评测 |
-| 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
+| 阶段 2 | Memory Contract v0、写入/召回/审阅策略、安全扫描、用户 supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 真实云电脑召回 E2E、首轮召回超时修复与 `tools/bot-eval/live-memory.mjs` 实时评测，5 场景 × 3 次 15/15）：只读契约、`memory.expire`/`memory.supersede` sidecar 写入、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、显式 Remember this（阶段 2 无自动 retain，阶段 3 见下）、读取/展示/召回 secrets/PII 扫描脱敏、结构化导出、5 个 fake-layer 记忆评测与基线指标；向量/图检索（待评测证明）未实现 |
+| 阶段 3 | 自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：彻底删除 UI/tombstone（笔记与 pages）、每 bot opt-in 自动 retain（默认关闭，cloudHost chat turns，合并 usage 并附 chat notice）、pages 随 retain 或手动 `memory.refreshPages` 生成/更新；可选 backend adapter 未实现（Hindsight 评估计划已写于 §6.1，未启动：文件方案 15/15 未证明不足） |
+| 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后；当前未触发，仅 §6.1 计划 |
 
-阶段 2 不做彻底删除 UI；在云电脑工作区手工删除文件属于产品外操作，不保证审计链。
-受支持的遗忘路径是 `expiredAt`/`validUntil`；修改用 `supersededBy`；彻底删除在阶段 3
-或单独设计。
+阶段 2 不做彻底删除 UI；阶段 3 已补上：用户二次确认后，host 通过 `rayrun_exec`
+argv 删除正文和 sidecar，并在 `memory/.meta/tombstones/` 保留不含正文的 tombstone
+（`schema`/`kind`/`name`/`size`/`deletedAt`）。在云电脑工作区手工删除文件仍属于产品外
+操作，不保证审计链。受支持的遗忘路径仍是 `expiredAt`/`validUntil`；修改用
+`supersededBy`；自动 retain 不会自动删除或自动 supersede 已有笔记。
 
 ### 3.9 Memory Contract v0（阶段 2）
 
@@ -206,7 +219,7 @@ tags: [project, preference]
   Contract v0 frontmatter（通常 `type: page`），阶段 2 只读展示、不合并 sidecar、
   不提供 expire/supersede，自动生成/更新在阶段 3。host 提供 `memory.pages.list` /
   `memory.pages.read`，返回 `metadata` 与 `effective`；Memory tab 在 Notes 下方显示
-  Pages 只读区。
+  Pages 区（阶段 3 支持 `memory.pages.delete` 彻底删除）。
   阶段 1 的 list 只列扁平文件，不递归。
 - **修改**：新建一条记忆，`supersedes` 指向旧条目；旧条目由 host 在 sidecar 写
   `supersededBy`，不原地覆盖正文。`supersededBy` 只表示被新条目替代。
@@ -260,6 +273,28 @@ tags: [project, preference]
   向 bot 发送一条用户可见的回合（计入模型成本）；host 校验文本长度/控制字符并拒绝
   含敏感模式的输入，prompt 要求 bot 读取现有笔记去重、写新笔记与 frontmatter、不编辑
   或删除旧笔记。没有自动 retain 或 turn-end 摘要（默认关闭即不自动写入）。
+- 自动 retain 实现（2026-12-19）：每 bot 一个默认关闭的 `memory-settings.json`
+  （`schema`/`botId`/`autoRetain`，损坏失败关闭），Memory tab 提供开关，经同源 RPC
+  `memory.settings.get/update` 读写；开启后 `cloudHost` chat 任务携带 `retain: true`，
+  云 host 在主回复后运行一次隐藏的 retain 回合：
+  - prompt 要求只追加/更新脱敏后的持久笔记与 `memory/pages/` 综合页，不编辑或删除
+    已有笔记，不写 `.meta/`，不写 secrets/审批结果，无变化时不做修改；
+  - retain 回合设置 `approvalDisabled`（不生成审批卡），失败不影响主回复；回合与
+    主回合 usage 合并（`combineUsage`），在 bot 消息上附 `memory-retained`
+    （变化文件列表）或 `memory-retain-failed` notice；
+  - 仅支持 cloudHost 运行时的 chat 回合：routine、detached、rayrun_agent 回合不自动
+    retain，`memory.settings.update` 在非 cloudHost 下开启会以
+    `E_MEMORY_UNAVAILABLE` 失败关闭，UI 显示该限制；
+  - 自动 retain 不自动写 `supersededBy`/`expiredAt` sidecar，也不自动删除记忆；
+    替换仍由用户 Supersede 或彻底删除。
+
+**Pages 更新**
+
+- 阶段 2：`memory/pages/` 只读展示，不合并 sidecar，不提供 expire/supersede。
+- 阶段 3 实现（2026-12-19）：开启自动 retain 时同一 retain 回合维护 pages；关闭时
+  Memory tab 的 `Update pages` 动作调用 `memory.refreshPages`，向 bot 发送一条用户
+  可见回合（计入模型成本）要求从当前笔记综合/刷新 `memory/pages/`。页面仍不进入
+  召回；`memory.pages.delete` 支持用户二次确认后彻底删除页面并保留 tombstone。
 
 **召回**
 
@@ -297,7 +332,16 @@ tags: [project, preference]
 - “遗忘”优先实现为 `expiredAt`/`validUntil` 失效；修改用 `supersededBy` 替代；两者
   都保留审计链；彻底删除（阶段 3 或单独设计）由用户明确请求，只保留 tombstone/审计
   元数据，不保留内容。
-- 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。
+- 彻底删除实现（2026-12-19）：`memory.delete`（笔记）与 `memory.pages.delete`
+  （页面）是 host 同源 RPC；UI 预览工具栏提供 `Delete permanently`/`彻底删除` 按钮并
+  二次确认。host 先校验文件存在，再向 `memory/.meta/tombstones/`（页面在
+  `tombstones/pages/`）上传只含 `schema`/`kind`/`name`/`size`/`deletedAt` 的
+  tombstone，然后用 `rayrun_exec` 的 `argv` 直接调用 `/bin/rm -f --`（不经 shell）
+  删除正文与 `.meta/<name>.json` sidecar（页面只删正文）；`rayrun_exec` 缺失或
+  `rm` 失败关闭并尽力清理新 tombstone。tombstone 不进入列表/召回/导出/页面展示，
+  不保存正文；自动 retain 和 bot 不能调用该 RPC。
+- 自动整合/总结只在有审阅和评测后考虑；不自动移除用户记忆。阶段 3 的自动 retain
+  只追加/更新笔记与 pages，不自动 supersede 或删除已有记忆。
 
 ### 3.11 安全、隐私与评测
 
@@ -314,6 +358,10 @@ tags: [project, preference]
   只返回 `scan.kinds`（不返回匹配值），Memory tab 显示警告；召回在注入 prompt 前把
   匹配文本脱敏为 `[redacted:<kind>]`；`memory.remember` 拒绝含敏感模式文本。原始
   note、Download 与 export 仍是用户自己的原始数据。
+- 阶段 3 安全补充（2026-12-19）：自动 retain 回合同样禁止写 secrets/审批结果，且
+  使用 `approvalDisabled` 防止隐藏回合产生审批卡；失败只附 `memory-retain-failed`
+  notice；彻底删除 tombstone 不含正文，`rm` 参数由校验后的 botId/plain basename
+  构造并通过 `argv` 直接执行。
 - **失败降级（阶段 2 要求）。** Memory 不可用、损坏或超时时，普通 turn 继续；UI 显示
   可执行错误。cloudHost 与 detached/rayrun_agent 召回失败/超时都返回不可用提示块且
   不阻塞 turn。
@@ -436,6 +484,36 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 5. 接入形态是用户自己的 URL/MCP/HTTP backend，默认关闭；不打包 server，不走 Cloud
    默认路径，不 fork Hindsight。
 
+### 6.1 Hindsight 评估计划（2026-12-19，仅计划，未启动）
+
+**触发状态：** 阶段 2 真实模型评测（5 场景 × 3 次，15/15，`pass^3=true`）已完成，
+文件方案尚未被证明不够；按 §6 唯一触发条件当前**不启动** spike、不引入依赖、不建
+沙箱。只有文件方案在评测/真实使用中被证明不足且产品明确决定启动时，才执行本计划。
+
+1. **预算与批准：** 明确一次性 Rayrun 沙箱预算（机时 + 模型 token），人工批准后创建；
+   记录版本（DSH/dsh-rayrun-computer/插件/镜像/模型/凭据名）与开始/结束时间。
+2. **一次性环境：** 在用户自己的 Rayrun 账号创建一次性沙箱（`dsh-bot@1` 或等效
+   Linux 镜像，2 vCPU / 4 GB 起，有界 lifetime，`idle_action: pause`），在沙箱内
+   自托管 Hindsight（优先嵌入式/免 Docker 方案，DeepSeek 模型）；**不修改、fork、
+   vendor `dsh-rayrun-computer`**，不把 Hindsight 打包进插件或 App，不走 Hindsight
+   Cloud。收尾 stop；按用户明确授权 destroy，并确认 live machines=0。
+3. **per-bot bank 映射：** 验证每个 bot 独立 bank/id（例如 `botId`），同一机器两个
+   bot 的记忆写入/召回不串；若无法做到 per-bot，记录原因并停止接入。
+4. **DSH 适配：** 验证 headless turn、session replay、worker 委派和既有审批/RPC 表面；
+   retain/recall/reflect 生命周期映射为 adapter 蓝图；失败降级不阻塞 turn，不改变
+   Memory 是上下文不是证据/审批的规则。
+5. **资源读数：** 记录安装体积、常驻内存、首次启动与冷启动时间、recall 延迟 p50/p95、
+   每次 retain/reflect 额外 token 与费用、失败率与降级行为。
+6. **对比评测：** 复用现有 5 个记忆场景 × k=3，并补充 LongMemEval 类与多轮 session
+   任务；相同机器、模型、提示和预算下对比文件方案 vs Hindsight，记录逐次结果、
+   `pass^1`/`pass^k`、成本与失败案例；不设"必须胜出"的预设结论。
+7. **决策门：** 只有同组任务明显胜出、资源可接受、安全/隐私契约满足（默认关闭、
+   用户自己的环境、导出/彻底删除可用、secrets 不入日志/报告/状态）才接入；接入形态
+   是可选、默认关闭的自托管 URL/MCP/HTTP backend adapter；否则保留文件方案并在
+   状态文档记录实验结论。
+8. **产物：** 脱敏报告（版本/指标/结论/限制）+ 清理记录；结果写入 `12-status.md`
+   §3.1、`version-matrix.md` 与 `10-rayrun-verification.md`；未启动前只保留本计划状态。
+
 ## 7. 和 Rayrun 侧 Claude 终端的协作
 
 如果指的是 `dsh-rayrun-computer` 的 Claude 终端：**不共同制定整份 Memory/Skills
@@ -456,9 +534,9 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 阶段 | 内容 | 依赖 |
 | --- | --- | --- |
 | 已完成（2026-12-13；真实云电脑 E2E 2026-12-16） | 阶段 1：只读 Memory tab + prompt + host `memory.list/read` | 本仓库 |
-| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 召回 E2E、首轮超时修复与 5×3 实时评测）：只读契约、expire/supersede、pages 只读、两路召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain/turn-end 摘要、向量/图检索待评测 |
-| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 阶段 2 评测 |
-| 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后 |
+| 后续 | 阶段 2：Memory Contract v0、写入/召回/审阅策略、secret 扫描、supersede/expire/export、pages 契约与只读展示、记忆评测 | 已实现（2026-12-16；2026-12-19 补 detached/rayrun_agent 召回 E2E、首轮超时修复与 5×3 实时评测）：只读契约、expire/supersede、pages 只读、两路召回、Remember this、扫描脱敏、结构化导出与记忆评测基线；自动 retain 见阶段 3，向量/图检索待评测 |
+| 后续 | 阶段 3：自动总结/整合、pages 自动生成/更新、彻底删除 UI（或单独设计）、可选 backend adapter | 已实现非条件项（2026-12-19）：opt-in 自动 retain、pages 更新、彻底删除/tombstone；可选 backend adapter 未实现，Hindsight 计划见 §6.1 |
+| 条件 | 自托管 Hindsight spike（触发条件见 §6） | 阶段 2 后；当前未触发，仅 §6.1 计划 |
 | 后续 | Skills 轨道：DSH skills 契约验证、只读展示、执行 | DSH |
 | 条件 | Agent State Contract v0 草案；仅在第二个 bot 系统出现后评审，不排期 | 平台 |
 | 门 | 第二个 bot 系统出现后再平台化 state API | 生态 |
@@ -468,15 +546,15 @@ Python + PostgreSQL/pgvector（或嵌入式 pg0），也有 Cloud 和 MCP/DSH �
 | 问题 | 选项 | 建议 |
 | --- | --- | --- |
 | Memory 第一版只读还是可编辑？ | 只读 / 可编辑 | 只读；bot 拥有写入，用户先审阅 |
-| 彻底删除何时做？ | 阶段 2 / 阶段 3 | 阶段 2 只做 supersede/expire/export；彻底删除在阶段 3 或单独设计 |
+| 彻底删除何时做？ | 阶段 2 / 阶段 3 | 已按阶段 3 实现（2026-12-19）：用户明确动作 + 二次确认；tombstone 元数据 + 内容物理删除，不保留正文 |
 | 路径用 `bots/<id>/memory` 还是 `agents/<id>/`？ | 保持 / 平台统一 | 保持，平台契约后续定义映射 |
 | Skills 何时展示？ | 现在 / DSH 契约后 | DSH 契约后 |
 | 平台是否吸收 memory 语义？ | 是 / 否 | 否；平台只做通用 state 原语 |
 | 是否整体引入 Hindsight？ | 核心依赖 / 可选自托管 backend | 可选 backend；默认关闭，不打包 server |
 | Hindsight bank 如何映射？ | workspace / per-bot | per-bot；做不到就不接 |
-| Hindsight spike 何时启动？ | 阶段 2 后 / 文件方案不够 | 见 §6 触发条件 |
-| 是否默认自动 retain？ | 默认开 / opt-in | opt-in，可见、可关闭、计入模型成本 |
-| Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 契约与只读展示；阶段 3 自动生成/更新 |
+| Hindsight spike 何时启动？ | 阶段 2 后 / 文件方案不够 | 见 §6 触发条件；2026-12-19 仅写 §6.1 评估计划，未启动 |
+| 是否默认自动 retain？ | 默认开 / opt-in | 已按 opt-in 实现（2026-12-19）：每 bot 默认关闭、可见 notice、可关闭、合并模型 usage；仅 cloudHost chat 回合 |
+| Pages 何时做？ | 阶段 2 / 阶段 3 | 阶段 2 契约与只读展示；阶段 3 已实现随 retain 或手动 `memory.refreshPages` 生成/更新（2026-12-19） |
 
 ## 10. 相关文档
 

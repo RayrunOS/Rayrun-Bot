@@ -1183,6 +1183,29 @@
   通用百分比；recall 估计由共享 `memory-recall.mjs` 对同一 fixture/query 计算，
   未单独观测云 host prompt。
 
+- Memory 阶段 3 真实云电脑 E2E 与 UI smoke（2026-12-19，本机 DSH `0.2.2-rc.5` +
+  临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 阶段 3，依赖
+  `dsh-rayrun-computer@1.3.2`，Rayrun hosted `sys520084`）：一次性机器
+  `rayrun-bot-phase3-20261219`（`dsh-bot@1`，credential
+  `dsh-model-firstrun-20261127`）上 bot `phase3-e2e`。默认关闭自动记忆时首轮
+  `PHASE3_BASE` 无 notice（`usage.totalTokens` 8039）；开启每 bot 自动 retain 后，
+  `PHASE3_ACK` 回合墙钟 10759 ms，bot 消息 notice 为 `memory-retained`
+  （`files:['memory/notes.md','memory/pages/dashboard-project.md']`），合并 usage
+  `input 385 / output 28 / cacheRead 18432 / total 18845`、history 累计 `26884`；
+  关闭后 `memory.refreshPages` 返回 `queued:true`，可见用户回合后 bot 新建
+  `memory/pages/reply-style.md` 并刷新 `dashboard-project.md`。彻底删除
+  `notes.md` 与 `dashboard-project.md` 后云端文件及 `.meta/notes.md.json` 404，
+  `.meta/tombstones/<hash>.json` 与 `.meta/tombstones/pages/<hash>.json` 只含
+  `schema/kind/name/size/deletedAt`（367 B note、255 B page，无正文）；重复删除
+  404 `E_MEMORY_NOT_FOUND`，`../escape.md` 400 `E_MEMORY_INVALID`。headless
+  Chromium + CDP 验证聊天显示“记忆已更新：memory/notes.md,
+  memory/pages/dashboard-project.md”、Auto memory 开关、Update pages 按钮与 UI
+  二次确认删除（删除后云端 404）；截图 `/tmp/bot/phase3-memory-ui.png`（临时文件，
+  不入库）。限制：自动 retain 只覆盖 cloudHost chat 回合；非 cloudHost 下开启返回
+  `E_MEMORY_UNAVAILABLE`；自动 retain 不自动 supersede/删除笔记；彻底删除依赖
+  `rayrun_exec`，tombstone 不进入列表/召回/导出/UI。清理：测试 bot 删除（200）、
+  临时 DSH/Chromium 停止、临时目录删除；机器 destroy（204），live machines=0。
+
 > Rayrun 连接、Open、云电脑创建三条依赖层路径是通过本机 Node 直接 import
 > `dsh-rayrun-computer@1.0.0` 的 `lib/rayrun.js` 验证的，调用的是插件页面使用的同一组
 > 函数；Bots 页面层 setup/Open 与 roster 是在本机 DSH web 页面里用
@@ -1236,8 +1259,11 @@
   [`12-status.md`](12-status.md) §3.1）；并行/同轮多委派仍未验证；
 - 零余额宽限/force-destroy 行为（R-G009，不做破坏性验证）；
 - 在 Rayrun 上构建自定义 Dockerfile 镜像（R-G013）；
-- 记忆的向量/图检索、自动 retain/turn-end 摘要与 LongMemEval 类评测未实现/未验证；
-  detached/rayrun_agent 召回与 5 场景 × 3 次实时评测已于 2026-12-19 通过（§3.1）。
+- 记忆的向量/图检索、LongMemEval 类评测、Hindsight 实际 spike/可选 backend adapter、
+  自动 retain 的 routine/detached/rayrun_agent 覆盖未实现/未验证；detached/rayrun_agent
+  召回与 5 场景 × 3 次实时评测已于 2026-12-19 通过（§3.1）；阶段 3 的 opt-in 自动
+  retain（cloudHost chat 回合）、pages 更新与彻底删除/tombstone 已于 2026-12-19 通过
+  真实云电脑 E2E 与 UI smoke（§3.1）。
 
 ---
 

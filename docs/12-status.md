@@ -85,6 +85,15 @@ WebDriver；三分钟门与 npm 产物复验均已完成。
 15/15 通过（`pass^3=true`），审批 0，详细读数见 §3.1。npm `alpha` 仍指向 alpha.8，
 checkout 仍为 `0.1.1-alpha.9`（未发布）。
 
+2026-12-19 实现 Memory 阶段 3 非条件项：笔记/pages 彻底删除 UI（二次确认；host 用
+`rayrun_exec` argv 调用 `/bin/rm` 删除正文与 sidecar，写不含正文的
+`memory/.meta/tombstones/` 元数据，失败关闭）、每 bot opt-in 自动 retain/整合（默认
+关闭，仅 cloudHost chat 回合；额外隐藏回合禁用审批块、合并 usage、附
+`memory-retained`/`memory-retain-failed` 聊天 notice；不自动 supersede 或删除笔记）、
+pages 随 retain 或 Memory tab 手动 `Update pages`（`memory.refreshPages`）更新。
+Hindsight 评估计划已写入 `plans/memory-skills-plan.md` §6.1，未启动（文件方案 15/15
+未证明不足）。真实云电脑 E2E 与 headless UI smoke 见 §3.1。
+
 2026-11-27 首次运行分段计时约 **1m55s–3m03s**（插件安装 61–128s 是主要变量）；
 2026-11-28 零机器账号 + 页面建机的单一连续计时为 **30.8s**，npm 产物
 `0.1.1-alpha.2` 发布后同一路径复验 **34.8s**，三分钟门已关闭，见 §3.1。同日 A6
@@ -114,7 +123,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 | 交付物 | 形态 | 今天的状态 |
 | --- | --- | --- |
-| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；checkout 为 `0.1.1-alpha.9`（未发布，含显式建机费用确认、Paused 状态、Memory 阶段 1/2 与 detached/rayrun_agent 首轮召回修复）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
+| **DSH 插件** | `packages/dsh-rayrun-bots`；npm `alpha` | `0.1.1-alpha.8`（run `47344814024`）；checkout 为 `0.1.1-alpha.9`（未发布，含显式建机费用确认、Paused 状态、Memory 阶段 1/2、detached/rayrun_agent 首轮召回修复与 Memory 阶段 3 非条件项）；DSH web/desktop 可加载；真实账号 E2E 见 §3.1 |
 | **Rayrun Bot App/安装包** | `apps/rayrun-bot-desktop` Windows 便携目录（当前）；NSIS 安装器；自签名签名与更新/回滚已验证，CA 证书待配置 | S0/S1 通过；S2 壳侧、离线插件安装、首启 Setup、卸载 VM 验证通过；真实账号向导、复用已有电脑的计费提示与审批 Deny/Allow 已通过（2026-12-04）；S3 NSIS 原型已通过 VM 安装/卸载（2026-12-04）；自签名真实安装包已构建、签名验证并 VM 静默安装/UI smoke 通过（2026-12-06）；0.0.1→0.0.2 下载/安装与回滚已在 VM 通过（2026-12-07，测试构建未签名）；release-only 签名 workflow、内置更新源 URL、更新检查/下载/安装/回滚已加入；update 公钥已固定、`UPDATE_SIGNING_KEY` secret 已配置，内置 `rayrunos.com` 更新源已上线测试 manifest/0.0.2 安装包（未签名测试构建），但 Windows CA 证书与生产签名更新源未配置；显式建机费用确认与 Paused 状态已在 alpha.9 实现（2026-12-07）；App 已按 alpha.9 重建 0.0.3 测试安装包并在 VM 安装、UI smoke 5/5（未签名、未发布） |
 
 两种交付物共用同一份插件代码：App 只消费 `packages/dsh-rayrun-bots` 的 tarball，
@@ -125,7 +134,7 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 | --- | --- |
 | 插件加载 | `packages/dsh-rayrun-bots` 作为 DSH bundle 加载；host half 提供同源 health 动作、`bots.*` 和 `session.*` RPC；health 报告 runtime 名称与可用性。 |
 | Bots 表面 | Client half 打开即进入 Bots，渲染 v0.1 壳：聊天列表、对话、详情、新建 bot、设置向导、设置页；中英双语，以中文为主并跟随 DSH 语言。插件 meta description 与 notice 明确这是 DeepSeek Harness 插件，需要 Rayrun 账号和 DeepSeek key（2026-12-03）。左侧顶栏的返回按钮回到 DSH Conversation（`layout.selectPanel(null)`，ADR-022），不改变 Session、不卸载 Bots。账户 primary bot 置顶、默认选中并显示 `Primary` 徽标；Setup 编辑 primary（`bots.update`），New Bot 创建 worker。New Bot 可选择 DSH workspace；详情显示绑定 workspace 的 title/path，stale 时警告，可解绑。详情提供 Edit profile（name/label/instructions/avatar，`bots.update`；本地 store 是权威，云端 `bot.json` 是 routine 单向镜像，issue #8）；roster 加载中/失败时显示 loading 或 error + Retry，不落到 `No bots yet` + Create；worker 聊天把内部委派渲染为 inbound “From <primary> to <worker>” 行，teammate 创建/失败以结构化 notice 系统样式显示（2026-11-30）。primary 首启显示一次性主 Bot 说明；未连接 Rayrun 或没有云电脑时显示 setup 横幅，已有超过 8 个 worker 时显示“委派已关闭”；dismiss 经 `bots.dismissPrimaryIntro` 写回 host（2026-12-01）。委派期间 worker 列表行和当前选中行显示 working；working 状态用头像 presence 动画而不是绿点/文本（2026-12-02）。真实 bot 详情统一提供 `Edit profile`（name/label/instructions + 字母头像 letter/hue，8 个预设颜色），primary 也可在聊天内编辑；头像按 host 保存的 letter/hue 渲染，旧数据用名字兜底；保存后列表/详情立即更新（2026-12-01）。`teammate-updated` / `teammate-created` notice 会先按 notice 数据即时更新名册，5s `bots.list` 轮询兜底。真实 bot 可归档/恢复：归档由 host 写 `deletedAt`，列表默认隐藏并提供 Show archived 切换与 Archived chip；已归档 Bot 停止发送、编辑和委派，也不进入本地/云端 routine 调度，详情提供 Restore 和彻底删除；归档不占 8 人上限（2026-12-01）。错误行默认只显示可操作文案，原始 code 收进折叠 Details；`E_HOST_DOWN` / `E_RUNTIME_UNAVAILABLE` 提供 Retry（2026-12-01）。New Bot 提供 Assistant / Weekly Digest / Researcher 模板；primary 聊天顶部有 Create teammate 入口；创建失败会回读 roster，若 host 已有新 bot 则收养并提示，否则刷新列表；同名创建在客户端先拒绝并提示从列表打开（2026-12-01）。左侧顶部固定 primary（Superagent）并显示 Primary 徽标，worker 行保留在列表并高亮选中项，聊天区顶部显示当前 bot 标题（2026-12-01）。worker 行右键菜单提供置顶/取消置顶、标为未读/已读、重命名、复制对话 ID、从侧边栏隐藏（归档）和删除；置顶按 primary→pinned→createdAt 排序，未读显示蓝点并在选中时清除；分组和新窗口暂不提供（2026-12-01）。 |
-| 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。真实 bot 的 composer 支持附件（最多 5 个文件/单文件 10 MiB/总计 25 MiB）：同源 upload 落本地 staging，发送时 runtime 上传到云工作区并在 prompt 给路径；历史显示 chip（2026-12-02）。详情页 Library tab 对真实 bot 列出云工作区 `library/` 产物，支持文本/图片预览与下载（2026-12-02）；Memory tab 列出云工作区 `memory/` 笔记（2026-12-13），显示 Memory Contract v0 元数据、扫描警告与生效状态，提供 Remember this、Expire/Supersede（只写 sidecar，不修改正文）与结构化 Export（2026-12-16）；Memory tab 内另有 Pages 只读区，列出 `memory/pages/` 页面并预览/下载（2026-12-16）。示例 bot 不显示附件按钮，卡片和设置仍是页内预览。 |
+| 对话与审批 | 客户端对话对真实名册 bot 读取并发送 `session.send/history/status`；示例 bot 仍走页内预览。真实 bot 的审批卡已接 host：显示 typed 动作、目标、风险和执行结果；delegated worker 提案的卡片显示 host 生成的 `via <worker>` 来源（2026-11-30）；Deny / Allow once 只写本地决定，批准后由本地 executor 执行；决定并执行结束后卡片提供 Continue bot，下一轮 prompt 带最近结果。真实 bot 的 composer 支持附件（最多 5 个文件/单文件 10 MiB/总计 25 MiB）：同源 upload 落本地 staging，发送时 runtime 上传到云工作区并在 prompt 给路径；历史显示 chip（2026-12-02）。详情页 Library tab 对真实 bot 列出云工作区 `library/` 产物，支持文本/图片预览与下载（2026-12-02）；Memory tab 列出云工作区 `memory/` 笔记（2026-12-13），显示 Memory Contract v0 元数据、扫描警告与生效状态，提供 Remember this、Expire/Supersede（只写 sidecar，不修改正文）与结构化 Export（2026-12-16）；Memory tab 内另有 Pages 只读区，列出 `memory/pages/` 页面并预览/下载（2026-12-16）；阶段 3（2026-12-19）增加每 bot 默认关闭的 Auto memory 开关（cloudHost chat 回合开启后额外 retain 回合并显示 `memory-retained`/`memory-retain-failed` 聊天 notice）、Pages 的 `Update pages` 手动动作，以及笔记与 pages 预览中的 `Delete permanently`/彻底删除（二次确认，只保留 tombstone 元数据）。示例 bot 不显示附件按钮，卡片和设置仍是页内预览。 |
 | 本地名册 | Host half 持久化已校验的 bot 名册到 `$DSH_HOME/state/rayrun-bot/`，原子写入；聊天列表有名册时读取真实名册，新建 bot 会写回 host。`superagent.json` 记录每账户一个 primary bot；启动与 `bots.list` 前幂等 ensure，`bots.list` 返回 `primaryBotId`、`primaryCreatedAt` 和 `primaryIntroSeen`；`bots.dismissPrimaryIntro` 把 `introSeenAt` 原子写入该记录；删除 primary 返回 `E_PRIMARY_BOT_PROTECTED`。`bot.json.workspace` 只由 host 从客户端 `workspaceId` 解析写入（客户端不传 path）；`bots.list/get` 返回派生的 `stale`，不持久化。自动创建的 worker 在 `bot.json` 带 host 生成的 `createdBy` / `reason`；cloud host 与本地 host 拒绝保留 id/name 和 secret-like 定义；worker 详情显示 `Created by <primary>` 与 reason。primary 可用 `rayrun-update-bot` 更新 worker 的 name/label/instructions/avatar；cloud host 校验、本地应用，下一轮 roster 使用新名/新头像（2026-11-30 name；2026-12-02 avatar，issue #9）。cloudHost 的 primary task 带 `delegation: {primary, roster}`（最多 8 个 worker、共 64 KiB），只有 primary prompt 出现 Teammates/`rayrun-delegate` 块。cloud host 解析该块后执行单层委派：写 `delegations/<id>.json`、调用 worker、用同一 primary session 生成最终总结；第一轮中间回复不进用户 transcript；非法块不执行；worker/总结失败和 600s 硬 deadline 都有 fallback；崩溃恢复按 record 跳过已完成的 worker，`running/worker` 标记 failed 不重跑；worker approval 的 proposal 写到 primary。 |
 | Session 与 transcript | Host half 持久化每 bot 的 `session.json` + `transcript.jsonl`，提供 `session.send/history/status`；队列单飞、失败脱敏、host 重启后普通 running turn 标为 interrupted。依赖 1.2.2+ 默认使用常驻 `cloudHost`：本地 host 在用户的 Rayrun 机器上注册并复用 `bot-host`，每个 turn 上传一条 task，云 host 执行后从 outbox 收取；委派开始时云 host 先向 primary outbox 写 `running+progress`，普通回合也从 DSH `--json` 事件写 `thinking/tool/problem/solving/writing` 阶段，本地 status/collect 解析并以 `session.progress` 暴露，客户端 working 行显示阶段标签（2026-12-02），终态覆盖该文件；委派镜像遇到 worker 本地忙或写入失败时，primary 回复带 `delegation-mirror-busy` / `delegation-mirror-failed` 结构化 notice（2026-12-01）；`cloudHost:false` 保留 detached 回退。依赖 1.1 使用 detached `dsh.start/status/result`：每 turn 一个 task id、每 bot 一个本地 git checkout、`reply.md` 收取，task id 持久化，host 重启后恢复 poll；页面关闭 + 本地 DSH 重启后继续，以及机器 stop/start 后的第二轮续接（A8），已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；1.0.x 回退单轮 `rayrun_agent`。cloudHost 的 dev、hosted 单 bot 聊天和 routine E2E 已通过；旧镜像以 `E_GUESTD_OUTDATED` 失败并提示更新电脑。`session.send` 在 bot 空闲且 detached 时等云端 task attach 后才返回；收到响应后 kill 本地 DSH 的 dev 验收已通过（见 §3.1）。队列中排在运行回合后面的消息仍只在本机排队，不等待云端接受。单轮真实一轮已在本机 DSH + 已有 Rayrun 机器验证（2026-11-22）；示例 bot 仍是预览。 |
 | Routines | 每 bot 的 `routines.json` 由 host half 原子持久化；`routines.list/create/update/remove/sync` 校验标题、prompt、间隔、开关和上限。非 cloudHost 模式使用本地 `routine-scheduler`：每 30 秒检查到期项，入队普通 prompt；每 tick 每 bot 最多一条，busy 时跳过，runtime 不可用时保留 due，错过多个间隔只补一次；运行前先写 lastRunAt/nextAt claim，入队失败不重放。cloudHost 模式停用本地 scheduler，由云 host 读取镜像定义，在 `host/routines-state.json` claim nextAt 后入队 `origin: routine` task；结果写 `routine-results/`，本地 `routines.sync` 导入并被 `session.history` 合并；失败任务显示为 `E_ROUTINE_FAILED` system error。dev/test 环境的 cloudHost live E2E 已通过（2026-11-24，本地 DSH 关闭后云端执行）；生产 R-G008 已部署，hosted routine E2E 已通过（`CLOUD_ROUTINE_PROD_OK`，2026-11-24）。同一 bot 的定义 sync 串行执行，较慢的旧上传不会覆盖新定义；scheduler 在机器停止时不运行，机器停止期间改定义仍可能在上传前让旧定义先跑一次（MVP 不承诺该场景强一致）。结果文件有保留上限。cron 和事件触发未实现。客户端详情面板对真实 bot 可创建、启停、删除和显示 interval，示例 bot 仍用页内数据。 |
@@ -140,6 +149,46 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
 
 ### 3.1 验证记录
 
+- Memory 阶段 3 真实云电脑 E2E 与 headless UI smoke（2026-12-19，本机
+  DSH `0.2.2-rc.5` + 临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 阶段 3，
+  依赖 `1.3.2`，Rayrun hosted `sys520084`）：一次性机器
+  `rayrun-bot-phase3-20261219`（`dsh-bot@1`，credential
+  `dsh-model-firstrun-20261127`）与 bot `phase3-e2e`：
+  - 默认自动记忆关闭：首轮 `PHASE3_BASE`，bot 消息无 notice，`usage.totalTokens`
+    8039；`memory.settings.get` 返回 `{autoRetain:false}`、`supported:true`。普通
+    回合模型仍可按既有 prompt 写入记忆（该轮已创建 `memory/notes.md` 287 B）。
+  - 开启自动 retain：`memory.settings.update {autoRetain:true}` 写入
+    `memory-settings.json`；下一轮 `PHASE3_ACK` 回合墙钟 10759 ms，bot 消息 notice
+    为 `{code:'memory-retained', data:{files:['memory/notes.md',
+    'memory/pages/dashboard-project.md']}}`，合并 usage `input 385 / output 28 /
+    cacheRead 18432 / total 18845`，history 累计 `totalTokens 26884`；note 含
+    `teal-cobalt` 偏好，page 含 Memory Contract v0 frontmatter `type: page`/
+    `source: bot`/`updatedAt`。
+  - 关闭自动 retain 并手动 `memory.refreshPages`：返回 `{queued:true}`，产生可见
+    用户回合；bot 回复更新 `memory/pages/reply-style.md`（新建）与
+    `memory/pages/dashboard-project.md`（刷新），notices 为空；Pages 列出两页。
+  - 彻底删除：`memory.delete notes.md` 与 `memory.pages.delete dashboard-project.md`
+    均 200 并返回 `deletedAt`；云端文件与 `.meta/notes.md.json` GET 404；tombstone
+    `.meta/tombstones/<hash>.json` 为 `{schema:1,kind:'note',name:'notes.md',
+    size:367,deletedAt:...}`，`.meta/tombstones/pages/<hash>.json` 为 page 元数据，
+    均不含正文；再次删除返回 404 `E_MEMORY_NOT_FOUND`，`../escape.md` 返回 400
+    `E_MEMORY_INVALID`；`memory.list` 为空，pages 仅剩 `reply-style.md`。
+  - headless Chromium + CDP UI smoke（同一机器与临时 DSH web）：聊天渲染
+    “记忆已更新：memory/notes.md, memory/pages/dashboard-project.md”；Memory tab
+    显示 Auto memory 开关（关→开→关）、`Update pages` 按钮与 Pages 条目；通过 UI
+    二次确认彻底删除种子笔记后列表移除且云端 404。截图
+    `/tmp/bot/phase3-memory-ui.png`（临时文件，不入库）。
+  - 限制：自动 retain 仅支持 cloudHost 的 chat 回合；routine、detached、
+    rayrun_agent 回合不自动 retain，非 cloudHost 下 `memory.settings.update`
+    开启返回 `E_MEMORY_UNAVAILABLE` 且 UI 显示限制；自动 retain 不自动写
+    supersede/expire sidecar，也不自动删除记忆；彻底删除需要依赖的 `rayrun_exec`
+    工具，tombstone 不进入列表/召回/导出/UI。
+  - 清理：测试 bot 删除（200）、临时 DSH/Chromium 停止、临时目录删除；机器
+    destroy（204，`Terminated`），live machines=0。临时 token 文件按既有约定保留。
+  - 验证：`memory` 30/30、`cloud-host` 16/16、`cloud-host-runtime` 34/34、
+    `session-runtime` 32/32、`rpc-contract` 55/55、`rpc-actions` 42 actions、
+    `library` 7/7、`host-projection` 6/6、`client-contract`、`locale-audit` 603 keys、
+    `package-contents` 55 files、全量 `npm test` 58/58。
 - 记忆召回真实云电脑 E2E 与可重复实时评测（2026-12-19，本机 DSH `0.2.2-rc.5` +
   临时 `HOME`/`DSH_HOME`，bots checkout `0.1.1-alpha.9` + 召回修复，Rayrun hosted
   `sys520084`）：
@@ -1849,10 +1898,15 @@ proposal 的卡片 **2.291s**、执行 **0.779s**、Continue→working **21ms**�
   sidecar 写入、元数据/操作 UI、pages 只读展示、cloudHost 与 detached/rayrun_agent
   轻量召回、Remember this、扫描脱敏、结构化导出、fake-layer 评测基线）已实现
   （2026-12-13/16）；detached/rayrun_agent 召回真实云电脑 E2E、首轮召回超时修复与
-  可重复实时记忆评测（5 场景 × 3 次 15/15）已于 2026-12-19 补齐（见 §3.1）；自动
-  retain/turn-end 摘要、向量/图检索（需评测证明）、阶段 3（自动总结/整合、pages
-  自动生成/更新、彻底删除）、Hindsight 条件 spike、Skills 执行（需 DSH 契约）与
-  平台 Agent State 契约（需第二消费者）未实现。设计见
+  可重复实时记忆评测（5 场景 × 3 次 15/15）已于 2026-12-19 补齐（见 §3.1）；阶段 3
+  非条件项（彻底删除 UI/tombstone、每 bot opt-in 自动 retain/整合、pages 随 retain
+  或手动 `memory.refreshPages` 更新）已于 2026-12-19 实现并完成真实云电脑 E2E 与
+  UI smoke（见 §3.1），但自动 retain 目前只覆盖 cloudHost chat 回合（routine/
+  detached/rayrun_agent 不支持），不自动 supersede/删除笔记。剩余未实现/未验证：
+  向量/图检索（需评测证明）、LongMemEval 类任务、自动 retain 的 routine/detached
+  覆盖、Hindsight 实际 spike/可选 backend adapter（评估计划已写于
+  `plans/memory-skills-plan.md` §6.1，未启动）、Skills 执行（需 DSH 契约）与平台
+  Agent State 契约（需第二消费者）。设计见
   [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md)。
 - 稳定版发布：`0.1.1-alpha.6` 在 npm `alpha` tag（`latest` 仍是
   `0.1.0-alpha.0`）；稳定版需要单独决策和一次完整验收。

@@ -26,7 +26,7 @@
 | [`plans/mvp-plan.md`](plans/mvp-plan.md) | v0.1 范围、验收任务、工作分解 |
 | [`plans/desktop-installer-plan.md`](plans/desktop-installer-plan.md) | v1.0 B1 桌面安装器：D-S1a、安装器 MVP、首启与更新计划（未实现） |
 | [`plans/native-shell-plan.md`](plans/native-shell-plan.md) | ADR-024 普通人版原生壳（交付物 2）：架构、spike、安装器与验收（spike 进行中，S0/S1 通过，S2 壳侧已接入） |
-| [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md) | 记忆/Skills 与平台 Agent State 契约（阶段 1 已实现；阶段 2 只读契约、expire/supersede sidecar 写入、元数据/操作 UI、pages 只读展示、两路轻量召回、Remember this、secrets/PII 扫描脱敏、结构化导出与 fake-layer 评测基线已实现；自动 retain、向量/图检索、阶段 3、Skills 与平台契约未实现） |
+| [`plans/memory-skills-plan.md`](plans/memory-skills-plan.md) | 记忆/Skills 与平台 Agent State 契约（阶段 1 已实现；阶段 2 只读契约、expire/supersede sidecar 写入、元数据/操作 UI、pages 只读展示、两路轻量召回、Remember this、secrets/PII 扫描脱敏、结构化导出与 fake-layer 评测基线已实现；阶段 3 非条件项（2026-12-19）已实现：彻底删除/tombstone、每 bot opt-in 自动 retain、pages 随 retain 或手动刷新更新；Hindsight 评估计划已写未启动，向量/图检索、可选 backend adapter、Skills 与平台契约未实现） |
 | [`plans/vault-plan.md`](plans/vault-plan.md) | 保险库 / model-invisible 联合设计方案（Proposed） |
 | [`adr/architecture-decisions.md`](adr/architecture-decisions.md) | 未决架构决策与 ADR 登记 |
 | [`../CLAUDE.md`](../CLAUDE.md) | 编码 agent 的工程指令；不放状态 |
@@ -102,7 +102,7 @@ Rayrun Bot 原生壳，B1 保留为候选路径。
 | [MVP 计划](plans/mvp-plan.md) | A1–A12 验收、B/C/D/E 工作流 | §2、§5、§6 |
 | [桌面安装器计划](plans/desktop-installer-plan.md) | **Proposal**：D-S1a 部分通过（Windows 11 VM）；Desktop 外壳启动 fetch 失败、升级/离线/再分发条款待验证 | §4.5、§6 |
 | [原生壳计划](plans/native-shell-plan.md) | **Spike 进行中**：ADR-024 方案 A（交付物 2）；S0/S1 已通过，S2 壳侧（受管 profile、离线插件、首启 Setup、卸载）已在本机 Linux 与 Windows 11 VM 验证；真实账号流程、签名安装器/自动更新与 S3 待做 | §4、§7 |
-| [Memory/Skills 计划](plans/memory-skills-plan.md) | **阶段 1 与阶段 2 实现项已实现**：只读 Memory、Memory Contract v0、`memory.expire`/`memory.supersede`、元数据/操作 UI、`memory/pages/` 只读展示、cloudHost 与 detached/rayrun_agent 轻量召回、Remember this、扫描脱敏、结构化导出与 fake-layer 记忆评测基线；自动 retain、向量/图检索、阶段 3、Skills 与平台 Agent State 契约未实现 | §3–§5 |
+| [Memory/Skills 计划](plans/memory-skills-plan.md) | **阶段 1、阶段 2 与阶段 3 非条件项已实现**：只读 Memory、Memory Contract v0、`memory.expire`/`memory.supersede`、元数据/操作 UI、`memory/pages/` 展示、cloudHost 与 detached/rayrun_agent 轻量召回、Remember this、扫描脱敏、结构化导出与 fake-layer 记忆评测基线；2026-12-19 补真实云电脑 E2E 与 5×3 实时评测；阶段 3 补彻底删除/tombstone、每 bot opt-in 自动 retain、pages 随 retain 或手动刷新更新；Hindsight 评估计划已写未启动，向量/图检索、可选 backend adapter、Skills 与平台 Agent State 契约未实现 | §3–§6 |
 | [Superagent 规模计划](plans/superagent-scale-plan.md) | **Proposal**：50 bots/6 per group；per-group machine、两级 hierarchy、并发调度待决策 | 全文 |
 | [工作区 Bot 化计划](plans/workspace-bots-plan.md) | DSH Workspace 与 bot 的绑定、执行上下文与安全边界均未实现 | 全文 |
 | [客户端计划](plans/client-plan.md) | C-S1–C-S6 spike 与客户端接线 | Week 0、交付波次 |
